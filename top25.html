@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SoccerStats ML — TOP2.5 (Studio)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <style>
+        html, body { max-width: 100%; overflow-x: hidden; }
+        body { background: #020617; color: #cbd5e1; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    </style>
+</head>
+<body class="min-h-screen">
+<div class="max-w-2xl mx-auto px-3 py-4 space-y-4 break-words">
+
+    <header class="p-4 rounded-3xl bg-slate-900/60 border border-slate-800/80">
+        <h1 class="text-sm font-bold tracking-widest text-orange-300 uppercase">🎯 TOP2.5 — Over/Under 2.5 (Studio)</h1>
+        <p class="text-xs text-slate-400 mt-1">Pagina separata dall'app: <a href="index.html" class="text-emerald-400 underline">torna all'app</a> · <a href="studio.html" class="text-emerald-400 underline">pagina Studio</a> · <a href="schedine.html" class="text-emerald-400 underline">Schedine</a>.</p>
+        <p class="text-xs text-slate-400 mt-2 leading-relaxed">
+            <b>Garanzia di separazione.</b> Questa pagina <b>legge soltanto</b> l'Archivio storico e il Palinsesto dell'app. <b>Non scrive nulla</b> da nessuna parte e non cambia niente nell'app.
+        </p>
+    </header>
+
+    <section class="p-4 rounded-3xl bg-slate-900/60 border border-slate-800/80">
+        <h2 class="text-xs font-bold tracking-widest text-orange-300 uppercase mb-2">Cos'è TOP2.5</h2>
+        <p class="text-xs text-slate-400 leading-relaxed">Un algoritmo nuovo, solo per il mercato Over/Under 2.5, che non usa il modello dell'app. Guarda <b>4 dati sui gol recenti delle due squadre</b> (sommati tra casa e ospite) e li combina con una formula appresa dalle partite già giocate dell'Archivio. Si riaddestra da solo ogni volta che apri la pagina.</p>
+        <div id="t25Parametri" class="mt-3 text-xs"></div>
+        <div class="mt-1 text-[10px] text-slate-500 leading-relaxed">I dati 3 e 4 misurano cose simili ai dati 1 e 2, quindi i singoli pesi non vanno letti uno per uno: a volte un peso negativo compensa uno positivo.</div>
+        <div class="mt-3">
+            <button id="btnT25" type="button" onclick="top25Avvia()" class="w-full bg-slate-800 border border-slate-700 text-slate-100 font-semibold py-3 rounded-xl text-sm cursor-pointer disabled:opacity-60">Aggiorna i dati</button>
+        </div>
+        <div id="t25Stato" class="mt-2 text-xs text-slate-400">Lettura dell'Archivio in corso…</div>
+    </section>
+
+    <section class="p-4 rounded-3xl bg-slate-900/60 border border-slate-800/80">
+        <h2 class="text-xs font-bold tracking-widest text-orange-300 uppercase mb-2">1 · Quanto azzecca (prova "in avanti")</h2>
+        <p class="text-[11px] text-slate-500 mb-2 leading-relaxed">Per ogni gruppo di 25 partite, TOP2.5 impara solo dalle partite precedenti e poi pronostica le successive, come farebbe nella realtà. Le prime 250 partite servono solo ad imparare e non sono contate.</p>
+        <div id="t25Generale" class="text-xs"></div>
+    </section>
+
+    <section class="p-4 rounded-3xl bg-slate-900/60 border border-slate-800/80">
+        <h2 class="text-xs font-bold tracking-widest text-orange-300 uppercase mb-2">2 · Più è sicuro, più azzecca?</h2>
+        <p class="text-[11px] text-slate-500 mb-2 leading-relaxed">Stesse partite della prova, ma tenendo solo i pronostici in cui TOP2.5 è molto sicuro. Alzando la soglia le partite diventano poche: guarda sempre quante sono (n) e l'intervallo di incertezza.</p>
+        <div id="t25Fasce" class="text-xs"></div>
+    </section>
+
+    <section class="p-4 rounded-3xl bg-slate-900/60 border border-slate-800/80">
+        <h2 class="text-xs font-bold tracking-widest text-orange-300 uppercase mb-2">3 · Per campionato</h2>
+        <div id="t25Leghe" class="text-xs"></div>
+    </section>
+
+    <section class="p-4 rounded-3xl bg-slate-900/60 border border-slate-800/80">
+        <h2 class="text-xs font-bold tracking-widest text-orange-300 uppercase mb-2">4 · Tipologia: partite "ricche di gol"</h2>
+        <p class="text-[11px] text-slate-500 mb-2 leading-relaxed">Ogni partita riceve un punto per ciascuno di 3 indicatori "alti": Over 2.5 nelle ultime 10 delle due squadre, gol delle ultime 5 partite, % di Over 2.5 del campionato. "Alto" = sopra il valore sotto cui sta circa il 67% delle prime 250 partite dell'Archivio (le soglie non cambiano con le partite provate). Qui sotto, quanto azzecca TOP2.5 in ciascun gruppo, nella stessa prova "in avanti" di prima.</p>
+        <div id="t25Tipologie" class="text-xs"></div>
+    </section>
+
+    <section class="p-4 rounded-3xl bg-slate-900/60 border border-slate-800/80">
+        <h2 class="text-xs font-bold tracking-widest text-orange-300 uppercase mb-2">5 · Partite del Palinsesto</h2>
+        <label class="block text-[11px] text-slate-400 mb-3">Mostra solo i pronostici con fiducia di almeno (%)
+            <input id="t25Soglia" type="number" inputmode="decimal" min="50" max="95" step="1" value="60" oninput="top25MostraPartite()" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-base text-slate-100">
+        </label>
+        <label class="block text-[11px] text-slate-400 mb-3">Tipologia: mostra solo partite con
+            <select id="t25Tip" onchange="top25MostraPartite()" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-base text-slate-100"><option value="0" selected>qualsiasi numero di indicatori alti</option><option value="1">almeno 1 indicatore alto su 3</option><option value="2">almeno 2 indicatori alti su 3</option><option value="3">tutti e 3 gli indicatori alti</option></select>
+        </label>
+        <div class="text-[10px] text-slate-500 mb-2 leading-relaxed">"Fiducia" = la probabilità che TOP2.5 dà al suo pronostico (Over oppure Under). 50 = mostra tutte le partite.</div>
+        <div id="t25Partite" class="text-xs"></div>
+    </section>
+
+    <section class="p-4 rounded-3xl bg-slate-900/60 border border-slate-800/80">
+        <h2 class="text-xs font-bold tracking-widest text-orange-300 uppercase mb-2">Limiti da tenere presenti</h2>
+        <ul class="text-[11px] text-slate-400 leading-relaxed space-y-1 list-disc pl-4">
+            <li>I 3 indicatori della tipologia e la loro combinazione li ho scelti dopo aver visto i risultati dell'Archivio: i numeri sono un po' ottimistici. Nelle ultime 152 partite, mai usate per sceglierli, la tendenza era la stessa ma su pochissime partite.</li>
+            <li>Nessun pronostico è sicuro: anche nelle fasce più alte una partita ogni 4 circa va diversamente.</li>
+            <li>Il campione è piccolo. Con poche centinaia di partite le percentuali hanno un'incertezza di diversi punti: per questo mostro sempre n e l'intervallo.</li>
+            <li>Over esce in più della metà delle partite dell'Archivio. Per questo l'app e TOP2.5 pronosticano quasi sempre Over: non è un difetto, è la frequenza reale.</li>
+            <li>La "quota di pareggio" indicata è solo il conto 1 diviso la quota: dice quanta accuratezza serve per non perdere, non è un consiglio di gioco.</li>
+        </ul>
+    </section>
+
+    <div class="text-center text-[10px] text-slate-600 pb-6">TOP2.5 · versione 1 · Studio</div>
+</div>
+
+<script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyDvZ6My0UlFyzAIMvKvWdNneQPajryjvsw",
+            authDomain: "betting-pro-db.firebaseapp.com",
+            projectId: "betting-pro-db",
+            storageBucket: "betting-pro-db.firebasestorage.app",
+            messagingSenderId: "157886609369",
+            appId: "1:157886609369:web:565f3a44ec8d1dba3c8bc8"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        // ===== NUCLEO TOP2.5 (inizio) — funzioni pure, senza accesso al database =====
+        const T25 = { inizio: 250, passo: 25, C: 0.3, nomi: ["Over 2.5 nelle ultime 10 partite (casa + ospite)", "Gol delle ultime 5 partite (4 medie)", "Gol totali medi nelle ultime 5 partite (casa + ospite)", "Quota di partite con più di 2,5 gol nelle ultime 5 (casa + ospite)"] };
+
+        function t25Num(v, d) { return (typeof v === "number" && isFinite(v)) ? v : d; }
+        function t25Risultato(s) {
+            if (typeof s !== "string") return null;
+            const m = s.match(/^\s*(\d+)\s*-\s*(\d+)\s*$/);
+            return m ? { gc: parseInt(m[1], 10), go: parseInt(m[2], 10) } : null;
+        }
+        function t25Ultime5(u, mg) {
+            if (!Array.isArray(u) || !u.length) return [mg, 0.5];
+            const t = u.map(m => t25Num(m.golFatti, 0) + t25Num(m.golSubiti, 0));
+            return [t.reduce((a, b) => a + b, 0) / t.length, t.filter(x => x > 2.5).length / t.length];
+        }
+        // I 4 parametri di TOP2.5. Dati mancanti: valori neutri (50% Over, metà della media gol del campionato).
+        function t25Parametri(rec) {
+            const sc = rec.statCampionato || {}, A = rec.statAvanzateCasa || {}, O = rec.statAvanzateOspite || {};
+            const mg = t25Num(sc.mediaGolTotale, 2.6);
+            const c5 = t25Ultime5(rec.ultimeCasa, mg), o5 = t25Ultime5(rec.ultimeOspite, mg);
+            return [
+                t25Num(A.over25Ultime10, 50) / 100 + t25Num(O.over25Ultime10, 50) / 100,
+                t25Num(A.mediaGolFattiUltime5, mg / 2) + t25Num(O.mediaGolSubitiUltime5, mg / 2) + t25Num(O.mediaGolFattiUltime5, mg / 2) + t25Num(A.mediaGolSubitiUltime5, mg / 2),
+                c5[0] + o5[0],
+                c5[1] + o5[1]
+            ];
+        }
+        function t25DatiCompleti(rec) {
+            const A = rec.statAvanzateCasa || {}, O = rec.statAvanzateOspite || {};
+            return typeof A.over25Ultime10 === "number" && typeof O.over25Ultime10 === "number" && typeof A.mediaGolFattiUltime5 === "number" && typeof O.mediaGolFattiUltime5 === "number" && Array.isArray(rec.ultimeCasa) && rec.ultimeCasa.length > 0 && Array.isArray(rec.ultimeOspite) && rec.ultimeOspite.length > 0;
+        }
+        function t25Risolvi(H, g) {
+            const n = g.length, M = H.map((r, i) => r.concat([g[i]]));
+            for (let c = 0; c < n; c++) {
+                let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+                [M[c], M[p]] = [M[p], M[c]];
+                for (let r = c + 1; r < n; r++) { const f = M[r][c] / M[c][c]; for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k]; }
+            }
+            const x = new Array(n).fill(0);
+            for (let r = n - 1; r >= 0; r--) { let s = M[r][n]; for (let k = r + 1; k < n; k++) s -= M[r][k] * x[k]; x[r] = s / M[r][r]; }
+            return x;
+        }
+        // Regressione logistica con penalità L2 (stessa del metodo standard con C=0.3), dati portati sulla stessa scala.
+        function t25Addestra(X, y, C) {
+            const n = X.length, k = X[0].length;
+            const mu = [], sd = [];
+            for (let j = 0; j < k; j++) {
+                let m = 0; for (let i = 0; i < n; i++) m += X[i][j]; m /= n;
+                let v = 0; for (let i = 0; i < n; i++) v += (X[i][j] - m) * (X[i][j] - m); v = Math.sqrt(v / n);
+                mu.push(m); sd.push(v > 1e-12 ? v : 1);
+            }
+            const Z = X.map(r => [1].concat(r.map((v, j) => (v - mu[j]) / sd[j])));
+            let beta = new Array(k + 1).fill(0);
+            for (let it = 0; it < 100; it++) {
+                const g = new Array(k + 1).fill(0), H = []; for (let a = 0; a <= k; a++) H.push(new Array(k + 1).fill(0));
+                for (let i = 0; i < n; i++) {
+                    let z = 0; for (let a = 0; a <= k; a++) z += beta[a] * Z[i][a];
+                    const p = 1 / (1 + Math.exp(-z)), w = p * (1 - p);
+                    for (let a = 0; a <= k; a++) { g[a] += (p - y[i]) * Z[i][a]; for (let b = 0; b <= k; b++) H[a][b] += w * Z[i][a] * Z[i][b]; }
+                }
+                for (let a = 1; a <= k; a++) { g[a] += beta[a] / C; H[a][a] += 1 / C; }
+                const d = t25Risolvi(H, g); let mx = 0;
+                for (let a = 0; a <= k; a++) { beta[a] -= d[a]; mx = Math.max(mx, Math.abs(d[a])); }
+                if (mx < 1e-10) break;
+            }
+            return { mu: mu, sd: sd, b: beta[0], w: beta.slice(1) };
+        }
+        function t25Prevedi(mod, x) {
+            let z = mod.b; for (let j = 0; j < x.length; j++) z += mod.w[j] * (x[j] - mod.mu[j]) / mod.sd[j];
+            return 1 / (1 + Math.exp(-z));
+        }
+        // ---- Tipologia "partita ricca di gol": 3 indicatori, ciascuno "alto" se supera il valore sotto cui sta il 66,7% delle PRIME 250 partite.
+        function t25OverCamp(rec) { const v = (rec.statCampionato || {}).percentualeOver25; return (typeof v === "number" && isFinite(v)) ? v : null; }
+        function t25Percentile(v, q) {
+            const a = v.slice().sort((p, r) => p - r); if (!a.length) return null;
+            const pos = (a.length - 1) * q, lo = Math.floor(pos), hi = Math.ceil(pos);
+            return a[lo] + (a[hi] - a[lo]) * (pos - lo);
+        }
+        function t25Soglie(rows) {
+            const prime = rows.slice(0, T25.inizio);
+            return {
+                over10: t25Percentile(prime.map(r => r.x[0]), 0.667),
+                gol5: t25Percentile(prime.map(r => r.x[1]), 0.667),
+                overCamp: t25Percentile(prime.filter(r => r.oc !== null).map(r => r.oc), 0.667)
+            };
+        }
+        function t25Alti(x, oc, S) { return [x[0] > S.over10, x[1] > S.gol5, oc !== null && oc > S.overCamp]; }
+        // Righe usabili dell'Archivio (con risultato e con il pronostico Over 2.5 dell'app, per il confronto), in ordine di data.
+        function t25PreparaArchivio(arch) {
+            const out = [];
+            (arch || []).forEach(r => {
+                if (!r) return;
+                const ris = t25Risultato(r.risultatoReale); if (!ris) return;
+                const p = r.pronostici && r.pronostici.over25; if (!p || !p.probabilita || typeof p.probabilita.over !== "number") return;
+                const A = r.statAvanzateCasa || {}, O = r.statAvanzateOspite || {};
+                if (typeof A.forzaAttacco !== "number" || typeof O.forzaAttacco !== "number") return;
+                out.push({ t: String(r.dataOraUTC || r.utcDate || ""), y: (ris.gc + ris.go) > 2.5 ? 1 : 0, x: t25Parametri(r), oc: t25OverCamp(r), pm: p.probabilita.over / 100, lega: r.campionatoCode || "" });
+            });
+            out.sort((a, b) => a.t < b.t ? -1 : (a.t > b.t ? 1 : 0));
+            return out;
+        }
+        // Prova in avanti: si impara sulle partite precedenti e si pronostica il blocco successivo.
+        function t25ProvaInAvanti(rows) {
+            const out = [];
+            for (let s = T25.inizio; s < rows.length; s += T25.passo) {
+                const tr = rows.slice(0, s), mod = t25Addestra(tr.map(r => r.x), tr.map(r => r.y), T25.C);
+                const freq = tr.reduce((a, r) => a + r.y, 0) / tr.length;
+                rows.slice(s, Math.min(s + T25.passo, rows.length)).forEach(r => out.push({ P: t25Prevedi(mod, r.x), y: r.y, pm: r.pm, freq: freq, lega: r.lega, cnt: r.cnt }));
+            }
+            return out;
+        }
+        function t25Wilson(h, n) {
+            if (!n) return { lo: 0, hi: 0 };
+            const z = 1.96, p = h / n, d = 1 + z * z / n, c = p + z * z / (2 * n), a = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n));
+            return { lo: (c - a) / d, hi: (c + a) / d };
+        }
+        // ===== NUCLEO TOP2.5 (fine) =====
+
+        let T25_DATI = null;
+        const t25Esc = s => String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+        const t25Pct = (x, d) => (x * 100).toFixed(d === undefined ? 1 : d).replace(".", ",") + "%";
+        function t25Data(s) { const d = new Date(s); return isNaN(d.getTime()) ? "" : d.toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }); }
+
+        function t25Riga(nome, h, n, evidenzia) {
+            if (!n) return `<div class="py-1.5 border-t border-slate-800/60 text-slate-600">${nome}: nessun dato</div>`;
+            const w = t25Wilson(h, n), poco = n < 50;
+            return `<div class="py-1.5 border-t border-slate-800/60"><span class="${evidenzia ? "text-amber-300" : "text-slate-300"}">${nome}</span>: <b class="${evidenzia ? "text-amber-300 text-sm" : "text-slate-100"}">${t25Pct(h / n)}</b> <span class="text-[10px] ${poco ? "text-amber-400" : "text-slate-500"}">(da ${t25Pct(w.lo, 0)} a ${t25Pct(w.hi, 0)} · n=${n}${poco ? " · pochi dati" : ""})</span></div>`;
+        }
+
+        const T25_SOGLIE = [0.50, 0.55, 0.60, 0.65, 0.70, 0.75];
+        function t25Fasce(prove) {
+            const f = { over: {}, under: {} };
+            T25_SOGLIE.forEach(t => {
+                const o = prove.filter(r => r.P >= t), u = prove.filter(r => (1 - r.P) >= t && r.P < 0.5);
+                f.over[t] = { n: o.length, h: o.filter(r => r.y === 1).length };
+                f.under[t] = { n: u.length, h: u.filter(r => r.y === 0).length };
+            });
+            return f;
+        }
+
+        function top25Mostra() {
+            const D = T25_DATI, pr = D.prove;
+            const n = pr.length, hT = pr.filter(r => (r.P >= .5) === (r.y === 1)).length, hA = pr.filter(r => (r.pm >= .5) === (r.y === 1)).length, hF = pr.filter(r => (r.freq >= .5) === (r.y === 1)).length;
+            const nOverReale = pr.filter(r => r.y === 1).length;
+            document.getElementById("t25Stato").innerHTML = `Archivio letto: <b class="text-slate-200">${D.nArchivio}</b> partite · usate per TOP2.5: <b class="text-slate-200">${D.righe.length}</b> (con risultato, pronostico Over 2.5 dell'app e statistiche) · Palinsesto letto: ${D.partite.length} partite.`;
+            document.getElementById("t25Parametri").innerHTML = `<div class="text-slate-300 font-semibold mb-1">I 4 dati usati (con il peso che la formula ha imparato: + spinge verso Over, − verso Under)</div>` +
+                T25.nomi.map((nm, j) => `<div class="py-1 border-t border-slate-800/60 text-slate-400">${j + 1}. ${nm} <b class="${D.modello.w[j] >= 0 ? "text-emerald-300" : "text-rose-300"}">${D.modello.w[j] >= 0 ? "+" : ""}${D.modello.w[j].toFixed(2).replace(".", ",")}</b></div>`).join("");
+            let h = `<div class="text-slate-400 mb-1">Partite provate: <b class="text-slate-200">${n}</b> (in ${t25Pct(nOverReale / n, 0)} è uscito Over 2.5).</div>`;
+            h += t25Riga("TOP2.5", hT, n, true) + t25Riga("Modello attuale dell'app", hA, n, false) + t25Riga("Dire sempre il lato più frequente fin lì (di solito Over)", hF, n, false);
+            h += `<div class="mt-2 text-[10px] text-slate-500 leading-relaxed">Le percentuali sono "partite azzeccate su 100". Con questo numero di partite due metodi che differiscono di 2–3 punti non si possono distinguere con certezza: guarda se gli intervalli si sovrappongono.</div>`;
+            document.getElementById("t25Generale").innerHTML = h;
+
+            const F = t25Fasce(pr);
+            let f = `<div class="text-slate-300 font-semibold mb-1">Pronostico Over, solo quando la probabilità di Over è almeno…</div>`;
+            T25_SOGLIE.forEach(t => { f += t25Riga(t === 0.5 ? "Tutti i pronostici Over (≥50%)" : "≥" + Math.round(t * 100) + "%", F.over[t].h, F.over[t].n, false); });
+            f += `<div class="text-slate-300 font-semibold mt-3 mb-1">Pronostico Under, solo quando la probabilità di Under è almeno…</div>`;
+            T25_SOGLIE.slice(1).forEach(t => { f += t25Riga("≥" + Math.round(t * 100) + "%", F.under[t].h, F.under[t].n, false); });
+            f += `<div class="mt-2 text-[10px] text-slate-500 leading-relaxed">Gli Under sono pochissimi perché TOP2.5 vede quasi sempre Over come più probabile. Se n è piccolo, la percentuale è solo indicativa.</div>`;
+            document.getElementById("t25Fasce").innerHTML = f;
+            D.fasce = F;
+
+            const leghe = {}; pr.forEach(r => { const o = leghe[r.lega || "?"] = leghe[r.lega || "?"] || { n: 0, t: 0, a: 0 }; o.n++; if ((r.P >= .5) === (r.y === 1)) o.t++; if ((r.pm >= .5) === (r.y === 1)) o.a++; });
+            let l = "";
+            Object.keys(leghe).sort((a, b) => leghe[b].n - leghe[a].n).forEach(k => {
+                const o = leghe[k], poco = o.n < 50;
+                l += `<div class="py-1.5 border-t border-slate-800/60"><span class="font-semibold text-slate-200">${t25Esc(k)}</span> <span class="text-[10px] ${poco ? "text-amber-400" : "text-slate-500"}">n=${o.n}${poco ? " · pochi dati" : ""}</span><div class="text-slate-400">TOP2.5 <b class="text-slate-100">${t25Pct(o.t / o.n, 0)}</b> · app ${t25Pct(o.a / o.n, 0)}</div></div>`;
+            });
+            document.getElementById("t25Leghe").innerHTML = l || `<div class="text-slate-600">Nessun dato.</div>`;
+            top25MostraTipologie();
+            top25MostraPartite();
+        }
+
+        const T25_ETICHETTE_TIP = ["Nessun indicatore alto", "1 indicatore alto su 3", "2 indicatori alti su 3", "Tutti e 3 gli indicatori alti"];
+        function t25GruppoTip(min) { const v = T25_DATI.prove.filter(r => r.cnt >= min); return { n: v.length, h: v.filter(r => (r.P >= .5) === (r.y === 1)).length, over: v.filter(r => r.y === 1).length }; }
+        function top25MostraTipologie() {
+            const S = T25_DATI.soglie, pr = T25_DATI.prove;
+            let h = `<div class="text-slate-400 mb-1">Soglie "alto": Over10 (somma) maggiore di <b class="text-slate-200">${S.over10.toFixed(2).replace(".", ",")}</b> · gol ultime 5 (somma) maggiore di <b class="text-slate-200">${S.gol5.toFixed(2).replace(".", ",")}</b> · % Over del campionato maggiore di <b class="text-slate-200">${S.overCamp.toFixed(0)}</b>.</div>`;
+            for (let c = 3; c >= 0; c--) {
+                const v = pr.filter(r => r.cnt === c), hh = v.filter(r => (r.P >= .5) === (r.y === 1)).length, ov = v.length ? v.filter(r => r.y === 1).length / v.length : 0;
+                h += t25Riga(T25_ETICHETTE_TIP[c], hh, v.length, c >= 2) + (v.length ? `<div class="text-[10px] text-slate-500 -mt-1 pb-1">Over 2.5 uscito nel ${t25Pct(ov, 0)} di queste partite</div>` : "");
+            }
+            const a2 = t25GruppoTip(2), a3 = t25GruppoTip(3);
+            h += `<div class="mt-2 text-slate-300 font-semibold">Gruppi cumulativi</div>` + t25Riga("Almeno 2 indicatori alti", a2.h, a2.n, true) + t25Riga("Tutti e 3 alti", a3.h, a3.n, true);
+            h += `<div class="mt-2 text-[10px] text-slate-500 leading-relaxed">Dove nessun indicatore è alto TOP2.5 azzecca poco più di una partita su 2: lì conviene non fidarsi. Questa tipologia è in gran parte la stessa informazione della "fiducia" di TOP2.5, vista in un altro modo.</div>`;
+            document.getElementById("t25Tipologie").innerHTML = h;
+        }
+
+        function t25StoricoFascia(lato, conf) {
+            const F = T25_DATI.fasce[lato]; let t = null;
+            T25_SOGLIE.forEach(s => { if (conf >= s) t = s; });
+            if (t === null || !F[t]) return null;
+            return { soglia: t, n: F[t].n, h: F[t].h };
+        }
+
+        function top25MostraPartite() {
+            const box = document.getElementById("t25Partite");
+            if (!T25_DATI) { box.innerHTML = ""; return; }
+            const soglia = Math.max(0.5, Math.min(0.99, (parseFloat(String(document.getElementById("t25Soglia").value).replace(",", ".")) || 50) / 100));
+            const ora = new Date(), lista = [];
+            T25_DATI.partite.forEach(p => {
+                if (["TIMED", "SCHEDULED"].indexOf(p.stato) === -1) return;
+                const dt = new Date(p.dataOraUTC || p.utcDate); if (isNaN(dt.getTime()) || dt <= ora) return;
+                const P = t25Prevedi(T25_DATI.modello, t25Parametri(p)), lato = P >= .5 ? "over" : "under", conf = lato === "over" ? P : 1 - P;
+                const alti = t25Alti(t25Parametri(p), t25OverCamp(p), T25_DATI.soglie);
+                lista.push({ p: p, dt: dt, P: P, lato: lato, conf: conf, completo: t25DatiCompleti(p), alti: alti, cnt: alti.filter(Boolean).length });
+            });
+            const tipMin = parseInt(document.getElementById("t25Tip").value, 10) || 0;
+            const visibili = lista.filter(x => x.conf >= soglia && x.cnt >= tipMin).sort((a, b) => b.cnt - a.cnt || b.conf - a.conf);
+            let h = `<div class="text-slate-400 mb-2">Partite future nel Palinsesto: <b class="text-slate-200">${lista.length}</b> · che passano i filtri: <b class="text-amber-300">${visibili.length}</b>.</div>`;
+            if (!visibili.length) h += `<div class="text-amber-400">Nessuna partita supera questa soglia. Abbassala per vederne di più.</div>`;
+            visibili.forEach(x => {
+                const p = x.p, q = p.quote && p.quote.overUnder && p.quote.overUnder["2.5"] ? p.quote.overUnder["2.5"] : null;
+                const st = t25StoricoFascia(x.lato, x.conf);
+                h += `<div class="mt-2 p-3 rounded-2xl bg-slate-950/60 border border-slate-800"><div class="font-semibold text-slate-100 break-words">${t25Esc(p.squadraCasa)} – ${t25Esc(p.squadraOspite)}</div>
+                    <div class="text-[10px] text-slate-500 break-words">${t25Esc(p.campionato || p.campionatoCode || "")} · ${t25Esc(t25Data(x.dt))}</div>
+                    <div class="mt-1 text-slate-300">Pronostico TOP2.5: <b class="text-amber-300">${x.lato === "over" ? "Over 2.5" : "Under 2.5"}</b> · probabilità <b class="text-slate-100">${t25Pct(x.conf, 0)}</b></div>`;
+                { const g = T25_DATI.prove.filter(r => r.cnt === x.cnt), gh = g.filter(r => (r.P >= .5) === (r.y === 1)).length, w2 = t25Wilson(gh, g.length);
+                  h += `<div class="text-[11px] text-slate-400">Tipologia: <b class="text-slate-200">${x.cnt} indicatori alti su 3</b> (Over10 ${x.alti[0] ? "✓" : "✗"} · gol ultime 5 ${x.alti[1] ? "✓" : "✗"} · % Over campionato ${x.alti[2] ? "✓" : "✗"}). In passato con ${x.cnt} indicatori alti: <b class="text-slate-200">${t25Pct(gh / g.length, 0)}</b> azzeccate (da ${t25Pct(w2.lo, 0)} a ${t25Pct(w2.hi, 0)}, n=${g.length}${g.length < 50 ? " · pochi dati" : ""}).</div>`; }
+                if (x.lato === "under" && x.cnt >= 2) h += `<div class="text-[11px] text-amber-400">Attenzione: pronostico Under in una partita ricca di gol: i due segnali sono in contrasto.</div>`;
+                if (st && st.n) { const w = t25Wilson(st.h, st.n); h += `<div class="text-[11px] text-slate-400">In passato, con ${x.lato === "over" ? "Over" : "Under"} di fiducia ≥${Math.round(st.soglia * 100)}%: <b class="text-slate-200">${t25Pct(st.h / st.n, 0)}</b> azzeccate (da ${t25Pct(w.lo, 0)} a ${t25Pct(w.hi, 0)}, n=${st.n}${st.n < 50 ? " · pochi dati" : ""}).</div>`; }
+                const qs = q ? (x.lato === "over" ? q.over : q.under) : null;
+                if (qs && qs > 1) h += `<div class="text-[11px] text-slate-400">Quota bookmaker ${x.lato === "over" ? "Over" : "Under"} 2.5: <b class="text-slate-200">${qs.toFixed(2).replace(".", ",")}</b> · per non perdere serve azzeccarne almeno il <b class="text-slate-200">${t25Pct(1 / qs, 0)}</b>.</div>`;
+                else h += `<div class="text-[11px] text-slate-600">Quota Over/Under 2.5 non disponibile.</div>`;
+                if (!x.completo) h += `<div class="text-[11px] text-amber-400">Attenzione: mancano alcuni dati di questa partita, sostituiti da valori neutri. Pronostico meno affidabile.</div>`;
+                h += `</div>`;
+            });
+            box.innerHTML = h;
+        }
+
+        async function top25Avvia() {
+            const btn = document.getElementById("btnT25"), st = document.getElementById("t25Stato");
+            btn.disabled = true; btn.textContent = "Lettura in corso…";
+            try {
+                const arch = []; (await db.collection("archivio_storico").get()).forEach(d => arch.push(d.data()));
+                let partite = []; const pal = await db.collection("palinsesto").doc("corrente").get();
+                if (pal.exists && Array.isArray(pal.data().partite)) partite = pal.data().partite;
+                const righe = t25PreparaArchivio(arch);
+                if (righe.length <= T25.inizio + 10) { st.innerHTML = `<div class="text-amber-400">Servono più partite nell'Archivio: ne ho ${righe.length} utilizzabili e ne servono almeno ${T25.inizio + 10}.</div>`; return; }
+                const soglie = t25Soglie(righe);
+                righe.forEach(r => { r.cnt = t25Alti(r.x, r.oc, soglie).filter(Boolean).length; });
+                const prove = t25ProvaInAvanti(righe);
+                const modello = t25Addestra(righe.map(r => r.x), righe.map(r => r.y), T25.C);
+                T25_DATI = { nArchivio: arch.length, righe: righe, prove: prove, modello: modello, partite: partite, soglie: soglie };
+                top25Mostra();
+            } catch (err) {
+                console.error(err);
+                st.textContent = "Errore nella lettura dei dati: " + (err && err.message ? err.message : err);
+            } finally {
+                btn.disabled = false; btn.textContent = "Aggiorna i dati";
+            }
+        }
+        window.addEventListener("load", top25Avvia);
+</script>
+</body>
+</html>
