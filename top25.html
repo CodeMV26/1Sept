@@ -19,7 +19,7 @@
         <h1 class="text-sm font-bold tracking-widest text-orange-300 uppercase">🎯 TOP2.5 — Over/Under 2.5 (Studio)</h1>
         <p class="text-xs text-slate-400 mt-1">Pagina separata dall'app: <a href="index.html" class="text-emerald-400 underline">torna all'app</a> · <a href="studio.html" class="text-emerald-400 underline">pagina Studio</a> · <a href="schedine.html" class="text-emerald-400 underline">Schedine</a>.</p>
         <p class="text-xs text-slate-400 mt-2 leading-relaxed">
-            <b>Garanzia di separazione.</b> Questa pagina <b>legge soltanto</b> l'Archivio storico e il Palinsesto dell'app. <b>Non scrive nulla</b> da nessuna parte e non cambia niente nell'app.
+            <b>Garanzia di separazione.</b> Questa pagina <b>legge</b> l'Archivio storico e il Palinsesto dell'app. Scrive (solo quando premi "Salva") e cancella (solo con conferma) <b>unicamente</b> nella raccolta <code>studio_top25</code>, il registro delle partite salvate. Non cambia niente nell'app.
         </p>
     </header>
 
@@ -68,6 +68,13 @@
         <div class="text-[10px] text-slate-500 mb-2 leading-relaxed">Le partite sono raggruppate per tipologia, dalle più ricche di gol (3 indicatori alti) alle più povere (0). Sotto il nome di ogni gruppo vedi quanto TOP2.5 ha azzeccato in passato in quel gruppo.</div>
         <div class="text-[10px] text-slate-500 mb-2 leading-relaxed">"Fiducia" = la probabilità che TOP2.5 dà al suo pronostico (Over oppure Under). 50 = mostra tutte le partite.</div>
         <div id="t25Partite" class="text-xs"></div>
+        <div id="t25StatoSalva" class="mt-3 text-xs"></div>
+    </section>
+
+    <section class="p-4 rounded-3xl bg-slate-900/60 border border-slate-800/80">
+        <h2 class="text-xs font-bold tracking-widest text-orange-300 uppercase mb-2">6 · Registro TOP2.5 (partite salvate)</h2>
+        <p class="text-[11px] text-slate-500 mb-2 leading-relaxed">Le partite che salvi qui sopra restano nel registro con la previsione di TOP2.5 com'era al momento del salvataggio. Quando la partita finisce, l'esito si legge dall'Archivio dell'app (apri la pagina o premi "Aggiorna i dati"): bordo <b class="text-emerald-300">verde</b> se la previsione era giusta, <b class="text-rose-300">rosso</b> se sbagliata.</p>
+        <div id="t25Registro" class="text-xs"></div>
     </section>
 
     <section class="p-4 rounded-3xl bg-slate-900/60 border border-slate-800/80">
@@ -81,7 +88,7 @@
         </ul>
     </section>
 
-    <div class="text-center text-[10px] text-slate-600 pb-6">TOP2.5 · versione 1 · Studio</div>
+    <div class="text-center text-[10px] text-slate-600 pb-6">TOP2.5 · versione 2 · Studio</div>
 </div>
 
 <script>
@@ -214,6 +221,10 @@
         // ===== NUCLEO TOP2.5 (fine) =====
 
         let T25_DATI = null;
+        const T25_RACCOLTA = "studio_top25";
+        let T25_SEL = new Set(), T25_LISTA = {}, T25_VISIBILI = [], T25_REG = new Set(), T25_RDOCS = [], T25_SELDEL = new Set(), T25_REG_ERR = null;
+        function t25Id(p) { return String(p.matchId || p.id || (p.squadraCasa + "|" + p.squadraOspite + "|" + (p.dataOraUTC || p.utcDate))); }
+        function t25DocId(id) { return "m_" + String(id).replace(/[^A-Za-z0-9_-]/g, "_"); }
         const t25Esc = s => String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
         const t25Pct = (x, d) => (x * 100).toFixed(d === undefined ? 1 : d).replace(".", ",") + "%";
         function t25Data(s) { const d = new Date(s); return isNaN(d.getTime()) ? "" : d.toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }); }
@@ -265,6 +276,7 @@
             document.getElementById("t25Leghe").innerHTML = l || `<div class="text-slate-600">Nessun dato.</div>`;
             top25MostraTipologie();
             top25MostraPartite();
+            top25MostraRegistro();
         }
 
         const T25_ETICHETTE_TIP = ["Nessun indicatore alto", "1 indicatore alto su 3", "2 indicatori alti su 3", "Tutti e 3 gli indicatori alti"];
@@ -304,11 +316,16 @@
             });
             const tipMin = parseInt(document.getElementById("t25Tip").value, 10) || 0;
             const visibili = lista.filter(x => x.conf >= soglia && x.cnt >= tipMin).sort((a, b) => b.cnt - a.cnt || b.conf - a.conf);
+            T25_LISTA = {}; lista.forEach(x => { T25_LISTA[t25Id(x.p)] = x; });
+            T25_VISIBILI = visibili.map(x => t25Id(x.p)).filter(id => !T25_REG.has(id));
             let h = `<div class="text-slate-400 mb-2">Partite future nel Palinsesto: <b class="text-slate-200">${lista.length}</b> · che passano i filtri: <b class="text-amber-300">${visibili.length}</b>.</div>`;
             if (!visibili.length) h += `<div class="text-amber-400">Nessuna partita supera questa soglia. Abbassala per vederne di più.</div>`;
+            else h += t25HtmlBarra();
             let cntCorrente = -1;
             visibili.forEach(x => {
                 const p = x.p, q = p.quote && p.quote.overUnder && p.quote.overUnder["2.5"] ? p.quote.overUnder["2.5"] : null;
+                const idp = t25Id(p), salvata = T25_REG.has(idp);
+                const casella = salvata ? `<span class="text-[10px] text-emerald-300 whitespace-nowrap">✔ nel registro</span>` : `<label class="flex items-center gap-1 text-[11px] text-slate-300 whitespace-nowrap cursor-pointer"><input type="checkbox" class="t25-sel w-5 h-5" data-id="${t25Esc(idp)}" ${T25_SEL.has(idp) ? "checked" : ""} onchange="t25SelPartita(this)"> Seleziona</label>`;
                 const st = t25StoricoFascia(x.lato, x.conf);
                 if (x.cnt !== cntCorrente) {
                     cntCorrente = x.cnt;
@@ -318,7 +335,7 @@
                     h += `<div class="mt-5 pt-3 border-t border-slate-700"><div class="font-bold ${colore} text-sm">${T25_NOMI_GRUPPO[x.cnt]} <span class="text-[11px] font-normal text-slate-400">· ${nel} ${nel === 1 ? "partita" : "partite"}</span></div>
                         <div class="text-[11px] text-slate-400">${x.cnt} indicatori alti su 3. In passato, in questa tipologia, TOP2.5 ha azzeccato <b class="text-slate-200">${t25Pct(gh0 / g0.length, 0)}</b> delle partite (da ${t25Pct(w0.lo, 0)} a ${t25Pct(w0.hi, 0)}, n=${g0.length}${g0.length < 50 ? " · pochi dati" : ""}).</div></div>`;
                 }
-                h += `<div class="mt-2 p-3 rounded-2xl bg-slate-950/60 border border-slate-800"><div class="font-semibold text-slate-100 break-words">${t25Esc(p.squadraCasa)} – ${t25Esc(p.squadraOspite)}</div>
+                h += `<div class="mt-2 p-3 rounded-2xl bg-slate-950/60 border border-slate-800"><div class="flex items-start justify-between gap-2"><div class="font-semibold text-slate-100 break-words">${t25Esc(p.squadraCasa)} – ${t25Esc(p.squadraOspite)}</div>${casella}</div>
                     <div class="text-[10px] text-slate-500 break-words">${t25Esc(p.campionato || p.campionatoCode || "")} · ${t25Esc(t25Data(x.dt))}</div>
                     <div class="mt-1 text-slate-300">Pronostico TOP2.5: <b class="text-amber-300">${x.lato === "over" ? "Over 2.5" : "Under 2.5"}</b> · probabilità <b class="text-slate-100">${t25Pct(x.conf, 0)}</b></div>`;
                 h += `<div class="text-[11px] text-slate-400">Indicatori: Over10 ${x.alti[0] ? "✓" : "✗"} · gol ultime 5 ${x.alti[1] ? "✓" : "✗"} · % Over campionato ${x.alti[2] ? "✓" : "✗"}</div>`;
@@ -331,6 +348,133 @@
                 h += `</div>`;
             });
             box.innerHTML = h;
+        }
+
+        // ===== REGISTRO TOP2.5: salva / verifica / elimina (scrive SOLO nella raccolta studio_top25) =====
+        const T25_BTN = "bg-slate-800 border border-slate-700 text-slate-100 text-[11px] font-semibold py-2 px-3 rounded-xl cursor-pointer disabled:opacity-40";
+        function t25NumSel() { return Array.from(T25_SEL).filter(id => T25_LISTA[id] && !T25_REG.has(id)).length; }
+        function t25HtmlBarra() {
+            const n = t25NumSel();
+            return `<div class="mb-2 p-3 rounded-xl bg-slate-950/60 border border-slate-800"><div class="flex flex-wrap gap-2">
+                <button type="button" onclick="t25SelezionaMostrate()" class="${T25_BTN}">Seleziona tutte le mostrate (${T25_VISIBILI.length})</button>
+                <button type="button" onclick="t25DeselezionaPartite()" class="${T25_BTN}">Deseleziona</button></div>
+                <button id="btnT25Salva" type="button" onclick="top25Salva()" ${n ? "" : "disabled"} class="w-full mt-2 bg-gradient-to-r from-orange-600 to-amber-600 text-white font-semibold py-3 rounded-xl text-sm cursor-pointer disabled:opacity-40">Salva le selezionate nel registro (${n})</button></div>`;
+        }
+        function t25AggiornaBarra() { const n = t25NumSel(), b = document.getElementById("btnT25Salva"); if (b) { b.textContent = "Salva le selezionate nel registro (" + n + ")"; b.disabled = !n; } }
+        function t25SelPartita(el) { if (el.checked) T25_SEL.add(el.dataset.id); else T25_SEL.delete(el.dataset.id); t25AggiornaBarra(); }
+        function t25SelezionaMostrate() { T25_VISIBILI.forEach(id => T25_SEL.add(id)); top25MostraPartite(); }
+        function t25DeselezionaPartite() { T25_SEL.clear(); top25MostraPartite(); }
+
+        async function top25Salva() {
+            const ids = Array.from(T25_SEL).filter(id => T25_LISTA[id] && !T25_REG.has(id));
+            const st = document.getElementById("t25StatoSalva"), btn = document.getElementById("btnT25Salva");
+            if (!ids.length) return;
+            if (btn) { btn.disabled = true; btn.textContent = "Salvataggio in corso…"; }
+            try {
+                const ora = new Date();
+                for (let i = 0; i < ids.length; i += 400) {
+                    const batch = db.batch();
+                    ids.slice(i, i + 400).forEach(id => {
+                        const x = T25_LISTA[id], p = x.p;
+                        const q = p.quote && p.quote.overUnder && p.quote.overUnder["2.5"] ? p.quote.overUnder["2.5"] : null;
+                        const qs = q ? (x.lato === "over" ? q.over : q.under) : null;
+                        batch.set(db.collection(T25_RACCOLTA).doc(t25DocId(id)), {
+                            matchId: id, casa: p.squadraCasa || "", ospite: p.squadraOspite || "", campionato: p.campionato || "", campionatoCode: p.campionatoCode || "",
+                            dataOraUTC: p.dataOraUTC || p.utcDate || "", lato: x.lato, probabilita: x.conf, probOver: x.P, indicatoriAlti: x.cnt, alti: x.alti,
+                            quota: (typeof qs === "number" && qs > 1) ? qs : null, creataIl: ora.toISOString(), creataIlTs: ora.getTime()
+                        });
+                    });
+                    await batch.commit();
+                }
+                T25_SEL.clear();
+                await top25CaricaRegistro();
+                top25MostraRegistro(); top25MostraPartite();
+                st.innerHTML = `<div class="text-emerald-300">Salvate ${ids.length} ${ids.length === 1 ? "partita" : "partite"} nel registro (sezione 6).</div>`;
+            } catch (err) {
+                console.error(err);
+                st.innerHTML = `<div class="text-rose-300">Salvataggio non riuscito: ${t25Esc(err && err.message ? err.message : err)}</div><div class="text-[11px] text-slate-500">Se l'errore parla di permessi, le regole di Firebase non permettono ancora la raccolta ${T25_RACCOLTA}: dimmelo e ti spiego come abilitarla.</div>`;
+                t25AggiornaBarra();
+            }
+        }
+
+        async function top25CaricaRegistro() {
+            try {
+                const docs = []; (await db.collection(T25_RACCOLTA).get()).forEach(d => docs.push(Object.assign({ id: d.id }, d.data())));
+                T25_RDOCS = docs; T25_REG = new Set(docs.map(d => String(d.matchId))); T25_REG_ERR = null;
+            } catch (err) {
+                console.error(err);
+                T25_RDOCS = []; T25_REG = new Set(); T25_REG_ERR = err && err.message ? err.message : String(err);
+            }
+            const vivi = new Set(T25_RDOCS.map(d => d.id)); Array.from(T25_SELDEL).forEach(id => { if (!vivi.has(id)) T25_SELDEL.delete(id); });
+        }
+
+        // Esito di una partita salvata: legge il risultato dall'Archivio (stesso matchId). Over 2.5 = più di 2,5 gol totali.
+        function t25EsitoDoc(d) {
+            const r = T25_DATI && T25_DATI.perId ? t25Risultato(T25_DATI.perId[String(d.matchId)]) : null;
+            if (!r) return { stato: "in attesa", ris: null };
+            const over = (r.gc + r.go) > 2.5;
+            return { stato: ((d.lato === "over") === over) ? "azzeccata" : "sbagliata", ris: r.gc + "-" + r.go };
+        }
+
+        function top25MostraRegistro() {
+            const box = document.getElementById("t25Registro"); if (!box) return;
+            if (T25_REG_ERR) { box.innerHTML = `<div class="text-rose-300">Non riesco a leggere il registro: ${t25Esc(T25_REG_ERR)}</div>`; return; }
+            if (!T25_RDOCS.length) { box.innerHTML = `<div class="text-slate-500">Nessuna partita salvata finora. Nella sezione 5 spunta "Seleziona" sulle partite che vuoi tenere e premi "Salva le selezionate nel registro".</div>`; return; }
+            const righe = T25_RDOCS.map(d => Object.assign({ d: d }, t25EsitoDoc(d)));
+            righe.sort((a, b) => (new Date(b.d.dataOraUTC).getTime() || 0) - (new Date(a.d.dataOraUTC).getTime() || 0) || String(a.d.id).localeCompare(String(b.d.id)));
+            const nA = righe.filter(r => r.stato === "azzeccata").length, nS = righe.filter(r => r.stato === "sbagliata").length, nW = righe.length - nA - nS;
+            let h = `<div class="text-slate-400 mb-1">Partite salvate: <b class="text-slate-200">${righe.length}</b> · <span class="text-emerald-300">azzeccate ${nA}</span> · <span class="text-rose-300">sbagliate ${nS}</span> · <span class="text-amber-300">in attesa ${nW}</span>.</div>`;
+            if (nA + nS) {
+                const w = t25Wilson(nA, nA + nS);
+                h += `<div class="text-slate-300 mb-1">Accuratezza sulle concluse: <b class="text-amber-300 text-sm">${t25Pct(nA / (nA + nS), 0)}</b> <span class="text-[10px] ${(nA + nS) < 50 ? "text-amber-400" : "text-slate-500"}">(da ${t25Pct(w.lo, 0)} a ${t25Pct(w.hi, 0)} · n=${nA + nS}${(nA + nS) < 50 ? " · pochi dati" : ""})</span></div>`;
+                for (let c = 3; c >= 0; c--) {
+                    const g = righe.filter(r => r.d.indicatoriAlti === c && r.stato !== "in attesa");
+                    if (g.length) h += `<div class="text-[11px] text-slate-500">${T25_NOMI_GRUPPO[c]}: ${g.filter(r => r.stato === "azzeccata").length} su ${g.length}</div>`;
+                }
+                if (nA + nS < 30) h += `<div class="mt-1 text-[11px] text-amber-400">Poche partite concluse (meno di 30): la percentuale non dice ancora nulla di affidabile.</div>`;
+            }
+            const k = Array.from(T25_SELDEL).length;
+            h += `<div class="flex flex-wrap gap-2 my-2">
+                <button type="button" onclick="t25SelRegistro('tutte')" class="${T25_BTN}">Seleziona tutte</button>
+                <button type="button" onclick="t25SelRegistro('sbagliate')" ${nS ? "" : "disabled"} class="${T25_BTN}">Seleziona le sbagliate (${nS})</button>
+                <button type="button" onclick="t25SelRegistro('concluse')" ${(nA + nS) ? "" : "disabled"} class="${T25_BTN}">Seleziona le concluse (${nA + nS})</button>
+                <button type="button" onclick="t25SelRegistro('nessuna')" class="${T25_BTN}">Deseleziona</button></div>
+                <button id="btnT25Elimina" type="button" onclick="top25Elimina()" ${k ? "" : "disabled"} class="w-full mb-2 bg-slate-800 border border-rose-800/60 text-rose-300 font-semibold py-2.5 rounded-xl text-xs cursor-pointer disabled:opacity-40">🗑 Elimina le selezionate (${k})</button>`;
+            righe.forEach(r => {
+                const d = r.d, bordo = r.stato === "azzeccata" ? "border:2px solid #10b981;" : (r.stato === "sbagliata" ? "border:2px solid #f43f5e;" : "");
+                const col = r.stato === "azzeccata" ? "text-emerald-300" : (r.stato === "sbagliata" ? "text-rose-300" : "text-amber-300");
+                const simb = r.stato === "azzeccata" ? "✓ azzeccata" : (r.stato === "sbagliata" ? "✗ sbagliata" : "in attesa");
+                h += `<div class="t25-reg mt-2 p-3 rounded-2xl bg-slate-950/60 border border-slate-800" style="${bordo}"><div class="flex items-start justify-between gap-2"><div class="font-semibold text-slate-100 break-words">${t25Esc(d.casa)} – ${t25Esc(d.ospite)}</div>
+                    <label class="flex items-center gap-1 text-[11px] text-slate-300 whitespace-nowrap cursor-pointer"><input type="checkbox" class="w-5 h-5" data-id="${t25Esc(d.id)}" ${T25_SELDEL.has(d.id) ? "checked" : ""} onchange="t25SelReg(this)"> Seleziona</label></div>
+                    <div class="text-[10px] text-slate-500 break-words">${t25Esc(d.campionato || d.campionatoCode || "")} · ${t25Esc(t25Data(d.dataOraUTC))}</div>
+                    <div class="mt-1 text-slate-300">Previsione TOP2.5: <b class="text-amber-300">${d.lato === "over" ? "Over 2.5" : "Under 2.5"}</b> · probabilità <b class="text-slate-100">${t25Pct(d.probabilita || 0, 0)}</b> · ${d.indicatoriAlti === undefined ? "" : d.indicatoriAlti + " indicatori alti su 3"}${typeof d.quota === "number" ? " · quota " + d.quota.toFixed(2).replace(".", ",") : ""}</div>
+                    <div class="font-bold ${col}">${simb}${r.ris ? ` <span class="font-normal text-slate-400">· risultato ${t25Esc(r.ris)}</span>` : ""}</div>
+                    <div class="text-[10px] text-slate-600">Salvata il ${t25Esc(t25Data(d.creataIl))}</div></div>`;
+            });
+            box.innerHTML = h;
+        }
+        function t25SelReg(el) { if (el.checked) T25_SELDEL.add(el.dataset.id); else T25_SELDEL.delete(el.dataset.id); const b = document.getElementById("btnT25Elimina"); if (b) { b.textContent = "🗑 Elimina le selezionate (" + T25_SELDEL.size + ")"; b.disabled = !T25_SELDEL.size; } }
+        function t25SelRegistro(quale) {
+            T25_SELDEL.clear();
+            T25_RDOCS.forEach(d => { const s = t25EsitoDoc(d).stato; if (quale === "tutte" || (quale === "sbagliate" && s === "sbagliata") || (quale === "concluse" && s !== "in attesa")) T25_SELDEL.add(d.id); });
+            top25MostraRegistro();
+        }
+        async function top25Elimina() {
+            const ids = Array.from(T25_SELDEL).filter(id => T25_RDOCS.some(d => d.id === id));
+            if (!ids.length) return;
+            if (!window.confirm("Stai per eliminare DEFINITIVAMENTE " + ids.length + (ids.length === 1 ? " partita" : " partite") + " dal registro TOP2.5.\nL'operazione non si può annullare.\nVuoi continuare?")) return;
+            try {
+                for (let i = 0; i < ids.length; i += 400) {
+                    const batch = db.batch();
+                    ids.slice(i, i + 400).forEach(id => batch.delete(db.collection(T25_RACCOLTA).doc(id)));
+                    await batch.commit();
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Errore durante l'eliminazione: " + (err && err.message ? err.message : err));
+            }
+            T25_SELDEL.clear();
+            await top25CaricaRegistro(); top25MostraRegistro(); top25MostraPartite();
         }
 
         async function top25Avvia() {
@@ -346,7 +490,9 @@
                 righe.forEach(r => { r.cnt = t25Alti(r.x, r.oc, soglie).filter(Boolean).length; });
                 const prove = t25ProvaInAvanti(righe);
                 const modello = t25Addestra(righe.map(r => r.x), righe.map(r => r.y), T25.C);
-                T25_DATI = { nArchivio: arch.length, righe: righe, prove: prove, modello: modello, partite: partite, soglie: soglie };
+                const perId = {}; arch.forEach(r => { if (r && r.matchId !== undefined && r.risultatoReale) perId[String(r.matchId)] = r.risultatoReale; });
+                T25_DATI = { nArchivio: arch.length, righe: righe, prove: prove, modello: modello, partite: partite, soglie: soglie, perId: perId };
+                await top25CaricaRegistro();
                 top25Mostra();
             } catch (err) {
                 console.error(err);
