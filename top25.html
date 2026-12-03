@@ -65,6 +65,7 @@
         <label class="block text-[11px] text-slate-400 mb-3">Tipologia: mostra solo partite con
             <select id="t25Tip" onchange="top25MostraPartite()" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-base text-slate-100"><option value="0" selected>qualsiasi numero di indicatori alti</option><option value="1">almeno 1 indicatore alto su 3</option><option value="2">almeno 2 indicatori alti su 3</option><option value="3">tutti e 3 gli indicatori alti</option></select>
         </label>
+        <div class="text-[10px] text-slate-500 mb-2 leading-relaxed">Le partite sono raggruppate per tipologia, dalle più ricche di gol (3 indicatori alti) alle più povere (0). Sotto il nome di ogni gruppo vedi quanto TOP2.5 ha azzeccato in passato in quel gruppo.</div>
         <div class="text-[10px] text-slate-500 mb-2 leading-relaxed">"Fiducia" = la probabilità che TOP2.5 dà al suo pronostico (Over oppure Under). 50 = mostra tutte le partite.</div>
         <div id="t25Partite" class="text-xs"></div>
     </section>
@@ -288,6 +289,7 @@
             return { soglia: t, n: F[t].n, h: F[t].h };
         }
 
+        const T25_NOMI_GRUPPO = ["Partite povere di gol", "Partite poco ricche di gol", "Partite ricche di gol", "Partite molto ricche di gol"];
         function top25MostraPartite() {
             const box = document.getElementById("t25Partite");
             if (!T25_DATI) { box.innerHTML = ""; return; }
@@ -304,14 +306,22 @@
             const visibili = lista.filter(x => x.conf >= soglia && x.cnt >= tipMin).sort((a, b) => b.cnt - a.cnt || b.conf - a.conf);
             let h = `<div class="text-slate-400 mb-2">Partite future nel Palinsesto: <b class="text-slate-200">${lista.length}</b> · che passano i filtri: <b class="text-amber-300">${visibili.length}</b>.</div>`;
             if (!visibili.length) h += `<div class="text-amber-400">Nessuna partita supera questa soglia. Abbassala per vederne di più.</div>`;
+            let cntCorrente = -1;
             visibili.forEach(x => {
                 const p = x.p, q = p.quote && p.quote.overUnder && p.quote.overUnder["2.5"] ? p.quote.overUnder["2.5"] : null;
                 const st = t25StoricoFascia(x.lato, x.conf);
+                if (x.cnt !== cntCorrente) {
+                    cntCorrente = x.cnt;
+                    const nel = visibili.filter(v => v.cnt === x.cnt).length;
+                    const g0 = T25_DATI.prove.filter(r => r.cnt === x.cnt), gh0 = g0.filter(r => (r.P >= .5) === (r.y === 1)).length, w0 = t25Wilson(gh0, g0.length);
+                    const colore = x.cnt >= 2 ? "text-emerald-300" : "text-slate-300";
+                    h += `<div class="mt-5 pt-3 border-t border-slate-700"><div class="font-bold ${colore} text-sm">${T25_NOMI_GRUPPO[x.cnt]} <span class="text-[11px] font-normal text-slate-400">· ${nel} ${nel === 1 ? "partita" : "partite"}</span></div>
+                        <div class="text-[11px] text-slate-400">${x.cnt} indicatori alti su 3. In passato, in questa tipologia, TOP2.5 ha azzeccato <b class="text-slate-200">${t25Pct(gh0 / g0.length, 0)}</b> delle partite (da ${t25Pct(w0.lo, 0)} a ${t25Pct(w0.hi, 0)}, n=${g0.length}${g0.length < 50 ? " · pochi dati" : ""}).</div></div>`;
+                }
                 h += `<div class="mt-2 p-3 rounded-2xl bg-slate-950/60 border border-slate-800"><div class="font-semibold text-slate-100 break-words">${t25Esc(p.squadraCasa)} – ${t25Esc(p.squadraOspite)}</div>
                     <div class="text-[10px] text-slate-500 break-words">${t25Esc(p.campionato || p.campionatoCode || "")} · ${t25Esc(t25Data(x.dt))}</div>
                     <div class="mt-1 text-slate-300">Pronostico TOP2.5: <b class="text-amber-300">${x.lato === "over" ? "Over 2.5" : "Under 2.5"}</b> · probabilità <b class="text-slate-100">${t25Pct(x.conf, 0)}</b></div>`;
-                { const g = T25_DATI.prove.filter(r => r.cnt === x.cnt), gh = g.filter(r => (r.P >= .5) === (r.y === 1)).length, w2 = t25Wilson(gh, g.length);
-                  h += `<div class="text-[11px] text-slate-400">Tipologia: <b class="text-slate-200">${x.cnt} indicatori alti su 3</b> (Over10 ${x.alti[0] ? "✓" : "✗"} · gol ultime 5 ${x.alti[1] ? "✓" : "✗"} · % Over campionato ${x.alti[2] ? "✓" : "✗"}). In passato con ${x.cnt} indicatori alti: <b class="text-slate-200">${t25Pct(gh / g.length, 0)}</b> azzeccate (da ${t25Pct(w2.lo, 0)} a ${t25Pct(w2.hi, 0)}, n=${g.length}${g.length < 50 ? " · pochi dati" : ""}).</div>`; }
+                h += `<div class="text-[11px] text-slate-400">Indicatori: Over10 ${x.alti[0] ? "✓" : "✗"} · gol ultime 5 ${x.alti[1] ? "✓" : "✗"} · % Over campionato ${x.alti[2] ? "✓" : "✗"}</div>`;
                 if (x.lato === "under" && x.cnt >= 2) h += `<div class="text-[11px] text-amber-400">Attenzione: pronostico Under in una partita ricca di gol: i due segnali sono in contrasto.</div>`;
                 if (st && st.n) { const w = t25Wilson(st.h, st.n); h += `<div class="text-[11px] text-slate-400">In passato, con ${x.lato === "over" ? "Over" : "Under"} di fiducia ≥${Math.round(st.soglia * 100)}%: <b class="text-slate-200">${t25Pct(st.h / st.n, 0)}</b> azzeccate (da ${t25Pct(w.lo, 0)} a ${t25Pct(w.hi, 0)}, n=${st.n}${st.n < 50 ? " · pochi dati" : ""}).</div>`; }
                 const qs = q ? (x.lato === "over" ? q.over : q.under) : null;
