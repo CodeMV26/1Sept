@@ -486,7 +486,7 @@
                     batch.set(db.collection(T25_SCHED_RACCOLTA).doc("t_" + base + "_" + (i + 1)), {
                         creataIl: iso, creataIlTs: base, generatore: "top25", livelloMinimo: T25_AD.livMin, selezioni: s.legs.length, pesiModello: [],
                         probabilita: s.p, quota: s.quota, valoreAtteso: null,
-                        legs: s.legs.map(l => ({ matchId: l.id, casa: l.p.squadraCasa || "", ospite: l.p.squadraOspite || "", campionato: l.p.campionato || "", dataOraUTC: l.p.dataOraUTC || l.p.utcDate || "", mercato: "Over/Under 2.5", esito: "Over 2.5", p: l.est, quota: l.qOver || (0.95 / l.est), quotaStimata: !l.qOver })),
+                        legs: s.legs.map(l => ({ matchId: l.id, casa: l.p.squadraCasa || "", ospite: l.p.squadraOspite || "", campionato: l.p.campionato || "", dataOraUTC: l.p.dataOraUTC || l.p.utcDate || "", mercato: "Over/Under 2.5", esito: "Over 2.5", p: l.est, quota: l.qOver || (0.95 / l.est), quotaStimata: !l.qOver, livello: l.liv, fiducia: l.P })),
                         esito: null, valutataIl: null
                     });
                 });
