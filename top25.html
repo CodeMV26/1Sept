@@ -19,7 +19,7 @@
         <h1 class="text-sm font-bold tracking-widest text-orange-300 uppercase">🎯 TOP2.5 — Over/Under 2.5 (Studio)</h1>
         <p class="text-xs text-slate-400 mt-1">Pagina separata dall'app: <a href="index.html" class="text-emerald-400 underline">torna all'app</a> · <a href="studio.html" class="text-emerald-400 underline">pagina Studio</a> · <a href="schedine.html" class="text-emerald-400 underline">Schedine</a>.</p>
         <p class="text-xs text-slate-400 mt-2 leading-relaxed">
-            <b>Garanzia di separazione.</b> Questa pagina <b>legge</b> l'Archivio storico e il Palinsesto dell'app. Scrive (solo quando premi "Salva") e cancella (solo con conferma) <b>unicamente</b> nella raccolta <code>studio_top25</code>, il registro delle partite salvate. Non cambia niente nell'app.
+            <b>Garanzia di separazione.</b> Questa pagina <b>legge</b> l'Archivio storico e il Palinsesto dell'app. Scrive (solo quando premi "Salva") e cancella (solo con conferma) <b>unicamente</b> nelle raccolte dello Studio: <code>studio_top25</code> (registro delle partite salvate) e <code>studio_schedine</code> (le schedine, le stesse della pagina Schedine). Non cambia niente nell'app.
         </p>
     </header>
 
@@ -72,7 +72,33 @@
     </section>
 
     <section class="p-4 rounded-3xl bg-slate-900/60 border border-slate-800/80">
-        <h2 class="text-xs font-bold tracking-widest text-orange-300 uppercase mb-2">6 · Registro TOP2.5 (partite salvate)</h2>
+        <h2 class="text-xs font-bold tracking-widest text-orange-300 uppercase mb-2">6 · Partite adatte all'Over 2.5 e schedine</h2>
+        <p class="text-[11px] text-slate-500 mb-2 leading-relaxed">Ho cercato nell'Archivio le caratteristiche delle partite in cui l'Over 2.5 azzecca di più, e le ho controllate su partite che non avevo usato per sceglierle. Ne restano 5 regole. Il <b class="text-slate-300">livello</b> di una partita è quante delle 5 regole soddisfa (da 0 a 5): più è alto, più spesso è uscito Over. Per l'Under non ho trovato nessuna caratteristica affidabile (circa 50%, come lanciare una moneta), quindi le schedine sono solo Over 2.5.</p>
+        <div id="t25AdTab" class="text-xs"></div>
+        <div id="t25AdRegole" class="mt-2 text-[11px] text-slate-500 leading-relaxed"></div>
+        <label class="block text-[11px] text-slate-400 mt-3 mb-3">Mostra le partite del Palinsesto con livello almeno
+            <select id="t25LivMin" onchange="top25MostraAdatte()" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-base text-slate-100"><option value="1">1 (almeno una regola)</option><option value="2" selected>2 (consigliato)</option><option value="3">3</option><option value="4">4</option><option value="5">5 (tutte e 5 le regole)</option></select>
+        </label>
+        <div id="t25AdLista" class="text-xs"></div>
+        <div class="mt-4 p-3 rounded-xl bg-slate-950/60 border border-slate-800">
+            <div class="text-[11px] text-slate-300 font-semibold mb-2">Schedine Over 2.5 con le partite adatte</div>
+            <div class="grid grid-cols-3 gap-2">
+                <label class="block text-[11px] text-slate-400">Selezioni
+                    <select id="t25AdK" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-xl px-2 py-2 text-base text-slate-100"><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option></select></label>
+                <label class="block text-[11px] text-slate-400">Quante
+                    <input id="t25AdN" type="number" inputmode="numeric" min="1" max="10" value="3" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-xl px-2 py-2 text-base text-slate-100"></label>
+                <label class="block text-[11px] text-slate-400">Stessa partita in
+                    <select id="t25AdUsi" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-xl px-2 py-2 text-base text-slate-100"><option value="1">1 schedina</option><option value="2" selected>2 schedine</option><option value="3">3 schedine</option></select></label>
+            </div>
+            <button id="btnT25AdGenera" type="button" onclick="t25AdGenera()" class="w-full mt-3 bg-gradient-to-r from-orange-600 to-amber-600 text-white font-semibold py-3 rounded-xl text-sm cursor-pointer disabled:opacity-40">Proponi le schedine</button>
+            <div id="t25AdRis" class="mt-3 text-xs"></div>
+            <button id="btnT25AdSalva" type="button" disabled onclick="t25AdSalva()" class="w-full mt-3 bg-slate-800 border border-slate-700 text-slate-100 font-semibold py-3 rounded-xl text-sm cursor-pointer disabled:opacity-40">Salva queste schedine (si vedono anche nella pagina Schedine)</button>
+            <div id="t25AdStato" class="mt-2 text-xs"></div>
+        </div>
+    </section>
+
+    <section class="p-4 rounded-3xl bg-slate-900/60 border border-slate-800/80">
+        <h2 class="text-xs font-bold tracking-widest text-orange-300 uppercase mb-2">7 · Registro TOP2.5 (partite salvate)</h2>
         <p class="text-[11px] text-slate-500 mb-2 leading-relaxed">Le partite che salvi qui sopra restano nel registro con la previsione di TOP2.5 com'era al momento del salvataggio. Quando la partita finisce, l'esito si legge dall'Archivio dell'app (apri la pagina o premi "Aggiorna i dati"): bordo <b class="text-emerald-300">verde</b> se la previsione era giusta, <b class="text-rose-300">rosso</b> se sbagliata.</p>
         <div id="t25Registro" class="text-xs"></div>
     </section>
@@ -88,7 +114,7 @@
         </ul>
     </section>
 
-    <div class="text-center text-[10px] text-slate-600 pb-6">TOP2.5 · versione 2 · Studio</div>
+    <div class="text-center text-[10px] text-slate-600 pb-6">TOP2.5 · versione 3 · Studio</div>
 </div>
 
 <script>
@@ -189,6 +215,17 @@
             };
         }
         function t25Alti(x, oc, S) { return [x[0] > S.over10, x[1] > S.gol5, oc !== null && oc > S.overCamp]; }
+        // ---- "Partite adatte all'Over 2.5": 5 regole scelte sull'Archivio e controllate su partite nuove. Livello = quante ne soddisfa (0-5).
+        const T25_REGOLE = [
+            { id: "A", nome: "Tipologia: almeno 2 indicatori alti su 3", f: c => c.cnt >= 2 },
+            { id: "B", nome: "Over10 almeno 1,34 e media gol del campionato almeno 2,91", f: c => c.x[0] >= 1.34 && c.mg >= 2.9067 },
+            { id: "C", nome: "Over10 almeno 1,34 e forza d'attacco delle due squadre almeno 1,865", f: c => c.x[0] >= 1.34 && c.fa !== null && c.fa >= 1.865 },
+            { id: "D", nome: "Fiducia di TOP2.5 nell'Over almeno 65%", f: c => c.P >= 0.65 },
+            { id: "E", nome: "Over10 oltre 1,34 e gol delle ultime 5 oltre 6,80", f: c => c.x[0] > 1.34 && c.x[1] > 6.8 }
+        ];
+        function t25Livello(c) { return T25_REGOLE.filter(r => r.f(c)).length; }
+        function t25Fa(rec) { const A = rec.statAvanzateCasa || {}, O = rec.statAvanzateOspite || {}; return (typeof A.forzaAttacco === "number" && typeof O.forzaAttacco === "number") ? A.forzaAttacco + O.forzaAttacco : null; }
+        function t25Mg(rec) { return t25Num((rec.statCampionato || {}).mediaGolTotale, 2.6); }
         // Righe usabili dell'Archivio (con risultato e con il pronostico Over 2.5 dell'app, per il confronto), in ordine di data.
         function t25PreparaArchivio(arch) {
             const out = [];
@@ -198,7 +235,7 @@
                 const p = r.pronostici && r.pronostici.over25; if (!p || !p.probabilita || typeof p.probabilita.over !== "number") return;
                 const A = r.statAvanzateCasa || {}, O = r.statAvanzateOspite || {};
                 if (typeof A.forzaAttacco !== "number" || typeof O.forzaAttacco !== "number") return;
-                out.push({ t: String(r.dataOraUTC || r.utcDate || ""), y: (ris.gc + ris.go) > 2.5 ? 1 : 0, x: t25Parametri(r), oc: t25OverCamp(r), pm: p.probabilita.over / 100, lega: r.campionatoCode || "" });
+                out.push({ t: String(r.dataOraUTC || r.utcDate || ""), y: (ris.gc + ris.go) > 2.5 ? 1 : 0, x: t25Parametri(r), oc: t25OverCamp(r), pm: p.probabilita.over / 100, lega: r.campionatoCode || "", mg: t25Mg(r), fa: t25Fa(r) });
             });
             out.sort((a, b) => a.t < b.t ? -1 : (a.t > b.t ? 1 : 0));
             return out;
@@ -209,7 +246,7 @@
             for (let s = T25.inizio; s < rows.length; s += T25.passo) {
                 const tr = rows.slice(0, s), mod = t25Addestra(tr.map(r => r.x), tr.map(r => r.y), T25.C);
                 const freq = tr.reduce((a, r) => a + r.y, 0) / tr.length;
-                rows.slice(s, Math.min(s + T25.passo, rows.length)).forEach(r => out.push({ P: t25Prevedi(mod, r.x), y: r.y, pm: r.pm, freq: freq, lega: r.lega, cnt: r.cnt }));
+                rows.slice(s, Math.min(s + T25.passo, rows.length)).forEach(r => { const P = t25Prevedi(mod, r.x); out.push({ P: P, y: r.y, pm: r.pm, freq: freq, lega: r.lega, cnt: r.cnt, liv: t25Livello({ x: r.x, cnt: r.cnt, mg: r.mg, fa: r.fa, P: P }) }); });
             }
             return out;
         }
@@ -276,6 +313,7 @@
             document.getElementById("t25Leghe").innerHTML = l || `<div class="text-slate-600">Nessun dato.</div>`;
             top25MostraTipologie();
             top25MostraPartite();
+            top25MostraAdatte();
             top25MostraRegistro();
         }
 
@@ -350,6 +388,118 @@
             box.innerHTML = h;
         }
 
+        // ===== PARTITE ADATTE ALL'OVER + SCHEDINE (salva SOLO in studio_schedine, nello stesso formato della pagina Schedine) =====
+        const T25_SCHED_RACCOLTA = "studio_schedine";
+        let T25_AD = { cand: [], sched: [], livMin: 2 };
+        function t25Cumul(L) { const g = T25_DATI.prove.filter(r => r.liv >= L); return { n: g.length, h: g.filter(r => r.y === 1).length }; }
+        function t25FutureConLivello() {
+            const ora = new Date(), out = [];
+            T25_DATI.partite.forEach(p => {
+                if (["TIMED", "SCHEDULED"].indexOf(p.stato) === -1) return;
+                const dt = new Date(p.dataOraUTC || p.utcDate); if (isNaN(dt.getTime()) || dt <= ora) return;
+                const x = t25Parametri(p), P = t25Prevedi(T25_DATI.modello, x), alti = t25Alti(x, t25OverCamp(p), T25_DATI.soglie), cnt = alti.filter(Boolean).length;
+                const c = { x: x, mg: t25Mg(p), fa: t25Fa(p), P: P, cnt: cnt };
+                out.push({ p: p, dt: dt, P: P, cnt: cnt, c: c, liv: t25Livello(c), regole: T25_REGOLE.map(r => r.f(c)), completo: t25DatiCompleti(p), id: t25Id(p) });
+            });
+            return out;
+        }
+        function top25MostraAdatte() {
+            if (!T25_DATI) return;
+            const pr = T25_DATI.prove, tab = document.getElementById("t25AdTab");
+            const g0 = pr.filter(r => r.liv === 0);
+            let h = `<div class="text-slate-300 font-semibold mb-1">Quante volte è uscito Over 2.5, per livello (prova "in avanti" su ${pr.length} partite)</div>` + t25Riga("Livello 0 (nessuna regola)", g0.filter(r => r.y === 1).length, g0.length, false);
+            for (let L = 1; L <= 5; L++) { const c = t25Cumul(L); h += t25Riga("Livello almeno " + L, c.h, c.n, L === 2); }
+            h += `<div class="mt-2 text-[10px] text-slate-500 leading-relaxed">Le percentuali sono "partite finite Over 2.5 su 100". Le regole le ho scelte guardando queste stesse partite, quindi i valori sono un po' ottimistici: sulle ultime 203 partite, mai usate per sceglierle, sono stati di 3–5 punti più bassi (per esempio 69% invece di 72% per il livello 2). Per il livello 5 le partite sono poche.</div>`;
+            tab.innerHTML = h;
+            document.getElementById("t25AdRegole").innerHTML = `<div class="text-slate-400 font-semibold">Le 5 regole</div>` + T25_REGOLE.map(r => `<div>${r.id} · ${r.nome}</div>`).join("") + `<div class="mt-1">Over10 = percentuale di Over 2.5 nelle ultime 10 partite della squadra di casa più quella dell'ospite (esempio: 70% + 64% = 1,34). Forza d'attacco: i valori dell'app, sommati tra le due squadre.</div>`;
+
+            const lm = parseInt(document.getElementById("t25LivMin").value, 10) || 2;
+            T25_AD.livMin = lm;
+            const tutte = t25FutureConLivello();
+            const cand = tutte.filter(x => x.liv >= lm && x.completo);
+            cand.forEach(x => {
+                const c = t25Cumul(x.liv); x.est = c.n ? c.h / c.n : x.P; x.estN = c.n; x.estH = c.h;
+                const q = x.p.quote && x.p.quote.overUnder && x.p.quote.overUnder["2.5"];
+                x.qOver = (q && typeof q.over === "number" && q.over > 1) ? q.over : null;
+            });
+            cand.sort((a, b) => b.liv - a.liv || b.P - a.P);
+            T25_AD.cand = cand;
+            const manc = tutte.filter(x => x.liv >= lm && !x.completo).length;
+            let l = `<div class="text-slate-400 mb-2">Partite future nel Palinsesto: <b class="text-slate-200">${tutte.length}</b> · adatte all'Over (livello almeno ${lm}): <b class="text-amber-300">${cand.length}</b>${manc ? ` · escluse per dati mancanti: ${manc}` : ""}.</div>`;
+            if (!cand.length) l += `<div class="text-amber-400">Nessuna partita raggiunge questo livello. Abbassa il livello per vederne di più.</div>`;
+            cand.forEach(x => {
+                const p = x.p, w = t25Wilson(x.estH, x.estN);
+                l += `<div class="mt-2 p-3 rounded-2xl bg-slate-950/60 border border-slate-800"><div class="font-semibold text-slate-100 break-words">${t25Esc(p.squadraCasa)} – ${t25Esc(p.squadraOspite)}</div>
+                    <div class="text-[10px] text-slate-500 break-words">${t25Esc(p.campionato || p.campionatoCode || "")} · ${t25Esc(t25Data(x.dt))}</div>
+                    <div class="mt-1 text-slate-300">Pronostico: <b class="text-amber-300">Over 2.5</b> · <b class="text-emerald-300">livello ${x.liv} su 5</b> · fiducia TOP2.5 ${t25Pct(x.P, 0)}</div>
+                    <div class="text-[11px] text-slate-400">Regole: ${T25_REGOLE.map((r, i) => r.id + (x.regole[i] ? " ✓" : " ✗")).join(" · ")} · ${T25_NOMI_GRUPPO[x.cnt]} (${x.cnt} indicatori alti su 3)</div>
+                    <div class="text-[11px] text-slate-400">In passato, con livello almeno ${x.liv}: Over uscito nel <b class="text-slate-200">${t25Pct(x.est, 0)}</b> (da ${t25Pct(w.lo, 0)} a ${t25Pct(w.hi, 0)}, n=${x.estN}${x.estN < 50 ? " · pochi dati" : ""}).</div>
+                    ${x.qOver ? `<div class="text-[11px] text-slate-400">Quota bookmaker Over 2.5: <b class="text-slate-200">${x.qOver.toFixed(2).replace(".", ",")}</b></div>` : `<div class="text-[11px] text-slate-600">Quota Over 2.5 non disponibile.</div>`}</div>`;
+            });
+            document.getElementById("t25AdLista").innerHTML = l;
+            T25_AD.sched = [];
+            document.getElementById("t25AdRis").innerHTML = ""; document.getElementById("t25AdStato").innerHTML = "";
+            const bs = document.getElementById("btnT25AdSalva"); if (bs) bs.disabled = true;
+        }
+
+        function t25AdGenera() {
+            const k = parseInt(document.getElementById("t25AdK").value, 10) || 3;
+            const N = Math.max(1, Math.min(10, parseInt(document.getElementById("t25AdN").value, 10) || 3));
+            const usi = parseInt(document.getElementById("t25AdUsi").value, 10) || 2;
+            const out = document.getElementById("t25AdRis"), bs = document.getElementById("btnT25AdSalva");
+            document.getElementById("t25AdStato").innerHTML = ""; T25_AD.sched = []; bs.disabled = true;
+            const cand = T25_AD.cand;
+            if (cand.length < k) { out.innerHTML = `<div class="text-amber-400">Servono almeno ${k} partite adatte e ne ho ${cand.length}. Abbassa il livello minimo oppure scegli meno selezioni.</div>`; return; }
+            const pool = cand.slice().sort((a, b) => b.est - a.est || b.P - a.P).slice(0, 14), tutte = [];
+            (function comb(start, cur) { if (cur.length === k) { tutte.push(cur.slice()); return; } for (let i = start; i < pool.length; i++) { cur.push(pool[i]); comb(i + 1, cur); cur.pop(); } })(0, []);
+            const rank = tutte.map(legs => ({ legs: legs, p: legs.reduce((a, l) => a * l.est, 1), sP: legs.reduce((a, l) => a + l.P, 0) })).sort((a, b) => b.p - a.p || b.sP - a.sP);
+            const usate = {}, scelte = [];
+            for (let i = 0; i < rank.length && scelte.length < N; i++) {
+                const s = rank[i]; if (s.legs.some(l => (usate[l.id] || 0) >= usi)) continue;
+                s.legs.forEach(l => { usate[l.id] = (usate[l.id] || 0) + 1; });
+                s.quota = s.legs.reduce((a, l) => a * (l.qOver || 0.95 / l.est), 1); s.quotaStimata = s.legs.some(l => !l.qOver);
+                scelte.push(s);
+            }
+            T25_AD.sched = scelte;
+            let h = `<div class="text-slate-400 mb-1">Proposte: <b class="text-slate-200">${scelte.length}</b> schedine da ${k} selezioni, tutte Over 2.5, scelte tra le ${pool.length} partite adatte migliori.</div>`;
+            scelte.forEach((s, i) => {
+                h += `<div class="mt-2 p-3 rounded-2xl bg-slate-900/60 border border-slate-800"><div class="font-bold text-slate-100 text-sm">Schedina ${i + 1} · ${k} selezioni</div>
+                    <div class="text-slate-300">Probabilità stimata che siano <b>tutte</b> giuste: <b class="text-amber-300">${t25Pct(s.p, 0)}</b> · ${s.quotaStimata ? `<span class="text-amber-400">quota totale non calcolabile: manca la quota vera di alcune partite</span>` : `quota totale <b class="text-slate-100">${s.quota.toFixed(2).replace(".", ",")}</b>`}</div>`;
+                s.legs.forEach(l => {
+                    h += `<div class="py-1.5 border-t border-slate-800/60"><div class="text-slate-200 break-words">${t25Esc(l.p.squadraCasa)} – ${t25Esc(l.p.squadraOspite)} <span class="text-[10px] text-slate-500">${t25Esc(t25Data(l.dt))}</span></div>
+                        <div class="text-slate-400">Over 2.5 · livello ${l.liv} · stima ${t25Pct(l.est, 0)} · ${l.qOver ? "quota " + l.qOver.toFixed(2).replace(".", ",") : "quota non disponibile"}</div></div>`;
+                });
+                h += `</div>`;
+            });
+            h += `<div class="mt-2 text-[10px] text-slate-500 leading-relaxed">La probabilità della schedina è il prodotto delle percentuali storiche di ogni partita (si suppone che le partite siano indipendenti): è una stima, e nelle verifiche su partite nuove le percentuali sono state di qualche punto più basse. Più selezioni aggiungi, meno è probabile che siano tutte giuste. Dove manca la quota vera del bookmaker non la invento: la schedina viene salvata con una quota stimata (0,95 diviso la probabilità), segnalata come tale e non usata nei conti del guadagno.</div>`;
+            if (!scelte.length) h = `<div class="text-amber-400">Non riesco a formare schedine con questi limiti: aumenta "Stessa partita in" oppure abbassa il livello minimo.</div>`;
+            out.innerHTML = h; bs.disabled = !scelte.length;
+        }
+
+        async function t25AdSalva() {
+            const st = document.getElementById("t25AdStato"), bs = document.getElementById("btnT25AdSalva");
+            if (!T25_AD.sched.length) { st.innerHTML = `<div class="text-amber-400">Prima proponi le schedine.</div>`; return; }
+            bs.disabled = true;
+            try {
+                const base = Date.now(), iso = new Date(base).toISOString(), batch = db.batch();
+                T25_AD.sched.forEach((s, i) => {
+                    batch.set(db.collection(T25_SCHED_RACCOLTA).doc("t_" + base + "_" + (i + 1)), {
+                        creataIl: iso, creataIlTs: base, generatore: "top25", livelloMinimo: T25_AD.livMin, selezioni: s.legs.length, pesiModello: [],
+                        probabilita: s.p, quota: s.quota, valoreAtteso: null,
+                        legs: s.legs.map(l => ({ matchId: l.id, casa: l.p.squadraCasa || "", ospite: l.p.squadraOspite || "", campionato: l.p.campionato || "", dataOraUTC: l.p.dataOraUTC || l.p.utcDate || "", mercato: "Over/Under 2.5", esito: "Over 2.5", p: l.est, quota: l.qOver || (0.95 / l.est), quotaStimata: !l.qOver })),
+                        esito: null, valutataIl: null
+                    });
+                });
+                await batch.commit();
+                st.innerHTML = `<div class="text-emerald-300">Salvate <b>${T25_AD.sched.length}</b> schedine. Le trovi nella pagina <a href="schedine.html" class="underline">Schedine</a>, in "Schedine salvate": bordo verde se vinte, rosso se perse, e lì puoi anche eliminarle.</div>`;
+                T25_AD.sched = [];
+            } catch (err) {
+                console.error(err);
+                st.innerHTML = `<div class="text-rose-300">Salvataggio non riuscito: ${t25Esc(err && err.message ? err.message : err)}</div>`;
+                bs.disabled = false;
+            }
+        }
+
         // ===== REGISTRO TOP2.5: salva / verifica / elimina (scrive SOLO nella raccolta studio_top25) =====
         const T25_BTN = "bg-slate-800 border border-slate-700 text-slate-100 text-[11px] font-semibold py-2 px-3 rounded-xl cursor-pointer disabled:opacity-40";
         function t25NumSel() { return Array.from(T25_SEL).filter(id => T25_LISTA[id] && !T25_REG.has(id)).length; }
@@ -389,7 +539,7 @@
                 T25_SEL.clear();
                 await top25CaricaRegistro();
                 top25MostraRegistro(); top25MostraPartite();
-                st.innerHTML = `<div class="text-emerald-300">Salvate ${ids.length} ${ids.length === 1 ? "partita" : "partite"} nel registro (sezione 6).</div>`;
+                st.innerHTML = `<div class="text-emerald-300">Salvate ${ids.length} ${ids.length === 1 ? "partita" : "partite"} nel registro (sezione 7).</div>`;
             } catch (err) {
                 console.error(err);
                 st.innerHTML = `<div class="text-rose-300">Salvataggio non riuscito: ${t25Esc(err && err.message ? err.message : err)}</div><div class="text-[11px] text-slate-500">Se l'errore parla di permessi, le regole di Firebase non permettono ancora la raccolta ${T25_RACCOLTA}: dimmelo e ti spiego come abilitarla.</div>`;
