@@ -2482,7 +2482,7 @@
                     <button type="button" onclick="studioEliminaGruppo('concluse')" ${(nV + nP) ? "" : "disabled"} class="px-3 py-2 rounded-xl bg-slate-800 border border-rose-800/60 text-rose-300 text-[11px] font-semibold cursor-pointer disabled:opacity-40">🗑 Elimina tutte le concluse (${nV + nP})</button></div>`;
                 Object.keys(gruppi).sort((a, b) => b - a).forEach(k => {
                     const g = gruppi[k];
-                    h += `<div class="mt-3 text-slate-300 font-semibold">Salvate il ${studioEsc(studioFormattaData(g[0].creataIl))}${g[0].generatore === "filtri" ? " · generatore con filtri" : ""}${g[0].pesiModello && g[0].pesiModello.length ? " · peso del modello " + g[0].pesiModello.map(x => studioEsc(x.mercato) + " " + Math.round(x.peso * 100) + "%").join(", ") : ""}</div>`;
+                    h += `<div class="mt-3 text-slate-300 font-semibold">Salvate il ${studioEsc(studioFormattaData(g[0].creataIl))}${g[0].generatore === "filtri" ? " · generatore con filtri" : (g[0].generatore === "top25" ? " · TOP2.5 (partite adatte all'Over)" : "")}${g[0].pesiModello && g[0].pesiModello.length ? " · peso del modello " + g[0].pesiModello.map(x => studioEsc(x.mercato) + " " + Math.round(x.peso * 100) + "%").join(", ") : ""}</div>`;
                     g.forEach((d, i) => {
                         const { esiti, stato } = studioStatoSchedina(d, perId);
                         const col = stato === "vinta" ? "text-emerald-300" : (stato === "persa" ? "text-rose-300" : "text-amber-300");
@@ -2560,7 +2560,7 @@
                 else { out.chiuseQuotaVera++; out.profitto += vinta ? d.quota - 1 : -1; }
                 const k = String(d.legs.length); const s = out.perSel[k] = out.perSel[k] || { n: 0, vinte: 0, att: 0 };
                 s.n++; s.att += d.probabilita; if (vinta) s.vinte++;
-                const gk = d.generatore === "filtri" ? "filtri" : "studio"; const g = out.perGen[gk] = out.perGen[gk] || { n: 0, vinte: 0, att: 0 };
+                const gk = d.generatore === "filtri" ? "filtri" : (d.generatore === "top25" ? "top25" : "studio"); const g = out.perGen[gk] = out.perGen[gk] || { n: 0, vinte: 0, att: 0 };
                 g.n++; g.att += d.probabilita; if (vinta) g.vinte++;
                 if (d.id) out.da.push({ id: d.id, esito: vinta ? "vinta" : "persa" });
             });
@@ -2591,7 +2591,7 @@
                     const gks = Object.keys(v.perGen);
                     if (gks.length > 1) {
                         h += `<div class="mt-2 text-slate-300 font-semibold">Confronto tra i due generatori</div>`;
-                        gks.sort().forEach(gk => { const g = v.perGen[gk]; h += `<div class="text-[11px] text-slate-400">${gk === "filtri" ? "Con filtri" : "Dello Studio"}: vinte ${g.vinte} su ${g.n} (${studioPct(g.vinte / g.n)}) · stimato ${studioPct(g.att / g.n)}</div>`; });
+                        gks.sort().forEach(gk => { const g = v.perGen[gk]; h += `<div class="text-[11px] text-slate-400">${gk === "filtri" ? "Con filtri" : (gk === "top25" ? "TOP2.5 (partite adatte all'Over)" : "Dello Studio")}: vinte ${g.vinte} su ${g.n} (${studioPct(g.vinte / g.n)}) · stimato ${studioPct(g.att / g.n)}</div>`; });
                     }
                     if (v.chiuse < 30) h += `<div class="mt-2 text-amber-400">Poche schedine concluse (meno di 30): i numeri non dicono ancora nulla di affidabile.</div>`;
                 }
