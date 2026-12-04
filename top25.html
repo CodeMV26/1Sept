@@ -4,117 +4,209 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SoccerStats ML — TOP2.5 (Studio)</title>
-    <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
     <style>
         html, body { max-width: 100%; overflow-x: hidden; }
-        body { background: #020617; color: #cbd5e1; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        :root{--bg:#020617;--sf:#0b1222;--sf2:#0f172a;--ln:#1e293b;--ln2:#334155;--tx:#cbd5e1;--mu:#94a3b8;--dim:#64748b;--am:#fbbf24;--or:#fdba74;--gr:#34d399;--ro:#fb7185;--bl:#7dd3fc}
+        *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+        body{margin:0;background:#020617;color:#cbd5e1;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+        .wrap{max-width:672px;margin:0 auto;padding:0 12px}
+        .page{padding-bottom:96px;word-break:break-word}
+        a{color:var(--gr)}
+        b{color:#e2e8f0}
+        .tophead{position:sticky;top:0;z-index:20;background:rgba(2,6,23,.97);border-bottom:1px solid var(--ln)}
+        .r1{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0 4px}
+        .ti{font-size:15px;font-weight:800;color:var(--or);letter-spacing:.02em}
+        .ti small{font-weight:600;color:var(--mu);font-size:11px;margin-left:4px}
+        .r2{font-size:11px;color:var(--mu);padding:0 0 6px}
+        .btn{background:var(--ln);color:#f1f5f9;border:1px solid var(--ln2);border-radius:10px;padding:7px 11px;font-size:12px;font-weight:700;cursor:pointer}
+        .btn.pri{background:linear-gradient(90deg,#ea580c,#d97706);border:0;color:#fff}
+        .btn.sm{padding:6px 10px;font-size:11px}
+        .btn.del{color:var(--ro);border-color:#7f1d1d;background:var(--sf)}
+        .btn:disabled{opacity:.4}
+        #btnT25::before{content:"↻ "}
+        .tabs{display:flex;gap:4px;padding:2px 0 8px;overflow-x:auto}
+        .tab{flex:1 0 auto;background:var(--sf);color:var(--mu);border:1px solid var(--ln);border-radius:999px;padding:7px 11px;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
+        .tab .n{display:inline-block;background:var(--ln2);color:#e2e8f0;border-radius:999px;font-size:10px;padding:0 6px;margin-left:4px}
+        .tab.on{background:#1c1405;color:var(--am);border-color:#b45309}.tab.on .n{background:#b45309;color:#fff}
+        .tab .n:empty{display:none}
+        .gar{margin:8px 0 0;font-size:11px;color:var(--mu)}
+        .gar summary{cursor:pointer;color:var(--dim)}
+        .stato{font-size:11px;color:var(--mu);margin:6px 0 0}
+        .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 0}
+        .tiles:empty{display:none}
+        .tile{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:8px 4px;text-align:center}
+        .tile .v{font-size:17px;font-weight:800;color:#f8fafc;line-height:1.1}
+        .tile .l{font-size:10px;color:var(--mu);margin-top:3px;line-height:1.2}
+        .tile.hi{border-color:#92400e;background:#1c1405}.tile.hi .v{color:var(--am)}
+        .panel{display:none;padding-top:10px}.panel.on{display:block}
+        .fbar{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:8px 10px;margin-bottom:8px}
+        .fbar label{font-size:10px;color:var(--mu);display:block}
+        .fbar input,.fbar select,.gen select,.gen input,.fsel{background:var(--bg);color:#e2e8f0;border:1px solid var(--ln2);border-radius:9px;padding:6px 8px;font-size:16px;margin-top:2px}
+        .fbar input{width:70px}
+        .chip{display:inline-block;font-size:11px;background:var(--ln);color:var(--tx);border-radius:999px;padding:3px 9px}
+        .chip.w{background:#052e22;color:var(--gr)}.chip.l{background:#4c0519;color:var(--ro)}.chip.p{background:#422006;color:var(--am)}
+        .hint{font-size:11px;color:var(--dim);line-height:1.5}
+        .hint summary{cursor:pointer}
+        .sumline{font-size:12px;color:var(--mu);margin:2px 0 6px}
+        .selrow{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 2px}
+        .grp{margin:14px 0 6px;padding:5px 2px;border-bottom:1px solid var(--ln2)}
+        .grp .g1{font-weight:800;font-size:13px;color:var(--gr)}.grp .g1.dn{color:var(--mu)}
+        .grp .g1 small{font-weight:600;color:var(--mu);font-size:11px}
+        .grp .g2{font-size:11px;color:var(--mu);margin-top:1px}
+        .m{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:9px 10px;margin-bottom:6px}
+        .m .l1{display:flex;gap:8px;align-items:flex-start}
+        .m .l1 input{width:20px;height:20px;margin:1px 0 0;flex:none}
+        .m .nm{flex:1;font-weight:700;color:#f1f5f9;font-size:13.5px;line-height:1.25}
+        .m .ok{font-size:10px;color:var(--gr);white-space:nowrap;flex:none;width:58px;line-height:1.2}
+        .m .sub{font-size:11px;color:var(--dim);margin:2px 0 5px 28px}
+        .m .l3{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin-left:28px}
+        .m.nochk .sub,.m.nochk .l3,.m.nochk .st,.m.nochk .wr,.m.nochk details{margin-left:0}
+        .pill{font-size:11px;font-weight:800;border-radius:7px;padding:2px 7px;background:var(--ln);color:#e2e8f0;white-space:nowrap}
+        .pill.ov{background:#422006;color:var(--am)}.pill.un{background:#082f49;color:var(--bl)}
+        .pill.lv{background:#052e22;color:var(--gr)}.pill.lv0{background:var(--ln);color:var(--mu)}
+        .dot{font-size:11px;color:var(--mu)}.dot i{font-style:normal;color:var(--gr);font-weight:800}.dot i.x{color:var(--dim)}
+        .m .st{font-size:11px;color:var(--mu);margin:5px 0 0 28px}
+        .m .wr{font-size:11px;color:var(--am);margin:3px 0 0 28px}
+        .m details{margin:4px 0 0 28px}
+        .m summary{font-size:11px;color:var(--dim);cursor:pointer}
+        .m .dt{font-size:11px;color:var(--mu);padding:4px 0 0;line-height:1.5}
+        .m.sel{border-color:#b45309}
+        .dock{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(2,6,23,.97);border-top:1px solid var(--ln2);padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+        .dock .in{max-width:672px;margin:0 auto}
+        .dock .btn.pri{width:100%;padding:12px;font-size:13px}
+        .card{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+        .card h3{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--or)}
+        .card p{margin:4px 0;font-size:12px;color:var(--mu);line-height:1.5}
+        .note{font-size:11px;color:var(--dim);line-height:1.5;margin-top:6px}
+        .rw{padding:6px 0;border-top:1px solid var(--ln);font-size:12px}
+        .rw .rl{color:#cbd5e1}
+        .rw .ev{color:var(--am)}.rw b{color:#f1f5f9}.rw b.evb{color:var(--am);font-size:14px}
+        .rw .rs{font-size:10px;color:var(--dim)}.rw .few,.few{color:#fbbf24}
+        .rw.dim{color:var(--dim)}
+        .rw .sb{font-size:10px;color:var(--dim);margin-top:1px}
+        .bw{height:5px;background:var(--ln);border-radius:4px;overflow:hidden;margin-top:4px}.bw>i{display:block;height:100%;background:var(--am)}.bw.mu>i{background:var(--dim)}
+        details.acc{background:var(--sf);border:1px solid var(--ln);border-radius:14px;margin-bottom:8px}
+        details.acc>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 12px;font-weight:800;font-size:12.5px;color:var(--or)}
+        details.acc>summary::-webkit-details-marker{display:none}
+        details.acc>summary .k{font-weight:700;color:var(--mu);font-size:11px;text-align:right;margin-left:auto}
+        details.acc>summary::after{content:"▾";color:var(--dim)}
+        details.acc[open]>summary::after{content:"▴"}
+        details.acc .bd{padding:0 12px 12px}
+        .seg{display:flex;gap:4px;margin:6px 0 8px}
+        .gen{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:8px 0}
+        .gen label{font-size:10px;color:var(--mu);display:block}
+        .gen select,.gen input{width:100%}
+        .tk{background:var(--sf2);border:1px solid var(--ln2);border-radius:12px;padding:8px 10px;margin-top:8px;font-size:12px}
+        .tk .h{font-size:13px;font-weight:800;color:#f1f5f9}
+        .tk .lg{padding:5px 0;border-top:1px solid var(--ln)}
+        .tk .lg .s{font-size:11px;color:var(--mu)}
+        .r{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:8px 10px;margin-bottom:6px}
+        .r .a{display:flex;gap:8px;align-items:flex-start}.r .a input{width:20px;height:20px;margin:1px 0 0;flex:none}
+        .r .a .nm{flex:1;font-weight:700;color:#f1f5f9;font-size:13px}
+        .r .res{font-weight:800;font-size:12px;text-align:right}.res.w{color:var(--gr)}.res.l{color:var(--ro)}.res.p{color:var(--am)}
+        .r .b{font-size:11px;color:var(--mu);margin:2px 0 0 28px}
+        .r .c{font-size:11px;color:var(--dim);margin:2px 0 0 28px}
+        .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+        .sum{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+        ul.lim{margin:6px 0 0;padding-left:18px;font-size:12px;color:var(--mu)}ul.lim li{margin-bottom:5px}
+        .pos{color:var(--gr);font-weight:800}.neg{color:var(--ro);font-weight:800}
+        .amb{color:var(--am);font-size:12px}.rosa{color:var(--ro);font-size:12px}.verde{color:var(--gr);font-size:12px}
     </style>
 </head>
-<body class="min-h-screen">
-<div class="max-w-2xl mx-auto px-3 py-4 space-y-4 break-words">
+<body>
+<div class="tophead"><div class="wrap">
+    <div class="r1"><div class="ti">🎯 TOP2.5<small>Over/Under 2.5 · Studio</small></div><button id="btnT25" type="button" onclick="top25Avvia()" class="btn pri">Aggiorna i dati</button></div>
+    <div class="r2"><a href="index.html">← App</a> · <a href="studio.html">Studio</a> · <a href="schedine.html">Schedine</a></div>
+    <div class="tabs" id="t25Tabs">
+        <button type="button" class="tab on" id="t25Tab_p" onclick="t25Tab('p')">Partite <span class="n" id="t25N_p"></span></button>
+        <button type="button" class="tab" id="t25Tab_a" onclick="t25Tab('a')">Adatte all'Over <span class="n" id="t25N_a"></span></button>
+        <button type="button" class="tab" id="t25Tab_r" onclick="t25Tab('r')">Registro <span class="n" id="t25N_r"></span></button>
+        <button type="button" class="tab" id="t25Tab_s" onclick="t25Tab('s')">Statistiche</button>
+        <button type="button" class="tab" id="t25Tab_i" onclick="t25Tab('i')">Info</button>
+    </div>
+</div></div>
 
-    <header class="p-4 rounded-3xl bg-slate-900/60 border border-slate-800/80">
-        <h1 class="text-sm font-bold tracking-widest text-orange-300 uppercase">🎯 TOP2.5 — Over/Under 2.5 (Studio)</h1>
-        <p class="text-xs text-slate-400 mt-1">Pagina separata dall'app: <a href="index.html" class="text-emerald-400 underline">torna all'app</a> · <a href="studio.html" class="text-emerald-400 underline">pagina Studio</a> · <a href="schedine.html" class="text-emerald-400 underline">Schedine</a>.</p>
-        <p class="text-xs text-slate-400 mt-2 leading-relaxed">
-            <b>Garanzia di separazione.</b> Questa pagina <b>legge</b> l'Archivio storico e il Palinsesto dell'app. Scrive (solo quando premi "Salva") e cancella (solo con conferma) <b>unicamente</b> nelle raccolte dello Studio: <code>studio_top25</code> (registro delle partite salvate) e <code>studio_schedine</code> (le schedine, le stesse della pagina Schedine). Non cambia niente nell'app.
-        </p>
-    </header>
+<div class="wrap page">
+    <div id="t25Kpi" class="tiles"></div>
+    <div id="t25Stato" class="stato">Lettura dell'Archivio in corso…</div>
+    <details class="gar"><summary>ⓘ Garanzia di separazione</summary><b>Garanzia di separazione.</b> Questa pagina <b>legge</b> l'Archivio storico e il Palinsesto dell'app. Scrive (solo quando premi "Salva") e cancella (solo con conferma) <b>unicamente</b> nelle raccolte dello Studio: <code>studio_top25</code> (registro delle partite salvate) e <code>studio_schedine</code> (le schedine, le stesse della pagina Schedine). Non cambia niente nell'app.</details>
 
-    <section class="p-4 rounded-3xl bg-slate-900/60 border border-slate-800/80">
-        <h2 class="text-xs font-bold tracking-widest text-orange-300 uppercase mb-2">Cos'è TOP2.5</h2>
-        <p class="text-xs text-slate-400 leading-relaxed">Un algoritmo nuovo, solo per il mercato Over/Under 2.5, che non usa il modello dell'app. Guarda <b>4 dati sui gol recenti delle due squadre</b> (sommati tra casa e ospite) e li combina con una formula appresa dalle partite già giocate dell'Archivio. Si riaddestra da solo ogni volta che apri la pagina.</p>
-        <div id="t25Parametri" class="mt-3 text-xs"></div>
-        <div class="mt-1 text-[10px] text-slate-500 leading-relaxed">I dati 3 e 4 misurano cose simili ai dati 1 e 2, quindi i singoli pesi non vanno letti uno per uno: a volte un peso negativo compensa uno positivo.</div>
-        <div class="mt-3">
-            <button id="btnT25" type="button" onclick="top25Avvia()" class="w-full bg-slate-800 border border-slate-700 text-slate-100 font-semibold py-3 rounded-xl text-sm cursor-pointer disabled:opacity-60">Aggiorna i dati</button>
+    <!-- ===== PARTITE (ex sezione 5) ===== -->
+    <div class="panel on" id="t25P_p">
+        <div class="fbar">
+            <div><label for="t25Soglia">Fiducia almeno (%)</label><input id="t25Soglia" type="number" inputmode="decimal" min="50" max="95" step="1" value="60" oninput="top25MostraPartite()"></div>
+            <div style="flex:1;min-width:150px"><label for="t25Tip">Tipologia</label><select id="t25Tip" onchange="top25MostraPartite()" style="width:100%"><option value="0" selected>qualsiasi numero di indicatori alti</option><option value="1">almeno 1 indicatore alto su 3</option><option value="2">almeno 2 indicatori alti su 3</option><option value="3">tutti e 3 gli indicatori alti</option></select></div>
         </div>
-        <div id="t25Stato" class="mt-2 text-xs text-slate-400">Lettura dell'Archivio in corso…</div>
-    </section>
+        <details class="hint"><summary>ⓘ Come si legge questa scheda</summary>Mostra solo i pronostici con fiducia di almeno la soglia indicata (50 = tutte le partite). Le partite sono raggruppate per tipologia, dalle più ricche di gol (3 indicatori alti) alle più povere (0). Sotto il nome di ogni gruppo vedi quanto TOP2.5 ha azzeccato in passato in quel gruppo. "Fiducia" = la probabilità che TOP2.5 dà al suo pronostico (Over oppure Under). "Livello" = quante delle 5 regole delle partite adatte all'Over sono soddisfatte (vedi scheda "Adatte all'Over").</details>
+        <div id="t25Partite" style="margin-top:8px"></div>
+        <div id="t25StatoSalva" style="margin-top:8px;font-size:12px"></div>
+    </div>
 
-    <section class="p-4 rounded-3xl bg-slate-900/60 border border-slate-800/80">
-        <h2 class="text-xs font-bold tracking-widest text-orange-300 uppercase mb-2">1 · Quanto azzecca (prova "in avanti")</h2>
-        <p class="text-[11px] text-slate-500 mb-2 leading-relaxed">Per ogni gruppo di 25 partite, TOP2.5 impara solo dalle partite precedenti e poi pronostica le successive, come farebbe nella realtà. Le prime 250 partite servono solo ad imparare e non sono contate.</p>
-        <div id="t25Generale" class="text-xs"></div>
-    </section>
-
-    <section class="p-4 rounded-3xl bg-slate-900/60 border border-slate-800/80">
-        <h2 class="text-xs font-bold tracking-widest text-orange-300 uppercase mb-2">2 · Più è sicuro, più azzecca?</h2>
-        <p class="text-[11px] text-slate-500 mb-2 leading-relaxed">Stesse partite della prova, ma tenendo solo i pronostici in cui TOP2.5 è molto sicuro. Alzando la soglia le partite diventano poche: guarda sempre quante sono (n) e l'intervallo di incertezza.</p>
-        <div id="t25Fasce" class="text-xs"></div>
-    </section>
-
-    <section class="p-4 rounded-3xl bg-slate-900/60 border border-slate-800/80">
-        <h2 class="text-xs font-bold tracking-widest text-orange-300 uppercase mb-2">3 · Per campionato</h2>
-        <div id="t25Leghe" class="text-xs"></div>
-    </section>
-
-    <section class="p-4 rounded-3xl bg-slate-900/60 border border-slate-800/80">
-        <h2 class="text-xs font-bold tracking-widest text-orange-300 uppercase mb-2">4 · Tipologia: partite "ricche di gol"</h2>
-        <p class="text-[11px] text-slate-500 mb-2 leading-relaxed">Ogni partita riceve un punto per ciascuno di 3 indicatori "alti": Over 2.5 nelle ultime 10 delle due squadre, gol delle ultime 5 partite, % di Over 2.5 del campionato. "Alto" = sopra il valore sotto cui sta circa il 67% delle prime 250 partite dell'Archivio (le soglie non cambiano con le partite provate). Qui sotto, quanto azzecca TOP2.5 in ciascun gruppo, nella stessa prova "in avanti" di prima.</p>
-        <div id="t25Tipologie" class="text-xs"></div>
-    </section>
-
-    <section class="p-4 rounded-3xl bg-slate-900/60 border border-slate-800/80">
-        <h2 class="text-xs font-bold tracking-widest text-orange-300 uppercase mb-2">5 · Partite del Palinsesto</h2>
-        <label class="block text-[11px] text-slate-400 mb-3">Mostra solo i pronostici con fiducia di almeno (%)
-            <input id="t25Soglia" type="number" inputmode="decimal" min="50" max="95" step="1" value="60" oninput="top25MostraPartite()" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-base text-slate-100">
-        </label>
-        <label class="block text-[11px] text-slate-400 mb-3">Tipologia: mostra solo partite con
-            <select id="t25Tip" onchange="top25MostraPartite()" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-base text-slate-100"><option value="0" selected>qualsiasi numero di indicatori alti</option><option value="1">almeno 1 indicatore alto su 3</option><option value="2">almeno 2 indicatori alti su 3</option><option value="3">tutti e 3 gli indicatori alti</option></select>
-        </label>
-        <div class="text-[10px] text-slate-500 mb-2 leading-relaxed">Le partite sono raggruppate per tipologia, dalle più ricche di gol (3 indicatori alti) alle più povere (0). Sotto il nome di ogni gruppo vedi quanto TOP2.5 ha azzeccato in passato in quel gruppo.</div>
-        <div class="text-[10px] text-slate-500 mb-2 leading-relaxed">"Fiducia" = la probabilità che TOP2.5 dà al suo pronostico (Over oppure Under). 50 = mostra tutte le partite.</div>
-        <div id="t25Partite" class="text-xs"></div>
-        <div id="t25StatoSalva" class="mt-3 text-xs"></div>
-    </section>
-
-    <section class="p-4 rounded-3xl bg-slate-900/60 border border-slate-800/80">
-        <h2 class="text-xs font-bold tracking-widest text-orange-300 uppercase mb-2">6 · Partite adatte all'Over 2.5 e schedine</h2>
-        <p class="text-[11px] text-slate-500 mb-2 leading-relaxed">Ho cercato nell'Archivio le caratteristiche delle partite in cui l'Over 2.5 azzecca di più, e le ho controllate su partite che non avevo usato per sceglierle. Ne restano 5 regole. Il <b class="text-slate-300">livello</b> di una partita è quante delle 5 regole soddisfa (da 0 a 5): più è alto, più spesso è uscito Over. Per l'Under non ho trovato nessuna caratteristica affidabile (circa 50%, come lanciare una moneta), quindi le schedine sono solo Over 2.5.</p>
-        <div id="t25AdTab" class="text-xs"></div>
-        <div id="t25AdRegole" class="mt-2 text-[11px] text-slate-500 leading-relaxed"></div>
-        <label class="block text-[11px] text-slate-400 mt-3 mb-3">Mostra le partite del Palinsesto con livello almeno
-            <select id="t25LivMin" onchange="top25MostraAdatte()" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-base text-slate-100"><option value="1">1 (almeno una regola)</option><option value="2" selected>2 (consigliato)</option><option value="3">3</option><option value="4">4</option><option value="5">5 (tutte e 5 le regole)</option></select>
-        </label>
-        <div id="t25AdLista" class="text-xs"></div>
-        <div class="mt-4 p-3 rounded-xl bg-slate-950/60 border border-slate-800">
-            <div class="text-[11px] text-slate-300 font-semibold mb-2">Schedine Over 2.5 con le partite adatte</div>
-            <div class="grid grid-cols-3 gap-2">
-                <label class="block text-[11px] text-slate-400">Selezioni
-                    <select id="t25AdK" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-xl px-2 py-2 text-base text-slate-100"><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option></select></label>
-                <label class="block text-[11px] text-slate-400">Quante
-                    <input id="t25AdN" type="number" inputmode="numeric" min="1" max="10" value="3" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-xl px-2 py-2 text-base text-slate-100"></label>
-                <label class="block text-[11px] text-slate-400">Stessa partita in
-                    <select id="t25AdUsi" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-xl px-2 py-2 text-base text-slate-100"><option value="1">1 schedina</option><option value="2" selected>2 schedine</option><option value="3">3 schedine</option></select></label>
+    <!-- ===== ADATTE ALL'OVER + SCHEDINE (ex sezione 6) ===== -->
+    <div class="panel" id="t25P_a">
+        <div class="card"><h3>Partite adatte all'Over 2.5</h3>
+            <p>Ho cercato nell'Archivio le caratteristiche delle partite in cui l'Over 2.5 azzecca di più, e le ho controllate su partite che non avevo usato per sceglierle. Ne restano 5 regole. Il <b>livello</b> di una partita è quante delle 5 regole soddisfa (da 0 a 5): più è alto, più spesso è uscito Over. Per l'Under non ho trovato nessuna caratteristica affidabile (circa 50%, come lanciare una moneta), quindi le schedine sono solo Over 2.5.</p>
+            <div id="t25AdTab"></div>
+            <details class="hint" style="margin-top:6px"><summary>Le 5 regole</summary><div id="t25AdRegole"></div></details>
+        </div>
+        <div class="card"><h3>Partite del Palinsesto</h3>
+            <label class="hint" for="t25LivMin">Mostra le partite del Palinsesto con livello almeno</label><br>
+            <select id="t25LivMin" onchange="top25MostraAdatte()" class="fsel" style="width:100%"><option value="1">1 (almeno una regola)</option><option value="2" selected>2 (consigliato)</option><option value="3">3</option><option value="4">4</option><option value="5">5 (tutte e 5 le regole)</option></select>
+            <div id="t25AdLista" style="margin-top:8px"></div>
+        </div>
+        <div class="card"><h3>Schedine Over 2.5 con le partite adatte</h3>
+            <div class="gen">
+                <div><label for="t25AdK">Selezioni</label><select id="t25AdK"><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option></select></div>
+                <div><label for="t25AdN">Quante</label><input id="t25AdN" type="number" inputmode="numeric" min="1" max="10" value="3"></div>
+                <div><label for="t25AdUsi">Stessa partita in</label><select id="t25AdUsi"><option value="1">1 schedina</option><option value="2" selected>2 schedine</option><option value="3">3 schedine</option></select></div>
             </div>
-            <button id="btnT25AdGenera" type="button" onclick="t25AdGenera()" class="w-full mt-3 bg-gradient-to-r from-orange-600 to-amber-600 text-white font-semibold py-3 rounded-xl text-sm cursor-pointer disabled:opacity-40">Proponi le schedine</button>
-            <div id="t25AdRis" class="mt-3 text-xs"></div>
-            <button id="btnT25AdSalva" type="button" disabled onclick="t25AdSalva()" class="w-full mt-3 bg-slate-800 border border-slate-700 text-slate-100 font-semibold py-3 rounded-xl text-sm cursor-pointer disabled:opacity-40">Salva queste schedine (si vedono anche nella pagina Schedine)</button>
-            <div id="t25AdStato" class="mt-2 text-xs"></div>
+            <button id="btnT25AdGenera" type="button" onclick="t25AdGenera()" class="btn pri" style="width:100%;padding:11px">Proponi le schedine</button>
+            <div id="t25AdRis" style="margin-top:8px;font-size:12px"></div>
+            <button id="btnT25AdSalva" type="button" disabled onclick="t25AdSalva()" class="btn" style="width:100%;padding:11px;margin-top:8px">Salva queste schedine (si vedono anche nella pagina Schedine)</button>
+            <div id="t25AdStato" style="margin-top:6px;font-size:12px"></div>
         </div>
-    </section>
+    </div>
 
-    <section class="p-4 rounded-3xl bg-slate-900/60 border border-slate-800/80">
-        <h2 class="text-xs font-bold tracking-widest text-orange-300 uppercase mb-2">7 · Registro TOP2.5 (partite salvate)</h2>
-        <p class="text-[11px] text-slate-500 mb-2 leading-relaxed">Le partite che salvi qui sopra restano nel registro con la previsione di TOP2.5 com'era al momento del salvataggio. Quando la partita finisce, l'esito si legge dall'Archivio dell'app (apri la pagina o premi "Aggiorna i dati"): bordo <b class="text-emerald-300">verde</b> se la previsione era giusta, <b class="text-rose-300">rosso</b> se sbagliata.</p>
-        <div id="t25Registro" class="text-xs"></div>
-    </section>
+    <!-- ===== REGISTRO (ex sezione 7) ===== -->
+    <div class="panel" id="t25P_r">
+        <p class="hint" style="margin:0 0 8px">Le partite che salvi nella scheda Partite restano nel registro con la previsione di TOP2.5 com'era al momento del salvataggio. Quando la partita finisce, l'esito si legge dall'Archivio dell'app (apri la pagina o premi "Aggiorna i dati"): bordo <b style="color:var(--gr)">verde</b> se la previsione era giusta, <b style="color:var(--ro)">rosso</b> se sbagliata.</p>
+        <div id="t25Registro"></div>
+    </div>
 
-    <section class="p-4 rounded-3xl bg-slate-900/60 border border-slate-800/80">
-        <h2 class="text-xs font-bold tracking-widest text-orange-300 uppercase mb-2">Limiti da tenere presenti</h2>
-        <ul class="text-[11px] text-slate-400 leading-relaxed space-y-1 list-disc pl-4">
-            <li>I 3 indicatori della tipologia e la loro combinazione li ho scelti dopo aver visto i risultati dell'Archivio: i numeri sono un po' ottimistici. Nelle ultime 152 partite, mai usate per sceglierli, la tendenza era la stessa ma su pochissime partite.</li>
-            <li>Nessun pronostico è sicuro: anche nelle fasce più alte una partita ogni 4 circa va diversamente.</li>
-            <li>Il campione è piccolo. Con poche centinaia di partite le percentuali hanno un'incertezza di diversi punti: per questo mostro sempre n e l'intervallo.</li>
-            <li>Over esce in più della metà delle partite dell'Archivio. Per questo l'app e TOP2.5 pronosticano quasi sempre Over: non è un difetto, è la frequenza reale.</li>
-            <li>La "quota di pareggio" indicata è solo il conto 1 diviso la quota: dice quanta accuratezza serve per non perdere, non è un consiglio di gioco.</li>
-        </ul>
-    </section>
+    <!-- ===== STATISTICHE (ex sezioni 1-4) ===== -->
+    <div class="panel" id="t25P_s">
+        <details class="acc" open><summary><span>1 · Quanto azzecca</span><span class="k" id="t25K1"></span></summary><div class="bd">
+            <div class="note" style="margin:0 0 6px">Prova "in avanti": per ogni gruppo di 25 partite, TOP2.5 impara solo dalle partite precedenti e poi pronostica le successive, come farebbe nella realtà. Le prime 250 partite servono solo ad imparare e non sono contate.</div>
+            <div id="t25Generale"></div></div></details>
+        <details class="acc"><summary><span>2 · Più è sicuro, più azzecca?</span><span class="k" id="t25K2"></span></summary><div class="bd">
+            <div class="note" style="margin:0 0 6px">Stesse partite della prova, ma tenendo solo i pronostici in cui TOP2.5 è molto sicuro. Alzando la soglia le partite diventano poche: guarda sempre quante sono (n) e l'intervallo di incertezza.</div>
+            <div id="t25Fasce"></div></div></details>
+        <details class="acc"><summary><span>3 · Per campionato</span><span class="k" id="t25K3"></span></summary><div class="bd"><div id="t25Leghe"></div></div></details>
+        <details class="acc"><summary><span>4 · Tipologia: partite "ricche di gol"</span><span class="k" id="t25K4"></span></summary><div class="bd">
+            <div class="note" style="margin:0 0 6px">Ogni partita riceve un punto per ciascuno di 3 indicatori "alti": Over 2.5 nelle ultime 10 delle due squadre, gol delle ultime 5 partite, % di Over 2.5 del campionato. "Alto" = sopra il valore sotto cui sta circa il 67% delle prime 250 partite dell'Archivio (le soglie non cambiano con le partite provate). Qui sotto, quanto azzecca TOP2.5 in ciascun gruppo, nella stessa prova "in avanti" di prima.</div>
+            <div id="t25Tipologie"></div></div></details>
+    </div>
 
-    <div class="text-center text-[10px] text-slate-600 pb-6">TOP2.5 · versione 3 · Studio</div>
+    <!-- ===== INFO ===== -->
+    <div class="panel" id="t25P_i">
+        <div class="card"><h3>Cos'è TOP2.5</h3>
+            <p>Un algoritmo nuovo, solo per il mercato Over/Under 2.5, che non usa il modello dell'app. Guarda <b>4 dati sui gol recenti delle due squadre</b> (sommati tra casa e ospite) e li combina con una formula appresa dalle partite già giocate dell'Archivio. Si riaddestra da solo ogni volta che apri la pagina.</p></div>
+        <div class="card"><h3>I 4 dati usati</h3>
+            <div id="t25Parametri"></div>
+            <div class="note">I dati 3 e 4 misurano cose simili ai dati 1 e 2, quindi i singoli pesi non vanno letti uno per uno: a volte un peso negativo compensa uno positivo.</div>
+            <div class="note" id="t25StatoDett"></div></div>
+        <div class="card"><h3>Limiti da tenere presenti</h3>
+            <ul class="lim">
+                <li>I 3 indicatori della tipologia e la loro combinazione li ho scelti dopo aver visto i risultati dell'Archivio: i numeri sono un po' ottimistici. Nelle ultime 152 partite, mai usate per sceglierli, la tendenza era la stessa ma su pochissime partite.</li>
+                <li>Nessun pronostico è sicuro: anche nelle fasce più alte una partita ogni 4 circa va diversamente.</li>
+                <li>Il campione è piccolo. Con poche centinaia di partite le percentuali hanno un'incertezza di diversi punti: per questo mostro sempre n e l'intervallo.</li>
+                <li>Over esce in più della metà delle partite dell'Archivio. Per questo l'app e TOP2.5 pronosticano quasi sempre Over: non è un difetto, è la frequenza reale.</li>
+                <li>La "quota di pareggio" indicata è solo il conto 1 diviso la quota: dice quanta accuratezza serve per non perdere, non è un consiglio di gioco.</li>
+            </ul></div>
+        <div style="text-align:center;font-size:10px;color:#475569;padding:8px 0">TOP2.5 · versione 4 · Studio</div>
+    </div>
 </div>
 
 <script>
@@ -267,9 +359,9 @@
         function t25Data(s) { const d = new Date(s); return isNaN(d.getTime()) ? "" : d.toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }); }
 
         function t25Riga(nome, h, n, evidenzia) {
-            if (!n) return `<div class="py-1.5 border-t border-slate-800/60 text-slate-600">${nome}: nessun dato</div>`;
+            if (!n) return `<div class="rw dim">${nome}: nessun dato</div>`;
             const w = t25Wilson(h, n), poco = n < 50;
-            return `<div class="py-1.5 border-t border-slate-800/60"><span class="${evidenzia ? "text-amber-300" : "text-slate-300"}">${nome}</span>: <b class="${evidenzia ? "text-amber-300 text-sm" : "text-slate-100"}">${t25Pct(h / n)}</b> <span class="text-[10px] ${poco ? "text-amber-400" : "text-slate-500"}">(da ${t25Pct(w.lo, 0)} a ${t25Pct(w.hi, 0)} · n=${n}${poco ? " · pochi dati" : ""})</span></div>`;
+            return `<div class="rw"><div class="rl"><span class="${evidenzia ? "ev" : ""}">${nome}</span>: <b class="${evidenzia ? "evb" : ""}">${t25Pct(h / n)}</b> <span class="rs ${poco ? "few" : ""}">(da ${t25Pct(w.lo, 0)} a ${t25Pct(w.hi, 0)} · n=${n}${poco ? " · pochi dati" : ""})</span></div><div class="bw ${evidenzia ? "" : "mu"}"><i style="width:${(100 * h / n).toFixed(1)}%"></i></div></div>`;
         }
 
         const T25_SOGLIE = [0.50, 0.55, 0.60, 0.65, 0.70, 0.75];
@@ -287,30 +379,35 @@
             const D = T25_DATI, pr = D.prove;
             const n = pr.length, hT = pr.filter(r => (r.P >= .5) === (r.y === 1)).length, hA = pr.filter(r => (r.pm >= .5) === (r.y === 1)).length, hF = pr.filter(r => (r.freq >= .5) === (r.y === 1)).length;
             const nOverReale = pr.filter(r => r.y === 1).length;
-            document.getElementById("t25Stato").innerHTML = `Archivio letto: <b class="text-slate-200">${D.nArchivio}</b> partite · usate per TOP2.5: <b class="text-slate-200">${D.righe.length}</b> (con risultato, pronostico Over 2.5 dell'app e statistiche) · Palinsesto letto: ${D.partite.length} partite.`;
-            document.getElementById("t25Parametri").innerHTML = `<div class="text-slate-300 font-semibold mb-1">I 4 dati usati (con il peso che la formula ha imparato: + spinge verso Over, − verso Under)</div>` +
-                T25.nomi.map((nm, j) => `<div class="py-1 border-t border-slate-800/60 text-slate-400">${j + 1}. ${nm} <b class="${D.modello.w[j] >= 0 ? "text-emerald-300" : "text-rose-300"}">${D.modello.w[j] >= 0 ? "+" : ""}${D.modello.w[j].toFixed(2).replace(".", ",")}</b></div>`).join("");
-            let h = `<div class="text-slate-400 mb-1">Partite provate: <b class="text-slate-200">${n}</b> (in ${t25Pct(nOverReale / n, 0)} è uscito Over 2.5).</div>`;
+            document.getElementById("t25Stato").innerHTML = `Archivio letto: <b>${D.nArchivio}</b> partite · usate per TOP2.5: <b>${D.righe.length}</b> · Palinsesto letto: <b>${D.partite.length}</b> partite.`;
+            document.getElementById("t25StatoDett").innerHTML = `Le partite "usate per TOP2.5" sono quelle dell'Archivio con risultato, pronostico Over 2.5 dell'app e statistiche: ${D.righe.length} su ${D.nArchivio}.`;
+            document.getElementById("t25Kpi").innerHTML = `<div class="tile hi"><div class="v">${t25Pct(hT / n)}</div><div class="l">TOP2.5<br>azzeccate</div></div><div class="tile"><div class="v">${t25Pct(hA / n)}</div><div class="l">modello<br>dell'app</div></div><div class="tile"><div class="v">${t25Pct(hF / n)}</div><div class="l">sempre lato<br>più frequente</div></div><div class="tile"><div class="v">${n}</div><div class="l">partite<br>provate</div></div>`;
+            document.getElementById("t25K1").textContent = "TOP2.5 " + t25Pct(hT / n);
+            document.getElementById("t25Parametri").innerHTML = `<div class="note" style="margin:0 0 4px">Il peso che la formula ha imparato: <span class="pos">+</span> spinge verso Over, <span class="neg">−</span> verso Under.</div>` +
+                T25.nomi.map((nm, j) => `<div class="rw" style="display:flex;justify-content:space-between;gap:8px"><span>${j + 1}. ${nm}</span><b class="${D.modello.w[j] >= 0 ? "pos" : "neg"}">${D.modello.w[j] >= 0 ? "+" : ""}${D.modello.w[j].toFixed(2).replace(".", ",")}</b></div>`).join("");
+            let h = `<div class="note" style="margin:0 0 4px">Partite provate: <b>${n}</b> (in ${t25Pct(nOverReale / n, 0)} è uscito Over 2.5).</div>`;
             h += t25Riga("TOP2.5", hT, n, true) + t25Riga("Modello attuale dell'app", hA, n, false) + t25Riga("Dire sempre il lato più frequente fin lì (di solito Over)", hF, n, false);
-            h += `<div class="mt-2 text-[10px] text-slate-500 leading-relaxed">Le percentuali sono "partite azzeccate su 100". Con questo numero di partite due metodi che differiscono di 2–3 punti non si possono distinguere con certezza: guarda se gli intervalli si sovrappongono.</div>`;
+            h += `<div class="note">Le percentuali sono "partite azzeccate su 100". Con questo numero di partite due metodi che differiscono di 2–3 punti non si possono distinguere con certezza: guarda se gli intervalli si sovrappongono.</div>`;
             document.getElementById("t25Generale").innerHTML = h;
 
             const F = t25Fasce(pr);
-            let f = `<div class="text-slate-300 font-semibold mb-1">Pronostico Over, solo quando la probabilità di Over è almeno…</div>`;
+            let f = `<div class="note" style="margin:0 0 2px"><b>Pronostico Over</b>, solo quando la probabilità di Over è almeno…</div>`;
             T25_SOGLIE.forEach(t => { f += t25Riga(t === 0.5 ? "Tutti i pronostici Over (≥50%)" : "≥" + Math.round(t * 100) + "%", F.over[t].h, F.over[t].n, false); });
-            f += `<div class="text-slate-300 font-semibold mt-3 mb-1">Pronostico Under, solo quando la probabilità di Under è almeno…</div>`;
+            f += `<div class="note" style="margin:10px 0 2px"><b>Pronostico Under</b>, solo quando la probabilità di Under è almeno…</div>`;
             T25_SOGLIE.slice(1).forEach(t => { f += t25Riga("≥" + Math.round(t * 100) + "%", F.under[t].h, F.under[t].n, false); });
-            f += `<div class="mt-2 text-[10px] text-slate-500 leading-relaxed">Gli Under sono pochissimi perché TOP2.5 vede quasi sempre Over come più probabile. Se n è piccolo, la percentuale è solo indicativa.</div>`;
+            f += `<div class="note">Gli Under sono pochissimi perché TOP2.5 vede quasi sempre Over come più probabile. Se n è piccolo, la percentuale è solo indicativa.</div>`;
             document.getElementById("t25Fasce").innerHTML = f;
             D.fasce = F;
+            { const f65 = F.over[0.65]; document.getElementById("t25K2").textContent = f65 && f65.n ? "Over ≥65% → " + t25Pct(f65.h / f65.n) : ""; }
 
             const leghe = {}; pr.forEach(r => { const o = leghe[r.lega || "?"] = leghe[r.lega || "?"] || { n: 0, t: 0, a: 0 }; o.n++; if ((r.P >= .5) === (r.y === 1)) o.t++; if ((r.pm >= .5) === (r.y === 1)) o.a++; });
             let l = "";
             Object.keys(leghe).sort((a, b) => leghe[b].n - leghe[a].n).forEach(k => {
                 const o = leghe[k], poco = o.n < 50;
-                l += `<div class="py-1.5 border-t border-slate-800/60"><span class="font-semibold text-slate-200">${t25Esc(k)}</span> <span class="text-[10px] ${poco ? "text-amber-400" : "text-slate-500"}">n=${o.n}${poco ? " · pochi dati" : ""}</span><div class="text-slate-400">TOP2.5 <b class="text-slate-100">${t25Pct(o.t / o.n, 0)}</b> · app ${t25Pct(o.a / o.n, 0)}</div></div>`;
+                l += `<div class="rw"><div class="rl"><b>${t25Esc(k)}</b> <span class="rs ${poco ? "few" : ""}">n=${o.n}${poco ? " · pochi dati" : ""}</span> · TOP2.5 <b>${t25Pct(o.t / o.n, 0)}</b> · app ${t25Pct(o.a / o.n, 0)}</div></div>`;
             });
-            document.getElementById("t25Leghe").innerHTML = l || `<div class="text-slate-600">Nessun dato.</div>`;
+            document.getElementById("t25Leghe").innerHTML = l || `<div class="rw dim">Nessun dato.</div>`;
+            document.getElementById("t25K3").textContent = Object.keys(leghe).length + " campionati";
             top25MostraTipologie();
             top25MostraPartite();
             top25MostraAdatte();
@@ -321,14 +418,15 @@
         function t25GruppoTip(min) { const v = T25_DATI.prove.filter(r => r.cnt >= min); return { n: v.length, h: v.filter(r => (r.P >= .5) === (r.y === 1)).length, over: v.filter(r => r.y === 1).length }; }
         function top25MostraTipologie() {
             const S = T25_DATI.soglie, pr = T25_DATI.prove;
-            let h = `<div class="text-slate-400 mb-1">Soglie "alto": Over10 (somma) maggiore di <b class="text-slate-200">${S.over10.toFixed(2).replace(".", ",")}</b> · gol ultime 5 (somma) maggiore di <b class="text-slate-200">${S.gol5.toFixed(2).replace(".", ",")}</b> · % Over del campionato maggiore di <b class="text-slate-200">${S.overCamp.toFixed(0)}</b>.</div>`;
+            let h = `<div class="note" style="margin:0 0 4px">Soglie "alto": Over10 (somma) maggiore di <b>${S.over10.toFixed(2).replace(".", ",")}</b> · gol ultime 5 (somma) maggiore di <b>${S.gol5.toFixed(2).replace(".", ",")}</b> · % Over del campionato maggiore di <b>${S.overCamp.toFixed(0)}</b>.</div>`;
             for (let c = 3; c >= 0; c--) {
                 const v = pr.filter(r => r.cnt === c), hh = v.filter(r => (r.P >= .5) === (r.y === 1)).length, ov = v.length ? v.filter(r => r.y === 1).length / v.length : 0;
-                h += t25Riga(T25_ETICHETTE_TIP[c], hh, v.length, c >= 2) + (v.length ? `<div class="text-[10px] text-slate-500 -mt-1 pb-1">Over 2.5 uscito nel ${t25Pct(ov, 0)} di queste partite</div>` : "");
+                h += t25Riga(T25_ETICHETTE_TIP[c], hh, v.length, c >= 2) + (v.length ? `<div class="rs" style="font-size:10px;color:var(--dim);margin:-2px 0 2px">Over 2.5 uscito nel ${t25Pct(ov, 0)} di queste partite</div>` : "");
             }
             const a2 = t25GruppoTip(2), a3 = t25GruppoTip(3);
-            h += `<div class="mt-2 text-slate-300 font-semibold">Gruppi cumulativi</div>` + t25Riga("Almeno 2 indicatori alti", a2.h, a2.n, true) + t25Riga("Tutti e 3 alti", a3.h, a3.n, true);
-            h += `<div class="mt-2 text-[10px] text-slate-500 leading-relaxed">Dove nessun indicatore è alto TOP2.5 azzecca poco più di una partita su 2: lì conviene non fidarsi. Questa tipologia è in gran parte la stessa informazione della "fiducia" di TOP2.5, vista in un altro modo.</div>`;
+            h += `<div class="note" style="margin:10px 0 2px"><b>Gruppi cumulativi</b></div>` + t25Riga("Almeno 2 indicatori alti", a2.h, a2.n, true) + t25Riga("Tutti e 3 alti", a3.h, a3.n, true);
+            document.getElementById("t25K4").textContent = a2.n ? "≥2 alti → " + t25Pct(a2.h / a2.n) : "";
+            h += `<div class="note">Dove nessun indicatore è alto TOP2.5 azzecca poco più di una partita su 2: lì conviene non fidarsi. Questa tipologia è in gran parte la stessa informazione della "fiducia" di TOP2.5, vista in un altro modo.</div>`;
             document.getElementById("t25Tipologie").innerHTML = h;
         }
 
@@ -340,6 +438,10 @@
         }
 
         const T25_NOMI_GRUPPO = ["Partite povere di gol", "Partite poco ricche di gol", "Partite ricche di gol", "Partite molto ricche di gol"];
+        function t25StoricoLiv(lv) {
+            const g = lv >= 1 ? T25_DATI.prove.filter(r => r.liv >= lv) : T25_DATI.prove.filter(r => r.liv === 0);
+            return { n: g.length, h: g.filter(r => r.y === 1).length };
+        }
         function top25MostraPartite() {
             const box = document.getElementById("t25Partite");
             if (!T25_DATI) { box.innerHTML = ""; return; }
@@ -348,42 +450,44 @@
             T25_DATI.partite.forEach(p => {
                 if (["TIMED", "SCHEDULED"].indexOf(p.stato) === -1) return;
                 const dt = new Date(p.dataOraUTC || p.utcDate); if (isNaN(dt.getTime()) || dt <= ora) return;
-                const P = t25Prevedi(T25_DATI.modello, t25Parametri(p)), lato = P >= .5 ? "over" : "under", conf = lato === "over" ? P : 1 - P;
-                const alti = t25Alti(t25Parametri(p), t25OverCamp(p), T25_DATI.soglie);
-                lista.push({ p: p, dt: dt, P: P, lato: lato, conf: conf, completo: t25DatiCompleti(p), alti: alti, cnt: alti.filter(Boolean).length });
+                const xp = t25Parametri(p), P = t25Prevedi(T25_DATI.modello, xp), lato = P >= .5 ? "over" : "under", conf = lato === "over" ? P : 1 - P;
+                const alti = t25Alti(xp, t25OverCamp(p), T25_DATI.soglie), cnt = alti.filter(Boolean).length;
+                const c = { x: xp, mg: t25Mg(p), fa: t25Fa(p), P: P, cnt: cnt };
+                lista.push({ p: p, dt: dt, P: P, lato: lato, conf: conf, completo: t25DatiCompleti(p), alti: alti, cnt: cnt, liv: t25Livello(c), regole: T25_REGOLE.map(r => r.f(c)) });
             });
             const tipMin = parseInt(document.getElementById("t25Tip").value, 10) || 0;
             const visibili = lista.filter(x => x.conf >= soglia && x.cnt >= tipMin).sort((a, b) => b.cnt - a.cnt || b.conf - a.conf);
             T25_LISTA = {}; lista.forEach(x => { T25_LISTA[t25Id(x.p)] = x; });
             T25_VISIBILI = visibili.map(x => t25Id(x.p)).filter(id => !T25_REG.has(id));
-            let h = `<div class="text-slate-400 mb-2">Partite future nel Palinsesto: <b class="text-slate-200">${lista.length}</b> · che passano i filtri: <b class="text-amber-300">${visibili.length}</b>.</div>`;
-            if (!visibili.length) h += `<div class="text-amber-400">Nessuna partita supera questa soglia. Abbassala per vederne di più.</div>`;
+            const nb = document.getElementById("t25N_p"); if (nb) nb.textContent = String(lista.length);
+            let h = `<div class="sumline">Partite future nel Palinsesto: <b>${lista.length}</b> · che passano i filtri: <b style="color:var(--am)">${visibili.length}</b>.</div>`;
+            if (!visibili.length) h += `<div class="amb">Nessuna partita supera questa soglia. Abbassala per vederne di più.</div>`;
             else h += t25HtmlBarra();
             let cntCorrente = -1;
             visibili.forEach(x => {
                 const p = x.p, q = p.quote && p.quote.overUnder && p.quote.overUnder["2.5"] ? p.quote.overUnder["2.5"] : null;
                 const idp = t25Id(p), salvata = T25_REG.has(idp);
-                const casella = salvata ? `<span class="text-[10px] text-emerald-300 whitespace-nowrap">✔ nel registro</span>` : `<label class="flex items-center gap-1 text-[11px] text-slate-300 whitespace-nowrap cursor-pointer"><input type="checkbox" class="t25-sel w-5 h-5" data-id="${t25Esc(idp)}" ${T25_SEL.has(idp) ? "checked" : ""} onchange="t25SelPartita(this)"> Seleziona</label>`;
+                const casella = salvata ? `<span class="ok">✔ nel registro</span>` : `<input type="checkbox" class="t25-sel" data-id="${t25Esc(idp)}" aria-label="Seleziona" ${T25_SEL.has(idp) ? "checked" : ""} onchange="t25SelPartita(this)">`;
                 const st = t25StoricoFascia(x.lato, x.conf);
                 if (x.cnt !== cntCorrente) {
                     cntCorrente = x.cnt;
                     const nel = visibili.filter(v => v.cnt === x.cnt).length;
                     const g0 = T25_DATI.prove.filter(r => r.cnt === x.cnt), gh0 = g0.filter(r => (r.P >= .5) === (r.y === 1)).length, w0 = t25Wilson(gh0, g0.length);
-                    const colore = x.cnt >= 2 ? "text-emerald-300" : "text-slate-300";
-                    h += `<div class="mt-5 pt-3 border-t border-slate-700"><div class="font-bold ${colore} text-sm">${T25_NOMI_GRUPPO[x.cnt]} <span class="text-[11px] font-normal text-slate-400">· ${nel} ${nel === 1 ? "partita" : "partite"}</span></div>
-                        <div class="text-[11px] text-slate-400">${x.cnt} indicatori alti su 3. In passato, in questa tipologia, TOP2.5 ha azzeccato <b class="text-slate-200">${t25Pct(gh0 / g0.length, 0)}</b> delle partite (da ${t25Pct(w0.lo, 0)} a ${t25Pct(w0.hi, 0)}, n=${g0.length}${g0.length < 50 ? " · pochi dati" : ""}).</div></div>`;
+                    h += `<div class="grp"><div class="g1 ${x.cnt >= 2 ? "" : "dn"}">${T25_NOMI_GRUPPO[x.cnt]} <small>· ${nel} ${nel === 1 ? "partita" : "partite"}</small></div>
+                        <div class="g2">${x.cnt} indicatori alti su 3. In passato, in questa tipologia, TOP2.5 ha azzeccato <b>${t25Pct(gh0 / g0.length, 0)}</b> delle partite (da ${t25Pct(w0.lo, 0)} a ${t25Pct(w0.hi, 0)}, n=${g0.length}${g0.length < 50 ? " · pochi dati" : ""}).</div></div>`;
                 }
-                h += `<div class="mt-2 p-3 rounded-2xl bg-slate-950/60 border border-slate-800"><div class="flex items-start justify-between gap-2"><div class="font-semibold text-slate-100 break-words">${t25Esc(p.squadraCasa)} – ${t25Esc(p.squadraOspite)}</div>${casella}</div>
-                    <div class="text-[10px] text-slate-500 break-words">${t25Esc(p.campionato || p.campionatoCode || "")} · ${t25Esc(t25Data(x.dt))}</div>
-                    <div class="mt-1 text-slate-300">Pronostico TOP2.5: <b class="text-amber-300">${x.lato === "over" ? "Over 2.5" : "Under 2.5"}</b> · probabilità <b class="text-slate-100">${t25Pct(x.conf, 0)}</b></div>`;
-                h += `<div class="text-[11px] text-slate-400">Indicatori: Over10 ${x.alti[0] ? "✓" : "✗"} · gol ultime 5 ${x.alti[1] ? "✓" : "✗"} · % Over campionato ${x.alti[2] ? "✓" : "✗"}</div>`;
-                if (x.lato === "under" && x.cnt >= 2) h += `<div class="text-[11px] text-amber-400">Attenzione: pronostico Under in una partita ricca di gol: i due segnali sono in contrasto.</div>`;
-                if (st && st.n) { const w = t25Wilson(st.h, st.n); h += `<div class="text-[11px] text-slate-400">In passato, con ${x.lato === "over" ? "Over" : "Under"} di fiducia ≥${Math.round(st.soglia * 100)}%: <b class="text-slate-200">${t25Pct(st.h / st.n, 0)}</b> azzeccate (da ${t25Pct(w.lo, 0)} a ${t25Pct(w.hi, 0)}, n=${st.n}${st.n < 50 ? " · pochi dati" : ""}).</div>`; }
-                const qs = q ? (x.lato === "over" ? q.over : q.under) : null;
-                if (qs && qs > 1) h += `<div class="text-[11px] text-slate-400">Quota bookmaker ${x.lato === "over" ? "Over" : "Under"} 2.5: <b class="text-slate-200">${qs.toFixed(2).replace(".", ",")}</b> · per non perdere serve azzeccarne almeno il <b class="text-slate-200">${t25Pct(1 / qs, 0)}</b>.</div>`;
-                else h += `<div class="text-[11px] text-slate-600">Quota Over/Under 2.5 non disponibile.</div>`;
-                if (!x.completo) h += `<div class="text-[11px] text-amber-400">Attenzione: mancano alcuni dati di questa partita, sostituiti da valori neutri. Pronostico meno affidabile.</div>`;
-                h += `</div>`;
+                const qs = q ? (x.lato === "over" ? q.over : q.under) : null, lnome = x.lato === "over" ? "Over" : "Under";
+                const hl = t25StoricoLiv(x.liv), wl = t25Wilson(hl.h, hl.n);
+                const dettaglio = `Regole del livello: ${x.liv ? T25_REGOLE.map((r, i) => r.id + (x.regole[i] ? " ✓" : " ✗")).join(" · ") : "nessuna soddisfatta"}.<br>` +
+                    (hl.n ? `Con livello ${x.liv ? "almeno " : ""}${x.liv}, in passato l'Over 2.5 è uscito nel <b>${t25Pct(hl.h / hl.n, 0)}</b> (da ${t25Pct(wl.lo, 0)} a ${t25Pct(wl.hi, 0)}, n=${hl.n}${hl.n < 50 ? " · pochi dati" : ""}).<br>` : "") +
+                    (qs && qs > 1 ? `Quota bookmaker ${lnome} 2.5: <b>${qs.toFixed(2).replace(".", ",")}</b> · per non perdere serve azzeccarne almeno il <b>${t25Pct(1 / qs, 0)}</b>.` : `Quota Over/Under 2.5 non disponibile.`);
+                h += `<div class="m"><div class="l1">${casella}<div class="nm">${t25Esc(p.squadraCasa)} – ${t25Esc(p.squadraOspite)}</div><span class="pill ${x.lato === "over" ? "ov" : "un"}">${lnome.toUpperCase()} 2.5 · ${t25Pct(x.conf, 0)}</span></div>
+                    <div class="sub">${t25Esc(p.campionato || p.campionatoCode || "")} · ${t25Esc(t25Data(x.dt))} · ${qs && qs > 1 ? "quota " + lnome + " <b>" + qs.toFixed(2).replace(".", ",") + "</b>" : "quota non disponibile"}</div>
+                    <div class="l3"><span class="pill ${x.liv >= 1 ? "lv" : "lv0"}">Livello ${x.liv}/5</span><span class="dot">Over10 <i class="${x.alti[0] ? "" : "x"}">${x.alti[0] ? "✓" : "✗"}</i> · gol ultime 5 <i class="${x.alti[1] ? "" : "x"}">${x.alti[1] ? "✓" : "✗"}</i> · % Over campionato <i class="${x.alti[2] ? "" : "x"}">${x.alti[2] ? "✓" : "✗"}</i></span></div>`;
+                if (x.lato === "under" && x.cnt >= 2) h += `<div class="wr">Attenzione: pronostico Under in una partita ricca di gol: i due segnali sono in contrasto.</div>`;
+                if (st && st.n) { const w = t25Wilson(st.h, st.n); h += `<div class="st">In passato, con ${lnome} di fiducia ≥${Math.round(st.soglia * 100)}%: <b>${t25Pct(st.h / st.n, 0)}</b> azzeccate (da ${t25Pct(w.lo, 0)} a ${t25Pct(w.hi, 0)}, n=${st.n}${st.n < 50 ? " · pochi dati" : ""}).</div>`; }
+                if (!x.completo) h += `<div class="wr">Attenzione: mancano alcuni dati di questa partita, sostituiti da valori neutri. Pronostico meno affidabile.</div>`;
+                h += `<details><summary>Dettagli</summary><div class="dt">${dettaglio}</div></details></div>`;
             });
             box.innerHTML = h;
         }
@@ -407,11 +511,11 @@
             if (!T25_DATI) return;
             const pr = T25_DATI.prove, tab = document.getElementById("t25AdTab");
             const g0 = pr.filter(r => r.liv === 0);
-            let h = `<div class="text-slate-300 font-semibold mb-1">Quante volte è uscito Over 2.5, per livello (prova "in avanti" su ${pr.length} partite)</div>` + t25Riga("Livello 0 (nessuna regola)", g0.filter(r => r.y === 1).length, g0.length, false);
+            let h = `<div class="note" style="margin:0 0 2px"><b>Quante volte è uscito Over 2.5, per livello</b> (prova "in avanti" su ${pr.length} partite)</div>` + t25Riga("Livello 0 (nessuna regola)", g0.filter(r => r.y === 1).length, g0.length, false);
             for (let L = 1; L <= 5; L++) { const c = t25Cumul(L); h += t25Riga("Livello almeno " + L, c.h, c.n, L === 2); }
-            h += `<div class="mt-2 text-[10px] text-slate-500 leading-relaxed">Le percentuali sono "partite finite Over 2.5 su 100". Le regole le ho scelte guardando queste stesse partite, quindi i valori sono un po' ottimistici: sulle ultime 203 partite, mai usate per sceglierle, sono stati di 3–5 punti più bassi (per esempio 69% invece di 72% per il livello 2). Per il livello 5 le partite sono poche.</div>`;
+            h += `<div class="note">Le percentuali sono "partite finite Over 2.5 su 100". Le regole le ho scelte guardando queste stesse partite, quindi i valori sono un po' ottimistici: sulle ultime 203 partite, mai usate per sceglierle, sono stati di 3–5 punti più bassi (per esempio 69% invece di 72% per il livello 2). Per il livello 5 le partite sono poche.</div>`;
             tab.innerHTML = h;
-            document.getElementById("t25AdRegole").innerHTML = `<div class="text-slate-400 font-semibold">Le 5 regole</div>` + T25_REGOLE.map(r => `<div>${r.id} · ${r.nome}</div>`).join("") + `<div class="mt-1">Over10 = percentuale di Over 2.5 nelle ultime 10 partite della squadra di casa più quella dell'ospite (esempio: 70% + 64% = 1,34). Forza d'attacco: i valori dell'app, sommati tra le due squadre.</div>`;
+            document.getElementById("t25AdRegole").innerHTML = T25_REGOLE.map(r => `<div>${r.id} · ${r.nome}</div>`).join("") + `<div style="margin-top:4px">Over10 = percentuale di Over 2.5 nelle ultime 10 partite della squadra di casa più quella dell'ospite (esempio: 70% + 64% = 1,34). Forza d'attacco: i valori dell'app, sommati tra le due squadre.</div>`;
 
             const lm = parseInt(document.getElementById("t25LivMin").value, 10) || 2;
             T25_AD.livMin = lm;
@@ -425,16 +529,16 @@
             cand.sort((a, b) => b.liv - a.liv || b.P - a.P);
             T25_AD.cand = cand;
             const manc = tutte.filter(x => x.liv >= lm && !x.completo).length;
-            let l = `<div class="text-slate-400 mb-2">Partite future nel Palinsesto: <b class="text-slate-200">${tutte.length}</b> · adatte all'Over (livello almeno ${lm}): <b class="text-amber-300">${cand.length}</b>${manc ? ` · escluse per dati mancanti: ${manc}` : ""}.</div>`;
-            if (!cand.length) l += `<div class="text-amber-400">Nessuna partita raggiunge questo livello. Abbassa il livello per vederne di più.</div>`;
+            const nb = document.getElementById("t25N_a"); if (nb) nb.textContent = String(cand.length);
+            let l = `<div class="sumline">Partite future nel Palinsesto: <b>${tutte.length}</b> · adatte all'Over (livello almeno ${lm}): <b style="color:var(--am)">${cand.length}</b>${manc ? ` · escluse per dati mancanti: ${manc}` : ""}.</div>`;
+            if (!cand.length) l += `<div class="amb">Nessuna partita raggiunge questo livello. Abbassa il livello per vederne di più.</div>`;
             cand.forEach(x => {
                 const p = x.p, w = t25Wilson(x.estH, x.estN);
-                l += `<div class="mt-2 p-3 rounded-2xl bg-slate-950/60 border border-slate-800"><div class="font-semibold text-slate-100 break-words">${t25Esc(p.squadraCasa)} – ${t25Esc(p.squadraOspite)}</div>
-                    <div class="text-[10px] text-slate-500 break-words">${t25Esc(p.campionato || p.campionatoCode || "")} · ${t25Esc(t25Data(x.dt))}</div>
-                    <div class="mt-1 text-slate-300">Pronostico: <b class="text-amber-300">Over 2.5</b> · <b class="text-emerald-300">livello ${x.liv} su 5</b> · fiducia TOP2.5 ${t25Pct(x.P, 0)}</div>
-                    <div class="text-[11px] text-slate-400">Regole: ${T25_REGOLE.map((r, i) => r.id + (x.regole[i] ? " ✓" : " ✗")).join(" · ")} · ${T25_NOMI_GRUPPO[x.cnt]} (${x.cnt} indicatori alti su 3)</div>
-                    <div class="text-[11px] text-slate-400">In passato, con livello almeno ${x.liv}: Over uscito nel <b class="text-slate-200">${t25Pct(x.est, 0)}</b> (da ${t25Pct(w.lo, 0)} a ${t25Pct(w.hi, 0)}, n=${x.estN}${x.estN < 50 ? " · pochi dati" : ""}).</div>
-                    ${x.qOver ? `<div class="text-[11px] text-slate-400">Quota bookmaker Over 2.5: <b class="text-slate-200">${x.qOver.toFixed(2).replace(".", ",")}</b></div>` : `<div class="text-[11px] text-slate-600">Quota Over 2.5 non disponibile.</div>`}</div>`;
+                l += `<div class="m nochk"><div class="l1"><div class="nm">${t25Esc(p.squadraCasa)} – ${t25Esc(p.squadraOspite)}</div><span class="pill ov">Over 2.5 · ${t25Pct(x.P, 0)}</span></div>
+                    <div class="sub">${t25Esc(p.campionato || p.campionatoCode || "")} · ${t25Esc(t25Data(x.dt))} · ${x.qOver ? "quota Over <b>" + x.qOver.toFixed(2).replace(".", ",") + "</b>" : "quota Over 2.5 non disponibile"}</div>
+                    <div class="l3"><span class="pill lv">Livello ${x.liv}/5</span><span class="dot">fiducia TOP2.5 ${t25Pct(x.P, 0)} · ${T25_NOMI_GRUPPO[x.cnt]} (${x.cnt} indicatori alti su 3)</span></div>
+                    <div class="st">In passato, con livello almeno ${x.liv}: Over uscito nel <b>${t25Pct(x.est, 0)}</b> (da ${t25Pct(w.lo, 0)} a ${t25Pct(w.hi, 0)}, n=${x.estN}${x.estN < 50 ? " · pochi dati" : ""}).</div>
+                    <details><summary>Regole</summary><div class="dt">Regole: ${T25_REGOLE.map((r, i) => r.id + (x.regole[i] ? " ✓" : " ✗")).join(" · ")}</div></details></div>`;
             });
             document.getElementById("t25AdLista").innerHTML = l;
             T25_AD.sched = [];
@@ -449,7 +553,7 @@
             const out = document.getElementById("t25AdRis"), bs = document.getElementById("btnT25AdSalva");
             document.getElementById("t25AdStato").innerHTML = ""; T25_AD.sched = []; bs.disabled = true;
             const cand = T25_AD.cand;
-            if (cand.length < k) { out.innerHTML = `<div class="text-amber-400">Servono almeno ${k} partite adatte e ne ho ${cand.length}. Abbassa il livello minimo oppure scegli meno selezioni.</div>`; return; }
+            if (cand.length < k) { out.innerHTML = `<div class="amb">Servono almeno ${k} partite adatte e ne ho ${cand.length}. Abbassa il livello minimo oppure scegli meno selezioni.</div>`; return; }
             const pool = cand.slice().sort((a, b) => b.est - a.est || b.P - a.P).slice(0, 14), tutte = [];
             (function comb(start, cur) { if (cur.length === k) { tutte.push(cur.slice()); return; } for (let i = start; i < pool.length; i++) { cur.push(pool[i]); comb(i + 1, cur); cur.pop(); } })(0, []);
             const rank = tutte.map(legs => ({ legs: legs, p: legs.reduce((a, l) => a * l.est, 1), sP: legs.reduce((a, l) => a + l.P, 0) })).sort((a, b) => b.p - a.p || b.sP - a.sP);
@@ -461,24 +565,24 @@
                 scelte.push(s);
             }
             T25_AD.sched = scelte;
-            let h = `<div class="text-slate-400 mb-1">Proposte: <b class="text-slate-200">${scelte.length}</b> schedine da ${k} selezioni, tutte Over 2.5, scelte tra le ${pool.length} partite adatte migliori.</div>`;
+            let h = `<div class="sumline">Proposte: <b>${scelte.length}</b> schedine da ${k} selezioni, tutte Over 2.5, scelte tra le ${pool.length} partite adatte migliori.</div>`;
             scelte.forEach((s, i) => {
-                h += `<div class="mt-2 p-3 rounded-2xl bg-slate-900/60 border border-slate-800"><div class="font-bold text-slate-100 text-sm">Schedina ${i + 1} · ${k} selezioni</div>
-                    <div class="text-slate-300">Probabilità stimata che siano <b>tutte</b> giuste: <b class="text-amber-300">${t25Pct(s.p, 0)}</b> · ${s.quotaStimata ? `<span class="text-amber-400">quota totale non calcolabile: manca la quota vera di alcune partite</span>` : `quota totale <b class="text-slate-100">${s.quota.toFixed(2).replace(".", ",")}</b>`}</div>`;
+                h += `<div class="tk"><div class="h">Schedina ${i + 1} · ${k} selezioni</div>
+                    <div style="color:var(--tx)">Probabilità stimata che siano <b>tutte</b> giuste: <b style="color:var(--am)">${t25Pct(s.p, 0)}</b> · ${s.quotaStimata ? `<span class="amb">quota totale non calcolabile: manca la quota vera di alcune partite</span>` : `quota totale <b>${s.quota.toFixed(2).replace(".", ",")}</b>`}</div>`;
                 s.legs.forEach(l => {
-                    h += `<div class="py-1.5 border-t border-slate-800/60"><div class="text-slate-200 break-words">${t25Esc(l.p.squadraCasa)} – ${t25Esc(l.p.squadraOspite)} <span class="text-[10px] text-slate-500">${t25Esc(t25Data(l.dt))}</span></div>
-                        <div class="text-slate-400">Over 2.5 · livello ${l.liv} · stima ${t25Pct(l.est, 0)} · ${l.qOver ? "quota " + l.qOver.toFixed(2).replace(".", ",") : "quota non disponibile"}</div></div>`;
+                    h += `<div class="lg"><div style="color:#e2e8f0">${t25Esc(l.p.squadraCasa)} – ${t25Esc(l.p.squadraOspite)} <span class="rs" style="font-size:10px;color:var(--dim)">${t25Esc(t25Data(l.dt))}</span></div>
+                        <div class="s">Over 2.5 · livello ${l.liv} · stima ${t25Pct(l.est, 0)} · ${l.qOver ? "quota " + l.qOver.toFixed(2).replace(".", ",") : "quota non disponibile"}</div></div>`;
                 });
                 h += `</div>`;
             });
-            h += `<div class="mt-2 text-[10px] text-slate-500 leading-relaxed">La probabilità della schedina è il prodotto delle percentuali storiche di ogni partita (si suppone che le partite siano indipendenti): è una stima, e nelle verifiche su partite nuove le percentuali sono state di qualche punto più basse. Più selezioni aggiungi, meno è probabile che siano tutte giuste. Dove manca la quota vera del bookmaker non la invento: la schedina viene salvata con una quota stimata (0,95 diviso la probabilità), segnalata come tale e non usata nei conti del guadagno.</div>`;
-            if (!scelte.length) h = `<div class="text-amber-400">Non riesco a formare schedine con questi limiti: aumenta "Stessa partita in" oppure abbassa il livello minimo.</div>`;
+            h += `<div class="note">La probabilità della schedina è il prodotto delle percentuali storiche di ogni partita (si suppone che le partite siano indipendenti): è una stima, e nelle verifiche su partite nuove le percentuali sono state di qualche punto più basse. Più selezioni aggiungi, meno è probabile che siano tutte giuste. Dove manca la quota vera del bookmaker non la invento: la schedina viene salvata con una quota stimata (0,95 diviso la probabilità), segnalata come tale e non usata nei conti del guadagno.</div>`;
+            if (!scelte.length) h = `<div class="amb">Non riesco a formare schedine con questi limiti: aumenta "Stessa partita in" oppure abbassa il livello minimo.</div>`;
             out.innerHTML = h; bs.disabled = !scelte.length;
         }
 
         async function t25AdSalva() {
             const st = document.getElementById("t25AdStato"), bs = document.getElementById("btnT25AdSalva");
-            if (!T25_AD.sched.length) { st.innerHTML = `<div class="text-amber-400">Prima proponi le schedine.</div>`; return; }
+            if (!T25_AD.sched.length) { st.innerHTML = `<div class="amb">Prima proponi le schedine.</div>`; return; }
             bs.disabled = true;
             try {
                 const base = Date.now(), iso = new Date(base).toISOString(), batch = db.batch();
@@ -491,27 +595,40 @@
                     });
                 });
                 await batch.commit();
-                st.innerHTML = `<div class="text-emerald-300">Salvate <b>${T25_AD.sched.length}</b> schedine. Le trovi nella pagina <a href="schedine.html" class="underline">Schedine</a>, in "Schedine salvate": bordo verde se vinte, rosso se perse, e lì puoi anche eliminarle.</div>`;
+                st.innerHTML = `<div class="verde">Salvate <b>${T25_AD.sched.length}</b> schedine. Le trovi nella pagina <a href="schedine.html">Schedine</a>, in "Schedine salvate": bordo verde se vinte, rosso se perse, e lì puoi anche eliminarle.</div>`;
                 T25_AD.sched = [];
             } catch (err) {
                 console.error(err);
-                st.innerHTML = `<div class="text-rose-300">Salvataggio non riuscito: ${t25Esc(err && err.message ? err.message : err)}</div>`;
+                st.innerHTML = `<div class="rosa">Salvataggio non riuscito: ${t25Esc(err && err.message ? err.message : err)}</div>`;
                 bs.disabled = false;
             }
         }
 
         // ===== REGISTRO TOP2.5: salva / verifica / elimina (scrive SOLO nella raccolta studio_top25) =====
-        const T25_BTN = "bg-slate-800 border border-slate-700 text-slate-100 text-[11px] font-semibold py-2 px-3 rounded-xl cursor-pointer disabled:opacity-40";
+        const T25_BTN = "btn sm";
         function t25NumSel() { return Array.from(T25_SEL).filter(id => T25_LISTA[id] && !T25_REG.has(id)).length; }
         function t25HtmlBarra() {
             const n = t25NumSel();
-            return `<div class="mb-2 p-3 rounded-xl bg-slate-950/60 border border-slate-800"><div class="flex flex-wrap gap-2">
+            return `<div class="selrow">
                 <button type="button" onclick="t25SelezionaMostrate()" class="${T25_BTN}">Seleziona tutte le mostrate (${T25_VISIBILI.length})</button>
-                <button type="button" onclick="t25DeselezionaPartite()" class="${T25_BTN}">Deseleziona</button></div>
-                <button id="btnT25Salva" type="button" onclick="top25Salva()" ${n ? "" : "disabled"} class="w-full mt-2 bg-gradient-to-r from-orange-600 to-amber-600 text-white font-semibold py-3 rounded-xl text-sm cursor-pointer disabled:opacity-40">Salva le selezionate nel registro (${n})</button></div>`;
+                <button type="button" onclick="t25DeselezionaPartite()" class="${T25_BTN}">Deseleziona</button>
+                <button type="button" onclick="t25ApriDettagli(this)" class="${T25_BTN}">Apri tutti i dettagli</button></div>
+                <div class="dock"><div class="in"><button id="btnT25Salva" type="button" onclick="top25Salva()" ${n ? "" : "disabled"} class="btn pri">Salva le selezionate nel registro (${n})</button></div></div>`;
+        }
+        function t25ApriDettagli(btn) {
+            const apri = btn.dataset.aperti !== "1"; btn.dataset.aperti = apri ? "1" : "0";
+            document.querySelectorAll("#t25Partite .m details").forEach(d => { d.open = apri; });
+            btn.textContent = apri ? "Chiudi tutti i dettagli" : "Apri tutti i dettagli";
+        }
+        function t25Tab(t) {
+            ["p", "a", "r", "s", "i"].forEach(k => {
+                const b = document.getElementById("t25Tab_" + k), p = document.getElementById("t25P_" + k);
+                if (b) b.classList.toggle("on", k === t); if (p) p.classList.toggle("on", k === t);
+            });
+            window.scrollTo(0, 0);
         }
         function t25AggiornaBarra() { const n = t25NumSel(), b = document.getElementById("btnT25Salva"); if (b) { b.textContent = "Salva le selezionate nel registro (" + n + ")"; b.disabled = !n; } }
-        function t25SelPartita(el) { if (el.checked) T25_SEL.add(el.dataset.id); else T25_SEL.delete(el.dataset.id); t25AggiornaBarra(); }
+        function t25SelPartita(el) { if (el.checked) T25_SEL.add(el.dataset.id); else T25_SEL.delete(el.dataset.id); if (el.closest(".m")) el.closest(".m").classList.toggle("sel", el.checked); t25AggiornaBarra(); }
         function t25SelezionaMostrate() { T25_VISIBILI.forEach(id => T25_SEL.add(id)); top25MostraPartite(); }
         function t25DeselezionaPartite() { T25_SEL.clear(); top25MostraPartite(); }
 
@@ -539,10 +656,10 @@
                 T25_SEL.clear();
                 await top25CaricaRegistro();
                 top25MostraRegistro(); top25MostraPartite();
-                st.innerHTML = `<div class="text-emerald-300">Salvate ${ids.length} ${ids.length === 1 ? "partita" : "partite"} nel registro (sezione 7).</div>`;
+                st.innerHTML = `<div class="verde">Salvate ${ids.length} ${ids.length === 1 ? "partita" : "partite"} nel registro (scheda Registro).</div>`;
             } catch (err) {
                 console.error(err);
-                st.innerHTML = `<div class="text-rose-300">Salvataggio non riuscito: ${t25Esc(err && err.message ? err.message : err)}</div><div class="text-[11px] text-slate-500">Se l'errore parla di permessi, le regole di Firebase non permettono ancora la raccolta ${T25_RACCOLTA}: dimmelo e ti spiego come abilitarla.</div>`;
+                st.innerHTML = `<div class="rosa">Salvataggio non riuscito: ${t25Esc(err && err.message ? err.message : err)}</div><div class="hint">Se l'errore parla di permessi, le regole di Firebase non permettono ancora la raccolta ${T25_RACCOLTA}: dimmelo e ti spiego come abilitarla.</div>`;
                 t25AggiornaBarra();
             }
         }
@@ -573,43 +690,43 @@
             const g = T25_DATI && T25_DATI.prove ? T25_DATI.prove.filter(r => r.cnt === c) : [];
             const gh = g.filter(r => (r.P >= .5) === (r.y === 1)).length, w = t25Wilson(gh, g.length);
             const a = Array.isArray(d.alti) && d.alti.length === 3 ? ` (Over10 ${d.alti[0] ? "✓" : "✗"} · gol ultime 5 ${d.alti[1] ? "✓" : "✗"} · % Over campionato ${d.alti[2] ? "✓" : "✗"})` : "";
-            return `<div class="mt-1 text-[11px] text-slate-400"><b class="${c >= 2 ? "text-emerald-300" : "text-slate-200"}">${T25_NOMI_GRUPPO[c]}</b> · ${c} indicatori alti su 3${a}.${g.length ? ` In passato, in questa tipologia, TOP2.5 ha azzeccato <b class="text-slate-200">${t25Pct(gh / g.length, 0)}</b> delle partite (da ${t25Pct(w.lo, 0)} a ${t25Pct(w.hi, 0)}, n=${g.length}${g.length < 50 ? " · pochi dati" : ""}).` : ""}</div>`;
+            return `<div class="c" style="margin-left:28px"><b style="color:${c >= 2 ? "var(--gr)" : "#e2e8f0"}">${T25_NOMI_GRUPPO[c]}</b> · ${c} indicatori alti su 3${a}.${g.length ? ` In passato, in questa tipologia, TOP2.5 ha azzeccato <b>${t25Pct(gh / g.length, 0)}</b> delle partite (da ${t25Pct(w.lo, 0)} a ${t25Pct(w.hi, 0)}, n=${g.length}${g.length < 50 ? " · pochi dati" : ""}).` : ""}</div>`;
         }
 
         function top25MostraRegistro() {
             const box = document.getElementById("t25Registro"); if (!box) return;
-            if (T25_REG_ERR) { box.innerHTML = `<div class="text-rose-300">Non riesco a leggere il registro: ${t25Esc(T25_REG_ERR)}</div>`; return; }
-            if (!T25_RDOCS.length) { box.innerHTML = `<div class="text-slate-500">Nessuna partita salvata finora. Nella sezione 5 spunta "Seleziona" sulle partite che vuoi tenere e premi "Salva le selezionate nel registro".</div>`; return; }
+            const nbR = document.getElementById("t25N_r"); if (nbR) nbR.textContent = T25_REG_ERR ? "" : String(T25_RDOCS.length);
+            if (T25_REG_ERR) { box.innerHTML = `<div class="rosa">Non riesco a leggere il registro: ${t25Esc(T25_REG_ERR)}</div>`; return; }
+            if (!T25_RDOCS.length) { box.innerHTML = `<div class="hint">Nessuna partita salvata finora. Nella scheda Partite spunta le partite che vuoi tenere e premi "Salva le selezionate nel registro".</div>`; return; }
             const righe = T25_RDOCS.map(d => Object.assign({ d: d }, t25EsitoDoc(d)));
             righe.sort((a, b) => (new Date(b.d.dataOraUTC).getTime() || 0) - (new Date(a.d.dataOraUTC).getTime() || 0) || String(a.d.id).localeCompare(String(b.d.id)));
             const nA = righe.filter(r => r.stato === "azzeccata").length, nS = righe.filter(r => r.stato === "sbagliata").length, nW = righe.length - nA - nS;
-            let h = `<div class="text-slate-400 mb-1">Partite salvate: <b class="text-slate-200">${righe.length}</b> · <span class="text-emerald-300">azzeccate ${nA}</span> · <span class="text-rose-300">sbagliate ${nS}</span> · <span class="text-amber-300">in attesa ${nW}</span>.</div>`;
+            let h = `<div class="card"><h3>Registro TOP2.5</h3><div class="sum"><span class="chip">Partite salvate <b>${righe.length}</b></span><span class="chip w">azzeccate ${nA}</span><span class="chip l">sbagliate ${nS}</span><span class="chip p">in attesa ${nW}</span></div>`;
             if (nA + nS) {
                 const w = t25Wilson(nA, nA + nS);
-                h += `<div class="text-slate-300 mb-1">Accuratezza sulle concluse: <b class="text-amber-300 text-sm">${t25Pct(nA / (nA + nS), 0)}</b> <span class="text-[10px] ${(nA + nS) < 50 ? "text-amber-400" : "text-slate-500"}">(da ${t25Pct(w.lo, 0)} a ${t25Pct(w.hi, 0)} · n=${nA + nS}${(nA + nS) < 50 ? " · pochi dati" : ""})</span></div>`;
+                h += `<div style="color:var(--tx);font-size:13px">Accuratezza sulle concluse: <b style="color:var(--am);font-size:16px">${t25Pct(nA / (nA + nS), 0)}</b> <span class="rs ${(nA + nS) < 50 ? "few" : ""}" style="font-size:10px">(da ${t25Pct(w.lo, 0)} a ${t25Pct(w.hi, 0)} · n=${nA + nS}${(nA + nS) < 50 ? " · pochi dati" : ""})</span></div>`;
                 for (let c = 3; c >= 0; c--) {
                     const g = righe.filter(r => r.d.indicatoriAlti === c && r.stato !== "in attesa");
-                    if (g.length) h += `<div class="text-[11px] text-slate-500">${T25_NOMI_GRUPPO[c]}: ${g.filter(r => r.stato === "azzeccata").length} su ${g.length}</div>`;
+                    if (g.length) h += `<div class="note" style="margin-top:2px">${T25_NOMI_GRUPPO[c]}: ${g.filter(r => r.stato === "azzeccata").length} su ${g.length}</div>`;
                 }
-                if (nA + nS < 30) h += `<div class="mt-1 text-[11px] text-amber-400">Poche partite concluse (meno di 30): la percentuale non dice ancora nulla di affidabile.</div>`;
+                if (nA + nS < 30) h += `<div class="amb" style="font-size:11px;margin-top:4px">Poche partite concluse (meno di 30): la percentuale non dice ancora nulla di affidabile.</div>`;
             }
+            h += `</div>`;
             const k = Array.from(T25_SELDEL).length;
-            h += `<div class="flex flex-wrap gap-2 my-2">
+            h += `<div class="chips">
                 <button type="button" onclick="t25SelRegistro('tutte')" class="${T25_BTN}">Seleziona tutte</button>
                 <button type="button" onclick="t25SelRegistro('sbagliate')" ${nS ? "" : "disabled"} class="${T25_BTN}">Seleziona le sbagliate (${nS})</button>
                 <button type="button" onclick="t25SelRegistro('concluse')" ${(nA + nS) ? "" : "disabled"} class="${T25_BTN}">Seleziona le concluse (${nA + nS})</button>
-                <button type="button" onclick="t25SelRegistro('nessuna')" class="${T25_BTN}">Deseleziona</button></div>
-                <button id="btnT25Elimina" type="button" onclick="top25Elimina()" ${k ? "" : "disabled"} class="w-full mb-2 bg-slate-800 border border-rose-800/60 text-rose-300 font-semibold py-2.5 rounded-xl text-xs cursor-pointer disabled:opacity-40">🗑 Elimina le selezionate (${k})</button>`;
+                <button type="button" onclick="t25SelRegistro('nessuna')" class="${T25_BTN}">Deseleziona</button>
+                <button id="btnT25Elimina" type="button" onclick="top25Elimina()" ${k ? "" : "disabled"} class="btn sm del">🗑 Elimina le selezionate (${k})</button></div>`;
             righe.forEach(r => {
                 const d = r.d, bordo = r.stato === "azzeccata" ? "border:2px solid #10b981;" : (r.stato === "sbagliata" ? "border:2px solid #f43f5e;" : "");
-                const col = r.stato === "azzeccata" ? "text-emerald-300" : (r.stato === "sbagliata" ? "text-rose-300" : "text-amber-300");
+                const cl = r.stato === "azzeccata" ? "w" : (r.stato === "sbagliata" ? "l" : "p");
                 const simb = r.stato === "azzeccata" ? "✓ azzeccata" : (r.stato === "sbagliata" ? "✗ sbagliata" : "in attesa");
-                h += `<div class="t25-reg mt-2 p-3 rounded-2xl bg-slate-950/60 border border-slate-800" style="${bordo}"><div class="flex items-start justify-between gap-2"><div class="font-semibold text-slate-100 break-words">${t25Esc(d.casa)} – ${t25Esc(d.ospite)}</div>
-                    <label class="flex items-center gap-1 text-[11px] text-slate-300 whitespace-nowrap cursor-pointer"><input type="checkbox" class="w-5 h-5" data-id="${t25Esc(d.id)}" ${T25_SELDEL.has(d.id) ? "checked" : ""} onchange="t25SelReg(this)"> Seleziona</label></div>
-                    <div class="text-[10px] text-slate-500 break-words">${t25Esc(d.campionato || d.campionatoCode || "")} · ${t25Esc(t25Data(d.dataOraUTC))}</div>
-                    <div class="mt-1 text-slate-300">Previsione TOP2.5: <b class="text-amber-300">${d.lato === "over" ? "Over 2.5" : "Under 2.5"}</b> · probabilità <b class="text-slate-100">${t25Pct(d.probabilita || 0, 0)}</b>${typeof d.quota === "number" ? " · quota " + d.quota.toFixed(2).replace(".", ",") : ""}</div>${t25RigaTipologia(d)}
-                    <div class="font-bold ${col}">${simb}${r.ris ? ` <span class="font-normal text-slate-400">· risultato ${t25Esc(r.ris)}</span>` : ""}</div>
-                    <div class="text-[10px] text-slate-600">Salvata il ${t25Esc(t25Data(d.creataIl))}</div></div>`;
+                h += `<div class="t25-reg r" style="${bordo}"><div class="a"><input type="checkbox" data-id="${t25Esc(d.id)}" aria-label="Seleziona" ${T25_SELDEL.has(d.id) ? "checked" : ""} onchange="t25SelReg(this)"><div class="nm">${t25Esc(d.casa)} – ${t25Esc(d.ospite)}</div>
+                    <div class="res ${cl}">${simb}${r.ris ? `<br><span style="font-weight:400;color:var(--mu)">risultato ${t25Esc(r.ris)}</span>` : ""}</div></div>
+                    <div class="b">${t25Esc(d.campionato || d.campionatoCode || "")} · ${t25Esc(t25Data(d.dataOraUTC))} · Previsione TOP2.5: <b style="color:var(--am)">${d.lato === "over" ? "Over 2.5" : "Under 2.5"}</b> · probabilità <b>${t25Pct(d.probabilita || 0, 0)}</b>${typeof d.quota === "number" ? " · quota " + d.quota.toFixed(2).replace(".", ",") : ""}</div>${t25RigaTipologia(d)}
+                    <div class="c" style="font-size:10px">Salvata il ${t25Esc(t25Data(d.creataIl))}</div></div>`;
             });
             box.innerHTML = h;
         }
@@ -645,7 +762,7 @@
                 let partite = []; const pal = await db.collection("palinsesto").doc("corrente").get();
                 if (pal.exists && Array.isArray(pal.data().partite)) partite = pal.data().partite;
                 const righe = t25PreparaArchivio(arch);
-                if (righe.length <= T25.inizio + 10) { st.innerHTML = `<div class="text-amber-400">Servono più partite nell'Archivio: ne ho ${righe.length} utilizzabili e ne servono almeno ${T25.inizio + 10}.</div>`; return; }
+                if (righe.length <= T25.inizio + 10) { st.innerHTML = `<div class="amb">Servono più partite nell'Archivio: ne ho ${righe.length} utilizzabili e ne servono almeno ${T25.inizio + 10}.</div>`; return; }
                 const soglie = t25Soglie(righe);
                 righe.forEach(r => { r.cnt = t25Alti(r.x, r.oc, soglie).filter(Boolean).length; });
                 const prove = t25ProvaInAvanti(righe);
