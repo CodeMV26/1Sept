@@ -111,6 +111,11 @@
         .sum{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
         ul.lim{margin:6px 0 0;padding-left:18px;font-size:12px;color:var(--mu)}ul.lim li{margin-bottom:5px}
         .pos{color:var(--gr);font-weight:800}.neg{color:var(--ro);font-weight:800}
+        .man .bd p{margin:6px 0;font-size:12.5px;line-height:1.55;color:var(--tx)}
+        .man .bd ol,.man .bd ul{margin:6px 0;padding-left:20px;font-size:12.5px;line-height:1.55;color:var(--tx)}
+        .man .bd li{margin-bottom:5px}
+        .man .bd h4{margin:12px 0 2px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--or)}
+        .mtab{width:100%;border-collapse:collapse;font-size:11.5px;margin:6px 0}.mtab th,.mtab td{border-top:1px solid var(--ln);padding:5px 3px;text-align:left}.mtab th{color:var(--dim);font-size:10px;text-transform:uppercase}
         .amb{color:var(--am);font-size:12px}.rosa{color:var(--ro);font-size:12px}.verde{color:var(--gr);font-size:12px}
     </style>
 </head>
@@ -190,6 +195,143 @@
 
     <!-- ===== INFO ===== -->
     <div class="panel" id="t25P_i">
+        <div class="card"><h3>📖 Manuale TOP2.5 v4</h3>
+            <p style="margin:0;font-size:12px;color:var(--mu);line-height:1.5">Guida d'uso di questa pagina. Si apre una sezione alla volta toccando il titolo. Qui "1Sept" è la tua app; nella pagina il suo modello compare come "modello dell'app".</p></div>
+
+        <details class="acc man"><summary><span>0 · A cosa serve TOP2.5</span></summary><div class="bd">
+            <p>TOP2.5 è una pagina dello Studio, separata da 1Sept, solo per il mercato <b>Over/Under 2.5 gol</b>. Legge l'Archivio storico e il Palinsesto di 1Sept, impara dalle partite già giocate e propone un pronostico (Over o Under) per le partite future.</p>
+            <p><b>Non modifica niente in 1Sept.</b> Scrive solo nelle raccolte dello Studio <code>studio_top25</code> (Registro) e <code>studio_schedine</code> (schedine), e cancella solo con la tua conferma.</p></div></details>
+
+        <details class="acc man"><summary><span>1 · Cosa si vede sempre in alto</span></summary><div class="bd">
+            <ol>
+                <li><b>Pulsante arancione "Aggiorna i dati".</b> Rilegge Archivio e Palinsesto di 1Sept e riaddestra TOP2.5. La pagina lo fa da sola quando la apri. Premilo dopo aver validato partite in 1Sept.</li>
+                <li><b>Link "← App · Studio · Schedine".</b> "← App" riporta a 1Sept.</li>
+                <li><b>Le 5 schede</b> (Partite, Adatte all'Over, Registro, Statistiche, Info). Quella accesa in arancione è la scheda in cui sei. I numeri accanto sono contatori: quante partite future, quante partite adatte, quante partite salvate.</li>
+                <li><b>Quattro riquadri.</b> Misurano quante partite ogni metodo azzecca su 100.
+                    <ul>
+                        <li><b>TOP2.5 azzeccate:</b> su 100 partite provate, quante ne azzecca TOP2.5.</li>
+                        <li><b>Modello dell'app</b> (cioè il modello di 1Sept): lo stesso conto per il pronostico Over/Under 2.5 di 1Sept.</li>
+                        <li><b>Sempre lato più frequente:</b> è il confronto "senza intelligenza". Nell'Archivio Over 2.5 esce in più della metà delle partite, quindi questo metodo equivale a <b>dire sempre Over su tutte le partite</b>. È il livello minimo da superare: un metodo che non lo batte non aggiunge niente.</li>
+                        <li><b>Partite provate:</b> le partite su cui sono misurate queste percentuali. È la prova "in avanti": TOP2.5 non guarda mai il risultato della partita che sta pronosticando. Le prime 250 partite dell'Archivio servono solo per imparare e non si contano. Poi, a gruppi di 25, TOP2.5 pronostica le successive imparando solo dalle precedenti, e il pronostico si confronta con il risultato vero. Ogni partita provata è una piccola verifica senza imbrogli (esempio: 760 partite utilizzabili − 250 = 510). Più sono, più le percentuali sono affidabili.</li>
+                    </ul></li>
+                <li><b>Riga di stato</b>, per esempio "Archivio letto: 779 · usate per TOP2.5: 760 · Palinsesto letto: 67":
+                    <ul>
+                        <li><b>Archivio (storico) di 1Sept:</b> l'elenco di tutte le partite già giocate che hai validato in 1Sept, ciascuna con il risultato finale. È la memoria da cui TOP2.5 impara. "Archivio letto: 779" = quante partite ci sono dentro in questo momento.</li>
+                        <li><b>Usate per TOP2.5:</b> le partite dell'Archivio che servono davvero. Per entrare nel conto una partita deve avere il risultato finale, il pronostico Over/Under 2.5 di 1Sept e le statistiche delle due squadre (gol recenti e forza d'attacco). Le altre (in questo esempio 779 − 760 = 19) non si possono usare perché manca qualcosa.</li>
+                        <li><b>Palinsesto di 1Sept:</b> l'elenco delle partite ancora da giocare. "Palinsesto letto: 67" = quante ne ha trovate. La scheda Partite mostra solo quelle che non sono ancora iniziate: può essere un numero più basso.</li>
+                    </ul></li>
+                <li><b>"ⓘ Garanzia di separazione":</b> si apre con un tocco e spiega che la pagina non scrive in 1Sept.</li>
+            </ol></div></details>
+
+        <details class="acc man"><summary><span>2 · Scheda PARTITE</span></summary><div class="bd">
+            <p><b>Cosa succede se la tocchi:</b> vedi le partite future del Palinsesto di 1Sept con il pronostico di TOP2.5. Il numero accanto è quante partite future ci sono.</p>
+            <h4>Cosa puoi leggere</h4>
+            <ul>
+                <li><b>Filtri:</b> "Fiducia almeno (%)" (all'inizio 60; con 50 vedi tutte) e "Tipologia" (qualsiasi, almeno 1, almeno 2, tutti e 3 gli indicatori alti). Sotto c'è "ⓘ Come si legge questa scheda".</li>
+                <li><b>Riga riassuntiva:</b> "Partite future nel Palinsesto: N · che passano i filtri: M".</li>
+                <li><b>Gruppi per tipologia</b>, dai più ricchi di gol ai più poveri: 3, 2, 1, 0 indicatori alti su 3 (molto ricche, ricche, poco ricche, povere di gol). Sotto il nome: "In passato, in questa tipologia, TOP2.5 ha azzeccato X% (da … a …, n=…)".</li>
+                <li><b>Ogni partita:</b> squadre; etichetta <b>OVER 2.5 · 68%</b> o <b>UNDER 2.5 · …</b> (il 68% è la fiducia); campionato · data · quota; <b>Livello n/5</b> e i 3 indicatori (Over10 · gol ultime 5 · % Over campionato, con ✓ alto o ✗ non alto); lo storico di quella fiducia; avvisi gialli; <b>"▶ Dettagli"</b> con le regole A–E, lo storico del livello e la quota (con la % necessaria per non perdere).</li>
+            </ul>
+            <h4>Cosa puoi fare, e perché</h4>
+            <ol>
+                <li>Cambia <b>Fiducia</b> o <b>Tipologia</b> per restringere l'elenco, che si aggiorna subito. <i>Perché:</i> le partite con fiducia e tipologia alte sono quelle in cui TOP2.5 in passato ha azzeccato di più (per esempio fiducia ≥65%: circa 75%).</li>
+                <li><b>Spunta la casella</b> accanto alle partite che vuoi seguire, oppure usa <b>"Seleziona tutte le mostrate (n)"</b>; <b>"Deseleziona"</b> toglie le spunte.</li>
+                <li><b>"Apri tutti i dettagli"</b> apre o chiude tutti i "Dettagli" insieme, utile per confrontare le partite.</li>
+                <li>Premi <b>"Salva le selezionate nel registro (n)"</b>. Il pulsante c'è sia sotto i filtri sia a fine elenco e fa la stessa cosa. Compare "Salvate n partite nel registro (scheda Registro)".
+                    <ul>
+                        <li><i>Perché farlo:</i> salvare congela il pronostico di TOP2.5 prima della partita. Un pronostico non salvato lo rivedi solo cambiato o sparito, perché il Palinsesto si aggiorna e quella partita esce dall'elenco.</li>
+                        <li><i>Cosa ottieni:</i> quando la partita finisce e la validi in 1Sept, il Registro la confronta col risultato e la colora (verde o rossa). Col tempo hai una percentuale reale di partite azzeccate, anche per tipologia. È l'unico test onesto, perché riguarda partite che non erano ancora state giocate.</li>
+                    </ul></li>
+                <li>Le partite già salvate mostrano <b>"✔ nel registro"</b> al posto della casella e non si possono salvare due volte.</li>
+            </ol></div></details>
+
+        <details class="acc man"><summary><span>3 · Scheda ADATTE ALL'OVER</span></summary><div class="bd">
+            <p><b>Cosa succede se la tocchi:</b> vedi quali partite future hanno le caratteristiche in cui l'Over 2.5 è uscito più spesso, e puoi creare schedine solo Over. Il numero accanto è quante ce ne sono (livello 2 o più, dati completi).</p>
+            <h4>Cosa puoi leggere</h4>
+            <ul>
+                <li><b>Riquadro "Partite adatte all'Over 2.5":</b> il <b>livello</b> è quante delle 5 regole una partita soddisfa (da 0 a 5). Più è alto, più spesso è uscito Over. La tabella mostra livello 0 e "almeno 1…5", con percentuale, intervallo, n e barretta. Il livello "almeno 2" è evidenziato come consigliato.</li>
+                <li><b>"▶ Le 5 regole":</b> A = almeno 2 dei 3 indicatori alti · B = Over10 ≥ 1,34 e media gol del campionato ≥ 2,91 · C = Over10 ≥ 1,34 e forza d'attacco delle due squadre ≥ 1,865 · D = fiducia di TOP2.5 nell'Over ≥ 65% · E = Over10 oltre 1,34 e gol delle ultime 5 oltre 6,80. Per l'Under non c'è nessun profilo affidabile (circa 50%): le schedine sono solo Over.</li>
+                <li><b>Riquadro "Partite del Palinsesto":</b> menu "Mostra le partite con livello almeno" (all'inizio 2) e l'elenco: squadre, Over 2.5 con la fiducia, quota Over, Livello n/5, tipologia, storico di quel livello e "Regole".</li>
+            </ul>
+            <h4>Cosa puoi fare: creare le schedine</h4>
+            <ol>
+                <li>Nel riquadro "Schedine Over 2.5 con le partite adatte" scegli <b>Selezioni</b> (2, 3 o 4 partite per schedina), <b>Quante</b> (da 1 a 10 schedine) e <b>Stessa partita in</b> (in quante schedine al massimo può comparire la stessa partita: 1, 2 o 3).</li>
+                <li>Premi <b>"Proponi le schedine"</b>. Per ogni schedina vedi le partite, il livello, la stima di ognuna e la <b>probabilità che siano tutte giuste</b>: è il prodotto delle singole, quindi è ottimistica. Se manca la quota vera di una partita, la quota totale risulta "non calcolabile": non viene inventata.</li>
+                <li>Premi <b>"Salva queste schedine"</b>. Le ritrovi nella pagina <b>Schedine</b>, con l'etichetta "TOP2.5 (partite adatte all'Over)", livello e fiducia per ogni partita. Lì diventano verdi se vinte, rosse se perse, e puoi eliminarle.</li>
+            </ol>
+            <h4>Come impostare le selezioni per ottenere le schedine migliori</h4>
+            <p>Nessuna impostazione fa vincere più partite: cambia solo il rischio. Più selezioni metti, meno è probabile che la schedina vinca, perché devono uscire tutte. Valori indicativi, con le percentuali più prudenti della verifica su partite mai usate per scegliere le regole:</p>
+            <table class="mtab"><tr><th>Livello minimo (per partita)</th><th>2 sel.</th><th>3 sel.</th><th>4 sel.</th></tr>
+                <tr><td>almeno 2 (circa 69%)</td><td>circa 48%</td><td>circa 33%</td><td>circa 23%</td></tr>
+                <tr><td>almeno 4 (circa 74%)</td><td>circa 55%</td><td>circa 41%</td><td>circa 30%</td></tr>
+                <tr><td>solo 5 (circa 87%)</td><td>circa 76%</td><td>circa 66%</td><td>circa 57%</td></tr></table>
+            <div class="note">Il livello 5 ha pochissime partite alle spalle (44): non va preso per certo.</div>
+            <ul>
+                <li><b>Selezioni = 2.</b> Meno partite unisci, meno rischio. Con 3 o 4 vinci raramente.</li>
+                <li><b>Livello minimo = 3 o 4.</b> Con il livello 2 entrano partite più incerte. Se non ci sono abbastanza partite adatte, il generatore te lo dice.</li>
+                <li><b>Quante = 1–3.</b> Più schedine non aumentano il vantaggio: aumentano solo il numero e la spesa.</li>
+                <li><b>Stessa partita in = 1.</b> Se la stessa partita sbaglia, perdono tutte le schedine che la contengono. Con 1 le schedine sono indipendenti. Servono però abbastanza partite adatte (almeno Selezioni × Quante).</li>
+                <li><b>Guarda la quota.</b> Una schedina conviene solo se la probabilità reale supera 1 diviso la quota totale (per esempio quota 3,0 → serve oltre il 33%). Il conto si può fare solo con la quota vera, non "(stimata)".</li>
+                <li>Non è un consiglio di gioco: prima di puntare conviene aspettare i risultati reali del Registro e delle schedine.</li>
+            </ul></div></details>
+
+        <details class="acc man"><summary><span>4 · Scheda REGISTRO</span></summary><div class="bd">
+            <p><b>Cosa succede se la tocchi:</b> vedi le partite salvate dalla scheda Partite e come sono andate. Il numero accanto è quante ne hai salvate.</p>
+            <h4>Cosa puoi leggere</h4>
+            <ul>
+                <li>Bordo <b>verde</b> se la previsione era giusta, <b>rosso</b> se sbagliata, senza colore se la partita è ancora in attesa.</li>
+                <li><b>Riepilogo:</b> partite salvate, azzeccate, sbagliate, in attesa.</li>
+                <li><b>Accuratezza sulle concluse</b>, con intervallo e n, e il conteggio per tipologia. Con meno di 30 partite concluse ti avvisa che la percentuale non è ancora affidabile.</li>
+                <li><b>Ogni partita:</b> squadre; "✓ azzeccata", "✗ sbagliata" o "in attesa", con il risultato; la previsione com'era al salvataggio (probabilità e quota); la <b>tipologia</b> con la frase storica; la data di salvataggio. Sono ordinate dalla più recente.</li>
+            </ul>
+            <h4>Cosa puoi fare</h4>
+            <ol>
+                <li><b>Verificare gli esiti.</b> Il risultato si legge dall'Archivio di 1Sept. Quando una partita finisce, prima la validi in 1Sept (tasto "Valida"), poi torni qui e premi <b>"Aggiorna i dati"</b> (o ricarichi la pagina).</li>
+                <li><b>Eliminare partite:</b> spunta le caselle, oppure usa <b>Seleziona tutte / Seleziona le sbagliate / Seleziona le concluse / Deseleziona</b>. Poi premi <b>"🗑 Elimina le selezionate (n)"</b> e conferma. L'eliminazione è definitiva e riguarda solo il Registro, mai 1Sept.</li>
+            </ol>
+            <h4>Consigli d'uso</h4>
+            <ul>
+                <li><b>Non eliminare le partite sbagliate "per pulire".</b> Falsa la percentuale: un registro senza gli errori sembra più bravo di quello che è. Elimina solo i salvataggi fatti per sbaglio o duplicati.</li>
+                <li><b>Salva con un criterio fisso</b>, per esempio tutte le partite con fiducia ≥60% o tutte quelle di livello ≥2, e non solo quelle che ti piacciono. Altrimenti il Registro misura il tuo gusto, non TOP2.5.</li>
+                <li><b>Controlla una volta al giorno</b>, o dopo ogni giornata di partite: valida in 1Sept, poi "Aggiorna i dati".</li>
+                <li><b>Aspetta almeno 50 partite concluse</b> prima di giudicare. Con meno, la percentuale oscilla molto.</li>
+                <li><b>Confronta con "sempre Over"</b> (il terzo riquadro in alto) e guarda l'intervallo "da … a …". Se l'intervallo include quel valore, TOP2.5 non si distingue ancora dal dire sempre Over.</li>
+                <li><b>Guarda il conteggio per tipologia</b> nel Registro: ti dice dove TOP2.5 funziona di più.</li>
+            </ul></div></details>
+
+        <details class="acc man"><summary><span>5 · Scheda STATISTICHE</span></summary><div class="bd">
+            <p><b>Cosa succede se la tocchi:</b> quattro riquadri che si aprono e chiudono con un tocco (il primo è aperto). Il titolo mostra già il risultato principale. Qui si legge soltanto, non c'è niente da premere.</p>
+            <ol>
+                <li><b>Quanto azzecca:</b> TOP2.5, modello di 1Sept e "sempre lato più frequente" (cioè sempre Over), con intervallo e n.</li>
+                <li><b>Più è sicuro, più azzecca?</b> Le percentuali dei pronostici Over (≥50, 55, 60, 65, 70, 75%) e Under, con n.</li>
+                <li><b>Per campionato:</b> n, % di TOP2.5 e % del modello di 1Sept. "Pochi dati" sotto le 50 partite.</li>
+                <li><b>Tipologia "ricche di gol":</b> le soglie degli indicatori, il risultato per gruppo (3, 2, 1, 0 indicatori alti) e i gruppi "almeno 2" e "tutti e 3".</li>
+            </ol></div></details>
+
+        <details class="acc man"><summary><span>6 · Scheda INFO</span></summary><div class="bd">
+            <p>È questa scheda: contiene questo manuale, "Cos'è TOP2.5", "I 4 dati usati" con il peso imparato (+ spinge verso Over, − verso Under), i "Limiti da tenere presenti" e la versione della pagina. Il link <b>"↑ Torna in cima"</b> c'è in fondo a ogni scheda.</p></div></details>
+
+        <details class="acc man"><summary><span>7 · Parole da conoscere</span></summary><div class="bd">
+            <ul>
+                <li><b>Fiducia:</b> la probabilità che TOP2.5 dà al suo pronostico.</li>
+                <li><b>Tipologia / indicatori alti:</b> i 3 indicatori sono Over10, gol delle ultime 5 e % Over del campionato. Quanti sono "alti" (0–3) dà la tipologia.</li>
+                <li><b>Livello (0–5):</b> quante delle 5 regole sono soddisfatte.</li>
+                <li><b>n:</b> quante partite stanno dietro a una percentuale.</li>
+                <li><b>Intervallo "da … a …":</b> la forbice di incertezza, larga se n è piccolo.</li>
+                <li><b>Pochi dati:</b> n sotto 50.</li>
+                <li><b>Prova "in avanti":</b> si impara sulle partite passate e si pronostica sulle successive.</li>
+                <li><b>Over10:</b> somma della % di Over 2.5 nelle ultime 10 partite della squadra di casa e di quella ospite.</li>
+            </ul></div></details>
+
+        <details class="acc man"><summary><span>8 · Giro consigliato</span></summary><div class="bd">
+            <ol>
+                <li>Apri la pagina.</li>
+                <li>Scheda <b>Partite</b>: scegli con un criterio fisso e salva nel Registro.</li>
+                <li>Scheda <b>Adatte all'Over</b>: crea e salva le schedine.</li>
+                <li>A partite finite: valida in 1Sept, poi "Aggiorna i dati".</li>
+                <li>Controlla <b>Registro</b> e <b>Schedine</b>. Giudica solo dopo almeno 50 partite concluse.</li>
+            </ol></div></details>
+
         <div class="card"><h3>Cos'è TOP2.5</h3>
             <p>Un algoritmo nuovo, solo per il mercato Over/Under 2.5, che non usa il modello dell'app. Guarda <b>4 dati sui gol recenti delle due squadre</b> (sommati tra casa e ospite) e li combina con una formula appresa dalle partite già giocate dell'Archivio. Si riaddestra da solo ogni volta che apri la pagina.</p></div>
         <div class="card"><h3>I 4 dati usati</h3>
