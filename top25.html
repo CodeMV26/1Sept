@@ -12,10 +12,10 @@
         *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
         body{margin:0;background:#020617;color:#cbd5e1;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
         .wrap{max-width:672px;margin:0 auto;padding:0 12px}
-        .page{padding-bottom:96px;word-break:break-word}
+        .page{padding-bottom:28px;word-break:break-word}
         a{color:var(--gr)}
         b{color:#e2e8f0}
-        .tophead{position:sticky;top:0;z-index:20;background:rgba(2,6,23,.97);border-bottom:1px solid var(--ln)}
+        .tophead{border-bottom:1px solid var(--ln)}
         .r1{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0 4px}
         .ti{font-size:15px;font-weight:800;color:var(--or);letter-spacing:.02em}
         .ti small{font-weight:600;color:var(--mu);font-size:11px;margin-left:4px}
@@ -26,8 +26,8 @@
         .btn.del{color:var(--ro);border-color:#7f1d1d;background:var(--sf)}
         .btn:disabled{opacity:.4}
         #btnT25::before{content:"↻ "}
-        .tabs{display:flex;gap:4px;padding:2px 0 8px;overflow-x:auto}
-        .tab{flex:1 0 auto;background:var(--sf);color:var(--mu);border:1px solid var(--ln);border-radius:999px;padding:7px 11px;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
+        .tabs{display:flex;flex-wrap:wrap;gap:6px 4px;padding:2px 0 8px}
+        .tab{flex:1 1 auto;background:var(--sf);color:var(--mu);border:1px solid var(--ln);border-radius:999px;padding:7px 11px;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
         .tab .n{display:inline-block;background:var(--ln2);color:#e2e8f0;border-radius:999px;font-size:10px;padding:0 6px;margin-left:4px}
         .tab.on{background:#1c1405;color:var(--am);border-color:#b45309}.tab.on .n{background:#b45309;color:#fff}
         .tab .n:empty{display:none}
@@ -73,8 +73,7 @@
         .m summary{font-size:11px;color:var(--dim);cursor:pointer}
         .m .dt{font-size:11px;color:var(--mu);padding:4px 0 0;line-height:1.5}
         .m.sel{border-color:#b45309}
-        .dock{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(2,6,23,.97);border-top:1px solid var(--ln2);padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
-        .dock .in{max-width:672px;margin:0 auto}
+        .dock{margin:8px 0}
         .dock .btn.pri{width:100%;padding:12px;font-size:13px}
         .card{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:10px 12px;margin-bottom:8px}
         .card h3{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--or)}
@@ -207,6 +206,7 @@
             </ul></div>
         <div style="text-align:center;font-size:10px;color:#475569;padding:8px 0">TOP2.5 · versione 4 · Studio</div>
     </div>
+    <div style="text-align:center;margin-top:10px"><a href="#" onclick="window.scrollTo(0,0);return false" style="font-size:12px">↑ Torna in cima</a></div>
 </div>
 
 <script>
@@ -489,6 +489,7 @@
                 if (!x.completo) h += `<div class="wr">Attenzione: mancano alcuni dati di questa partita, sostituiti da valori neutri. Pronostico meno affidabile.</div>`;
                 h += `<details><summary>Dettagli</summary><div class="dt">${dettaglio}</div></details></div>`;
             });
+            if (visibili.length) h += `<div class="dock"><button type="button" onclick="top25Salva()" ${t25NumSel() ? "" : "disabled"} class="btn pri t25-salva">Salva le selezionate nel registro (${t25NumSel()})</button></div>`;
             box.innerHTML = h;
         }
 
@@ -613,7 +614,7 @@
                 <button type="button" onclick="t25SelezionaMostrate()" class="${T25_BTN}">Seleziona tutte le mostrate (${T25_VISIBILI.length})</button>
                 <button type="button" onclick="t25DeselezionaPartite()" class="${T25_BTN}">Deseleziona</button>
                 <button type="button" onclick="t25ApriDettagli(this)" class="${T25_BTN}">Apri tutti i dettagli</button></div>
-                <div class="dock"><div class="in"><button id="btnT25Salva" type="button" onclick="top25Salva()" ${n ? "" : "disabled"} class="btn pri">Salva le selezionate nel registro (${n})</button></div></div>`;
+                <div class="dock"><button id="btnT25Salva" type="button" onclick="top25Salva()" ${n ? "" : "disabled"} class="btn pri t25-salva">Salva le selezionate nel registro (${n})</button></div>`;
         }
         function t25ApriDettagli(btn) {
             const apri = btn.dataset.aperti !== "1"; btn.dataset.aperti = apri ? "1" : "0";
@@ -627,7 +628,7 @@
             });
             window.scrollTo(0, 0);
         }
-        function t25AggiornaBarra() { const n = t25NumSel(), b = document.getElementById("btnT25Salva"); if (b) { b.textContent = "Salva le selezionate nel registro (" + n + ")"; b.disabled = !n; } }
+        function t25AggiornaBarra() { const n = t25NumSel(); document.querySelectorAll(".t25-salva").forEach(b => { b.textContent = "Salva le selezionate nel registro (" + n + ")"; b.disabled = !n; }); }
         function t25SelPartita(el) { if (el.checked) T25_SEL.add(el.dataset.id); else T25_SEL.delete(el.dataset.id); if (el.closest(".m")) el.closest(".m").classList.toggle("sel", el.checked); t25AggiornaBarra(); }
         function t25SelezionaMostrate() { T25_VISIBILI.forEach(id => T25_SEL.add(id)); top25MostraPartite(); }
         function t25DeselezionaPartite() { T25_SEL.clear(); top25MostraPartite(); }
@@ -636,7 +637,7 @@
             const ids = Array.from(T25_SEL).filter(id => T25_LISTA[id] && !T25_REG.has(id));
             const st = document.getElementById("t25StatoSalva"), btn = document.getElementById("btnT25Salva");
             if (!ids.length) return;
-            if (btn) { btn.disabled = true; btn.textContent = "Salvataggio in corso…"; }
+            document.querySelectorAll(".t25-salva").forEach(b => { b.disabled = true; b.textContent = "Salvataggio in corso…"; });
             try {
                 const ora = new Date();
                 for (let i = 0; i < ids.length; i += 400) {
