@@ -71,8 +71,6 @@
         <div id="schedRisultato" class="mt-4 text-xs"></div>
         <button id="btnSalvaSched" type="button" disabled onclick="studioSalvaSchedine()" class="w-full mt-4 bg-slate-800 border border-slate-700 text-slate-100 font-semibold py-3 rounded-xl text-sm cursor-pointer disabled:opacity-40">Salva queste schedine nel registro dello Studio</button>
         <div id="schedStato" class="mt-2 text-xs"></div>
-        <button id="btnValutaSched" type="button" onclick="studioValutaSchedine()" class="w-full mt-4 bg-slate-800 border border-slate-700 text-slate-100 font-semibold py-3 rounded-xl text-sm cursor-pointer disabled:opacity-60">Valuta le schedine salvate</button>
-        <div id="schedValutazione" class="mt-3 text-xs"></div>
     </details>
 
     <details id="sezFiltri" class="gen-box gen-box-filtri p-4 rounded-3xl border">
@@ -113,6 +111,10 @@
     <section class="p-4 rounded-3xl bg-slate-900/60 border border-slate-800/80">
         <h2 class="text-xs font-bold tracking-widest text-orange-300 uppercase mb-2">Schedine salvate</h2>
         <p class="text-xs text-slate-400 mb-2">Elenco letto dal registro dello Studio: lo stesso su iPhone e su Mac. Gli esiti delle partite vengono letti dall'Archivio.</p>
+        <div class="text-[11px] font-semibold text-slate-300 mb-1">Valutazione di tutte le schedine salvate</div>
+        <button id="btnValutaSched" type="button" onclick="studioValutaSchedine()" class="w-full mb-1 bg-slate-800 border border-slate-700 text-slate-100 font-semibold py-3 rounded-xl text-sm cursor-pointer disabled:opacity-60">Valuta le schedine salvate</button>
+        <div id="schedValutazione" class="mt-3 text-xs"></div>
+        <div class="mb-4"></div>
         <div id="schedLegenda" class="text-[11px] text-slate-400 mb-3 flex flex-wrap gap-x-4 gap-y-1">Sfondo delle schedine:
             <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:rgba(14,116,144,.95);vertical-align:middle"></span> schedine proposte</span>
             <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:rgba(124,58,237,.95);vertical-align:middle"></span> con filtri</span>
@@ -2566,13 +2568,15 @@
 
         // Valutazione: il ROI usa solo le schedine con tutte le quote vere (quelle con quote stimate non hanno un ROI reale).
         function studioValutaListaSchedine(docs, perId) {
-            const out = { tot: docs.length, chiuse: 0, vinte: 0, inAttesa: 0, attesaProb: 0, profitto: 0, chiuseQuotaVera: 0, chiuseQuotaStimata: 0, perSel: {}, perGen: {}, da: [] };
+            const uniche = {}, partiteDiv = {};
+            const out = { tot: docs.length, uniche: uniche, partiteDiv: partiteDiv, chiuse: 0, vinte: 0, inAttesa: 0, attesaProb: 0, profitto: 0, chiuseQuotaVera: 0, chiuseQuotaStimata: 0, perSel: {}, perGen: {}, da: [] };
             docs.forEach(d => {
                 const esiti = d.legs.map(l => perId[l.matchId] ? studioEsitoLeg(l, perId[l.matchId]) : null);
                 const perse = esiti.some(e => e === false), complete = esiti.every(e => e !== null);
                 if (!(perse || complete)) { out.inAttesa++; return; }
                 const vinta = !perse;
                 out.chiuse++; out.attesaProb += d.probabilita; if (vinta) out.vinte++;
+                d.legs.forEach(l => { partiteDiv[String(l.matchId)] = 1; const ch = String(l.matchId) + "|" + (l.chiaveMercato || l.mercato) + "|" + l.esito; if (!(ch in uniche)) uniche[ch] = perId[l.matchId] ? studioEsitoLeg(l, perId[l.matchId]) : null; });
                 if (d.legs.some(l => l.quotaStimata)) out.chiuseQuotaStimata++;
                 else { out.chiuseQuotaVera++; out.profitto += vinta ? d.quota - 1 : -1; }
                 const k = String(d.legs.length); const s = out.perSel[k] = out.perSel[k] || { n: 0, vinte: 0, att: 0 };
@@ -2610,6 +2614,8 @@
                         h += `<div class="mt-2 text-slate-300 font-semibold">Confronto tra i due generatori</div>`;
                         gks.sort().forEach(gk => { const g = v.perGen[gk]; h += `<div class="text-[11px] text-slate-400">${gk === "filtri" ? "Con filtri" : (gk === "top25" ? "TOP2.5 (partite adatte all'Over)" : "Dello Studio")}: vinte ${g.vinte} su ${g.n} (${studioPct(g.vinte / g.n)}) · stimato ${studioPct(g.att / g.n)}</div>`; });
                     }
+                    const nPart = Object.keys(v.partiteDiv).length, un = Object.keys(v.uniche).filter(k => v.uniche[k] !== null), unOk = un.filter(k => v.uniche[k] === true).length, nSelTot = Object.keys(v.uniche).length;
+                    h += `<div class="mt-2 p-2 rounded-xl bg-slate-950/60 border border-slate-700 text-slate-300"><b>Quante partite diverse stanno dietro</b><div class="text-[11px] text-slate-400 mt-1">Le ${v.chiuse} ${v.chiuse === 1 ? "schedina conclusa usa" : "schedine concluse usano"} solo <b class="text-amber-300">${nPart}</b> ${nPart === 1 ? "partita diversa" : "partite diverse"} e <b class="text-amber-300">${nSelTot}</b> ${nSelTot === 1 ? "selezione diversa" : "selezioni diverse"} (la stessa partita compare in più schedine).</div>` + (un.length ? `<div class="text-[11px] text-slate-400">Selezioni diverse azzeccate: <b class="text-slate-200">${unOk}</b> su ${un.length} (<b class="text-amber-300">${studioPct(unOk / un.length)}</b>). Questo è il dato più onesto: conta ogni selezione una volta sola.</div>` : "") + `<div class="text-[11px] text-slate-500">Le percentuali delle schedine sopra non sono indipendenti: se poche partite vanno bene o male, molte schedine vincono o perdono insieme.${nPart < 50 ? " Servono almeno 50 partite diverse per un giudizio affidabile." : ""}</div></div>`;
                     if (v.chiuse < 30) h += `<div class="mt-2 text-amber-400">Poche schedine concluse (meno di 30): i numeri non dicono ancora nulla di affidabile.</div>`;
                 }
                 out.innerHTML = h;
