@@ -141,6 +141,13 @@
 
     <!-- ===== PARTITE (ex sezione 5) ===== -->
     <div class="panel on" id="t25P_p">
+        <details class="acc" id="t25Cons">
+            <summary><span>Partite da considerare (fiducia ≥65%)</span><span class="k" id="t25ConsN">—</span></summary>
+            <div class="bd">
+                <div class="note" style="margin:0 0 6px">È solo un'<b>informazione</b>, non un invito a giocare. Sono le partite future del Palinsesto in cui TOP2.5 pronostica <b>Over 2.5 con fiducia di almeno 65%</b>: la fascia in cui, in passato, ha azzeccato di più. Per ognuna vedi fiducia, livello e quante volte TOP2.5 ha azzeccato in passato in quelle condizioni. Le percentuali sono un po' ottimistiche e basate su pochi casi (guarda sempre n).</div>
+                <div id="t25ConsLista"></div>
+            </div>
+        </details>
         <div class="fbar">
             <div><label for="t25Soglia">Fiducia almeno (%)</label><input id="t25Soglia" type="number" inputmode="decimal" min="50" max="95" step="1" value="60" oninput="top25MostraPartite()"></div>
             <div style="flex:1;min-width:150px"><label for="t25Tip">Tipologia</label><select id="t25Tip" onchange="top25MostraPartite()" style="width:100%"><option value="0" selected>qualsiasi numero di indicatori alti</option><option value="1">almeno 1 indicatore alto su 3</option><option value="2">almeno 2 indicatori alti su 3</option><option value="3">tutti e 3 gli indicatori alti</option></select></div>
@@ -588,6 +595,26 @@
             const g = lv >= 1 ? T25_DATI.prove.filter(r => r.liv >= lv) : T25_DATI.prove.filter(r => r.liv === 0);
             return { n: g.length, h: g.filter(r => r.y === 1).length };
         }
+        // Riquadro "Partite da considerare": informazione, non un invito a giocare. Criterio fisso: Over con fiducia >= 65%.
+        const T25_CONS_SOGLIA = 0.65;
+        function t25MostraConsigliate(lista) {
+            const out = document.getElementById("t25ConsLista"), nb = document.getElementById("t25ConsN");
+            if (!out || !T25_DATI) return;
+            const cons = lista.filter(x => x.lato === "over" && x.conf >= T25_CONS_SOGLIA).sort((a, b) => b.conf - a.conf || a.dt - b.dt);
+            if (nb) nb.textContent = cons.length + (cons.length === 1 ? " partita" : " partite");
+            const F = T25_DATI.fasce.over[T25_CONS_SOGLIA], wf = F && F.n ? t25Wilson(F.h, F.n) : null;
+            let h = F && F.n ? `<div class="sumline">In passato, con Over di fiducia ≥65%, TOP2.5 ha azzeccato <b style="color:var(--am)">${t25Pct(F.h / F.n, 0)}</b> (da ${t25Pct(wf.lo, 0)} a ${t25Pct(wf.hi, 0)}, n=${F.n}${F.n < 50 ? " · pochi dati" : ""}).</div>` : "";
+            if (!cons.length) { out.innerHTML = h + `<div class="amb">Nessuna partita futura del Palinsesto ha oggi un Over con fiducia di almeno 65%. Questo capita spesso: sono pochi pronostici. Per vedere le altre usa i filtri qui sotto.</div>`; return; }
+            h += cons.map(x => {
+                const p = x.p, q = p.quote && p.quote.overUnder && p.quote.overUnder["2.5"] ? p.quote.overUnder["2.5"] : null, qs = q ? q.over : null;
+                const hl = t25StoricoLiv(x.liv), wl = hl.n ? t25Wilson(hl.h, hl.n) : null, salvata = T25_REG.has(t25Id(p));
+                return `<div class="m nochk"><div class="l1"><div class="nm">${t25Esc(p.squadraCasa)} – ${t25Esc(p.squadraOspite)}</div><span class="pill ov">OVER 2.5 · ${t25Pct(x.conf, 0)}</span></div>
+                    <div class="sub" style="margin-left:0">${t25Esc(p.campionato || p.campionatoCode || "")} · ${t25Esc(t25Data(x.dt))} · ${qs && qs > 1 ? "quota Over <b>" + qs.toFixed(2).replace(".", ",") + "</b> (serve azzeccarne almeno il <b>" + t25Pct(1 / qs, 0) + "</b>)" : "quota non disponibile"}</div>
+                    <div class="l3" style="margin-left:0"><span class="pill ${x.liv >= 1 ? "lv" : "lv0"}">Livello ${x.liv}/5</span><span class="dot">${hl.n ? `con livello ${x.liv ? "almeno " : ""}${x.liv}, in passato Over uscito nel <b>${t25Pct(hl.h / hl.n, 0)}</b> (da ${t25Pct(wl.lo, 0)} a ${t25Pct(wl.hi, 0)}, n=${hl.n}${hl.n < 50 ? " · pochi dati" : ""})` : ""}</span></div>
+                    ${salvata ? `<div class="sv" style="margin-left:0">✔ già nel registro</div>` : ""}${x.completo ? "" : `<div class="wr">Attenzione: mancano alcuni dati di questa partita, sostituiti da valori neutri. Pronostico meno affidabile.</div>`}</div>`;
+            }).join("");
+            out.innerHTML = h;
+        }
         function top25MostraPartite() {
             const box = document.getElementById("t25Partite");
             if (!T25_DATI) { box.innerHTML = ""; return; }
@@ -647,6 +674,7 @@
             if (daSalvare.length) h += `<div class="dock"><button type="button" onclick="top25Salva()" ${t25NumSel() ? "" : "disabled"} class="btn pri t25-salva">Salva le selezionate nel registro (${t25NumSel()})</button></div>`;
             if (giaSalvate.length) h += `<details class="acc" style="margin-top:14px"><summary><span>Già nel registro (${giaSalvate.length})</span><span class="k">con data e ora del salvataggio</span></summary><div class="bd">${giaSalvate.map(cardHtml).join("")}</div></details>`;
             box.innerHTML = h;
+            t25MostraConsigliate(lista);
         }
 
         // ===== PARTITE ADATTE ALL'OVER + SCHEDINE (salva SOLO in studio_schedine, nello stesso formato della pagina Schedine) =====
