@@ -63,6 +63,21 @@
         .m .sub{font-size:11px;color:var(--dim);margin:2px 0 5px 28px}
         .m .l3{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin-left:28px}
         .m.nochk .sub,.m.nochk .l3,.m.nochk .st,.m.nochk .wr,.m.nochk details{margin-left:0}
+        .cs-call{border:2px solid #f59e0b;background:rgba(245,158,11,.10);border-radius:12px;padding:9px 11px;margin:0 0 8px;font-size:12px;line-height:1.45;color:#fde68a}
+        .cs-call b{color:#fff}.cs-call .t{font-weight:900;color:#fbbf24;font-size:12.5px;margin-bottom:3px}
+        .cs-cl{border:1px solid var(--ln);border-radius:10px;padding:6px 9px;margin:0 0 5px;font-size:11.5px;color:var(--mu);background:rgba(15,23,42,.55)}
+        .cs-cl .a{display:flex;justify-content:space-between;gap:8px;align-items:baseline;color:#e2e8f0;font-weight:700}
+        .cs-cl .a>span:last-child{white-space:nowrap}
+        .cs-cl.top{border:2px solid #10b981;background:rgba(16,185,129,.12)}.cs-cl.top .a>span:last-child{color:#6ee7b7;font-size:14px;font-weight:900}
+        .cs-cl.poco{border-style:dashed;border-color:#b45309}
+        .cs-cl.deb{opacity:.85}
+        .cs-tag{display:inline-block;font-size:10px;font-weight:800;border-radius:6px;padding:1px 6px;margin-left:5px}
+        .cs-tag.top{background:#065f46;color:#d1fae5}.cs-tag.poco{background:#78350f;color:#fde68a}
+        .cs-grp{font-size:12px;font-weight:800;color:var(--or);margin:10px 0 4px}
+        .cs-row .l1 input{width:22px;height:22px}
+        .cs-pr{font-size:11.5px;margin:4px 0 0 30px;color:var(--mu)}.cs-pr b{color:#e2e8f0}
+        .cs-pr.poco{color:#fbbf24}
+        .cs-car{border:2px solid var(--ln);border-radius:14px;padding:10px;margin-top:10px;background:rgba(2,6,23,.6)}
         .pill{font-size:11px;font-weight:800;border-radius:7px;padding:2px 7px;background:var(--ln);color:#e2e8f0;white-space:nowrap}
         .pill.ov{background:#422006;color:var(--am)}.pill.un{background:#082f49;color:var(--bl)}
         .pill.lv{background:#052e22;color:var(--gr)}.pill.lv0{background:var(--ln);color:var(--mu)}
@@ -141,6 +156,15 @@
 
     <!-- ===== PARTITE (ex sezione 5) ===== -->
     <div class="panel on" id="t25P_p">
+        <details class="acc" id="t25Cs">
+            <summary><span>Classi delle partite e schedine</span><span class="k" id="t25CsN">—</span></summary>
+            <div class="bd">
+                <div class="note" style="margin:0 0 6px">È solo un'<b>informazione</b>, non un invito a giocare. Ogni partita futura ha una <b>classe</b>, con la percentuale con cui TOP2.5 ha azzeccato in passato le partite della stessa classe. Qui puoi anche scegliere partite e creare schedine singole o multiple (caselle separate da quelle del Registro).</div>
+                <div id="t25CsInfo"></div>
+                <div id="t25CsLista"></div>
+                <div id="t25CsCarrello"></div>
+            </div>
+        </details>
         <details class="acc" id="t25Cons">
             <summary><span>Partite da considerare (fiducia ≥65%)</span><span class="k" id="t25ConsN">—</span></summary>
             <div class="bd">
@@ -595,6 +619,132 @@
             const g = lv >= 1 ? T25_DATI.prove.filter(r => r.liv >= lv) : T25_DATI.prove.filter(r => r.liv === 0);
             return { n: g.length, h: g.filter(r => r.y === 1).length };
         }
+        // ===== CLASSI DELLE PARTITE + SCHEDINE MANUALI (salva SOLO in studio_schedine, nello stesso formato delle schedine TOP2.5) =====
+        const T25_CS_NOMI = [null, "Livello 5", "Fiducia ≥65% e livello 3-4", "Fiducia ≥65% e livello 1-2", "Fiducia <65% e livello 3-4", "Fiducia <65% e livello 1-2", "Livello 0", "Under pronosticato"];
+        const T25_CS = new Set(); let T25_CS_LISTA = {}, T25_CS_STAT = null, T25_CS_BOZZE = [];
+        function t25ClasseOver(liv, P) { if (liv === 5) return 1; if (P >= 0.65) return liv >= 3 ? 2 : 3; if (liv >= 3) return 4; if (liv >= 1) return 5; return 6; }
+        function t25CsStat() {
+            const st = {}; for (let k = 1; k <= 7; k++) st[k] = { n: 0, h: 0 };
+            T25_DATI.prove.forEach(r => {
+                if (r.P >= 0.5) { const k = t25ClasseOver(r.liv, r.P); st[k].n++; if (r.y === 1) st[k].h++; }
+                else { st[7].n++; if (r.y === 0) st[7].h++; }
+            });
+            return st;
+        }
+        function t25CsFrase(k) {
+            const c = T25_CS_STAT[k]; if (!c.n) return "nessun caso nello storico";
+            const w = t25Wilson(c.h, c.n);
+            return `in passato azzeccate <b>${t25Pct(c.h / c.n, 0)}</b> (da ${t25Pct(w.lo, 0)} a ${t25Pct(w.hi, 0)}, n=${c.n})`;
+        }
+        function t25MostraClassi(lista) {
+            const info = document.getElementById("t25CsInfo"), out = document.getElementById("t25CsLista"), nb = document.getElementById("t25CsN");
+            if (!info || !T25_DATI) return;
+            T25_CS_STAT = t25CsStat(); T25_CS_LISTA = {};
+            const st = T25_CS_STAT, perc = k => st[k].n ? st[k].h / st[k].n : 0;
+            const spicca = st[1].n >= 20 && [2, 3, 4, 5, 6].every(k => perc(1) >= perc(k));
+            let h = `<div class="cs-call"><div class="t">⚠ Come leggere le classi</div>`;
+            h += spicca ? `Solo la <b>classe 1</b> spicca davvero: in passato <b>${t25Pct(perc(1), 0)}</b> azzeccate (n=${st[1].n}). ` : `Nessuna classe spicca in modo netto sulle altre. `;
+            h += `Le classi <b>2, 3, 4 e 5</b> hanno percentuali intermedie, pochi casi e intervalli molto larghi: <b>non si ordinano con sicurezza</b> una rispetto all'altra. La <b>classe 6</b> è vicina a una moneta. Anche la classe 1 è un po' ottimistica (le regole le ho scelte guardando questi dati): su partite nuove aspettati qualche punto in meno. Per l'<b>Under</b> i casi sono pochissimi: il dato non è affidabile.</div>`;
+            for (let k = 1; k <= 7; k++) {
+                const c = st[k], poco = c.n < 50, top = (k === 1 && spicca);
+                h += `<div class="cs-cl ${top ? "top" : ""} ${poco ? "poco" : ""} ${(!top && k >= 2 && k <= 5) ? "deb" : ""}"><div class="a"><span>${k === 7 ? "Under" : "Classe " + k} · ${T25_CS_NOMI[k]}${top ? '<span class="cs-tag top">spicca</span>' : ""}${poco ? '<span class="cs-tag poco">' + (k === 7 ? "casi troppo pochi" : "pochi dati") + "</span>" : ""}</span><span>${c.n ? t25Pct(c.h / c.n, 0) : "—"}</span></div><div>${t25CsFrase(k)}</div></div>`;
+            }
+            info.innerHTML = h;
+            const ok = lista.slice().sort((a, b) => {
+                const ka = a.lato === "under" ? 7 : t25ClasseOver(a.liv, a.P), kb = b.lato === "under" ? 7 : t25ClasseOver(b.liv, b.P);
+                return ka - kb || b.conf - a.conf || a.dt - b.dt;
+            });
+            if (nb) nb.textContent = ok.length + (ok.length === 1 ? " partita" : " partite");
+            let l = ""; let kc = -1;
+            if (!ok.length) l = `<div class="amb">Nessuna partita futura nel Palinsesto.</div>`;
+            ok.forEach(x => {
+                const p = x.p, id = t25Id(p), k = x.lato === "under" ? 7 : t25ClasseOver(x.liv, x.P); x.cs = k; T25_CS_LISTA[id] = x;
+                if (k !== kc) { kc = k; l += `<div class="cs-grp">${k === 7 ? "Under pronosticato" : "Classe " + k + " · " + T25_CS_NOMI[k]}</div>`; }
+                const q = p.quote && p.quote.overUnder && p.quote.overUnder["2.5"] ? p.quote.overUnder["2.5"] : null, qs = q ? (x.lato === "over" ? q.over : q.under) : null, c = st[k], lnome = x.lato === "over" ? "Over" : "Under";
+                l += `<div class="m nochk cs-row"><div class="l1"><input type="checkbox" class="cs-ck" data-id="${t25Esc(id)}" aria-label="Aggiungi alla schedina" ${T25_CS.has(id) ? "checked" : ""} onchange="t25CsSel(this)"><div class="nm">${t25Esc(p.squadraCasa)} – ${t25Esc(p.squadraOspite)}</div><span class="pill ${x.lato === "over" ? "ov" : "un"}">${lnome.toUpperCase()} 2.5 · ${t25Pct(x.conf, 0)}</span></div>
+                    <div class="sub" style="margin-left:30px">${t25Esc(p.campionato || p.campionatoCode || "")} · ${t25Esc(t25Data(x.dt))} · ${qs && qs > 1 ? "quota " + lnome + " <b>" + qs.toFixed(2).replace(".", ",") + "</b>" : "quota non disponibile"}</div>
+                    <div class="cs-pr ${c.n < 50 ? "poco" : ""}">${k === 7 ? "Under" : "Classe " + k}${x.lato === "over" ? " · livello " + x.liv + "/5" : ""} · ${t25CsFrase(k)}${c.n < 50 ? (k === 7 ? " · <b>casi troppo pochi per fidarsi</b>" : " · pochi dati") : ""}</div>
+                    ${x.lato === "under" && x.cnt >= 2 ? `<div class="wr">Attenzione: pronostico Under in una partita ricca di gol: i due segnali sono in contrasto.</div>` : ""}${x.completo ? "" : `<div class="wr">Attenzione: mancano alcuni dati di questa partita, sostituiti da valori neutri.</div>`}</div>`;
+            });
+            out.innerHTML = l;
+            [...T25_CS].forEach(id => { if (!T25_CS_LISTA[id]) T25_CS.delete(id); });
+            t25CsCarrello();
+        }
+        function t25CsSel(el) { if (el.checked) T25_CS.add(el.dataset.id); else T25_CS.delete(el.dataset.id); T25_CS_BOZZE = []; t25CsCarrello(); }
+        function t25CsLeg(x) {
+            const p = x.p, q = p.quote && p.quote.overUnder && p.quote.overUnder["2.5"] ? p.quote.overUnder["2.5"] : null, qv = q ? (x.lato === "over" ? q.over : q.under) : null, c = T25_CS_STAT[x.cs];
+            return { x: x, p: c.n ? c.h / c.n : null, quota: qv && qv > 1 ? qv : null, lato: x.lato };
+        }
+        function t25CsCrea(modo) {
+            const sel = [...T25_CS].map(id => T25_CS_LISTA[id]).filter(Boolean).sort((a, b) => a.dt - b.dt);
+            T25_CS_BOZZE = [];
+            document.getElementById("t25CsStato") && (document.getElementById("t25CsStato").innerHTML = "");
+            if (modo === "multipla") { if (sel.length >= 2) T25_CS_BOZZE.push(sel.map(t25CsLeg)); }
+            else sel.forEach(x => T25_CS_BOZZE.push([t25CsLeg(x)]));
+            t25CsCarrello();
+        }
+        function t25CsRiepilogo(legs) {
+            const reali = legs.filter(l => l.quota !== null), mancanti = legs.filter(l => l.quota === null);
+            const quota = reali.length ? reali.reduce((a, l) => a * l.quota, 1) : null;
+            const pOk = legs.every(l => l.p !== null), p = pOk ? legs.reduce((a, l) => a * l.p, 1) : null;
+            return { quota: quota, parziale: legs.length > 1 && mancanti.length > 0 && reali.length > 0, nessuna: reali.length === 0, mancanti: mancanti, p: p, pochi: legs.some(l => T25_CS_STAT[l.x.cs].n < 50) };
+        }
+        function t25CsCarrello() {
+            const box = document.getElementById("t25CsCarrello"); if (!box) return;
+            const n = T25_CS.size;
+            let h = `<div class="cs-car"><div style="font-weight:800;color:var(--or);font-size:12.5px;margin-bottom:4px">Schedina: partite scelte (${n})</div>`;
+            if (!n) h += `<div class="note" style="margin:0">Spunta le caselle accanto alle partite per costruire una schedina.</div>`;
+            else {
+                h += `<div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0"><button type="button" class="btn sm pri" onclick="t25CsCrea('multipla')" ${n < 2 ? "disabled" : ""}>Crea una schedina multipla (${n})</button><button type="button" class="btn sm" onclick="t25CsCrea('singole')">Crea ${n} ${n === 1 ? "schedina singola" : "schedine singole"}</button><button type="button" class="btn sm" onclick="t25CsSvuota()">Deseleziona</button></div>`;
+                if (n < 2) h += `<div class="note" style="margin:2px 0 0">La multipla richiede almeno 2 partite; con 1 partita crea una singola.</div>`;
+            }
+            T25_CS_BOZZE.forEach((legs, i) => {
+                const r = t25CsRiepilogo(legs), multi = legs.length > 1;
+                h += `<div class="tk"><div class="h">${multi ? "Multipla · " + legs.length + " partite" : "Singola"}${T25_CS_BOZZE.length > 1 ? " · " + (i + 1) + " di " + T25_CS_BOZZE.length : ""}</div>`;
+                legs.forEach(l => { h += `<div class="lg"><div style="color:#e2e8f0">${t25Esc(l.x.p.squadraCasa)} – ${t25Esc(l.x.p.squadraOspite)} <span class="rs" style="font-size:10px;color:var(--dim)">${t25Esc(t25Data(l.x.dt))}</span></div><div class="s">${l.lato === "over" ? "Over" : "Under"} 2.5 · ${l.lato === "over" ? "classe " + l.x.cs : "Under"} · azzeccate ${l.p !== null ? t25Pct(l.p, 0) : "—"} · ${l.quota ? "quota " + l.quota.toFixed(2).replace(".", ",") : "quota non disponibile"}</div></div>`; });
+                h += `<div style="color:var(--tx);margin-top:4px">`;
+                if (r.nessuna) h += `<span class="amb">quota non disponibile: manca la quota vera</span>`;
+                else if (r.parziale) h += `quota <b>parziale ${r.quota.toFixed(2).replace(".", ",")}</b> <span class="amb">(calcolata con le sole quote presenti: mancano ${r.mancanti.map(l => t25Esc(l.x.p.squadraCasa)).join(", ")}; la quota totale vera sarebbe più alta)</span>`;
+                else h += `quota totale <b style="color:var(--am)">${r.quota.toFixed(2).replace(".", ",")}</b>`;
+                if (r.p !== null) h += ` · probabilità stimata che ${multi ? "siano <b>tutte</b> giuste" : "sia giusta"}: <b style="color:var(--am)">${t25Pct(r.p, 0)}</b>`;
+                if (r.quota && !r.parziale && !r.nessuna) h += ` · per non perdere serve azzeccarne almeno il <b>${t25Pct(1 / r.quota, 0)}</b>`;
+                h += `</div>${r.pochi ? `<div class="wr">Attenzione: almeno una partita appartiene a una classe con pochi casi nello storico: la percentuale è poco affidabile.</div>` : ""}</div>`;
+            });
+            if (T25_CS_BOZZE.length) {
+                h += `<div class="note">La probabilità è il prodotto delle percentuali storiche delle classi e si suppone che le partite siano indipendenti: è una stima, di qualche punto ottimistica. Più partite aggiungi, meno è probabile vincere.</div>
+                    <button type="button" id="btnT25CsSalva" class="btn pri" style="width:100%" onclick="t25CsSalva()">Salva ${T25_CS_BOZZE.length === 1 ? "la schedina" : "le " + T25_CS_BOZZE.length + " schedine"} nel registro schedine dello Studio</button>`;
+            }
+            h += `<div id="t25CsStato" style="margin-top:6px;font-size:12px"></div></div>`;
+            box.innerHTML = h;
+        }
+        function t25CsSvuota() { T25_CS.clear(); T25_CS_BOZZE = []; document.querySelectorAll(".cs-ck").forEach(e => { e.checked = false; }); t25CsCarrello(); }
+        async function t25CsSalva() {
+            const st = document.getElementById("t25CsStato"), bs = document.getElementById("btnT25CsSalva");
+            if (!T25_CS_BOZZE.length) return;
+            bs.disabled = true;
+            try {
+                const base = Date.now(), iso = new Date(base).toISOString(), batch = db.batch();
+                T25_CS_BOZZE.forEach((legs, i) => {
+                    const r = t25CsRiepilogo(legs);
+                    batch.set(db.collection(T25_SCHED_RACCOLTA).doc("t_" + base + "_" + (i + 1)), {
+                        creataIl: iso, creataIlTs: base, generatore: "top25", creataDa: "manuale", livelloMinimo: null, selezioni: legs.length, pesiModello: [],
+                        probabilita: r.p, quota: r.quota, quotaParziale: r.parziale || r.nessuna, valoreAtteso: null,
+                        legs: legs.map(l => ({ matchId: t25Id(l.x.p), casa: l.x.p.squadraCasa || "", ospite: l.x.p.squadraOspite || "", campionato: l.x.p.campionato || "", dataOraUTC: l.x.p.dataOraUTC || l.x.p.utcDate || "", mercato: "Over/Under 2.5", esito: l.lato === "over" ? "Over 2.5" : "Under 2.5", p: l.p, quota: l.quota, quotaStimata: l.quota === null, livello: l.lato === "over" ? l.x.liv : null, fiducia: l.x.conf })),
+                        esito: null, valutataIl: null
+                    });
+                });
+                await batch.commit();
+                const nS = T25_CS_BOZZE.length; T25_CS.clear(); T25_CS_BOZZE = [];
+                document.querySelectorAll(".cs-ck").forEach(e => { e.checked = false; });
+                t25CsCarrello();
+                document.getElementById("t25CsStato").innerHTML = `<div class="verde">Salvate <b>${nS}</b> ${nS === 1 ? "schedina" : "schedine"}. ${nS === 1 ? "La trovi" : "Le trovi"} nella pagina <a href="schedine.html">Schedine</a>, in "Schedine salvate": bordo verde se vinta, rosso se persa; lì puoi anche eliminarle.</div>`;
+            } catch (err) {
+                console.error(err);
+                st.innerHTML = `<div class="rosa">Salvataggio non riuscito: ${t25Esc(err && err.message ? err.message : err)}</div>`;
+                bs.disabled = false;
+            }
+        }
+
         // Riquadro "Partite da considerare": informazione, non un invito a giocare. Criterio fisso: Over con fiducia >= 65%.
         const T25_CONS_SOGLIA = 0.65;
         function t25MostraConsigliate(lista) {
@@ -675,6 +825,7 @@
             if (giaSalvate.length) h += `<details class="acc" style="margin-top:14px"><summary><span>Già nel registro (${giaSalvate.length})</span><span class="k">con data e ora del salvataggio</span></summary><div class="bd">${giaSalvate.map(cardHtml).join("")}</div></details>`;
             box.innerHTML = h;
             t25MostraConsigliate(lista);
+            t25MostraClassi(lista);
         }
 
         // ===== PARTITE ADATTE ALL'OVER + SCHEDINE (salva SOLO in studio_schedine, nello stesso formato della pagina Schedine) =====
