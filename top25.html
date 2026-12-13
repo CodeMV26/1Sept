@@ -727,9 +727,9 @@
                 T25_CS_BOZZE.forEach((legs, i) => {
                     const r = t25CsRiepilogo(legs);
                     batch.set(db.collection(T25_SCHED_RACCOLTA).doc("t_" + base + "_" + (i + 1)), {
-                        creataIl: iso, creataIlTs: base, generatore: "top25", creataDa: "manuale", livelloMinimo: null, selezioni: legs.length, pesiModello: [],
+                        creataIl: iso, creataIlTs: base, generatore: "top25", creataDa: "manuale", origine: "classi", livelloMinimo: null, selezioni: legs.length, pesiModello: [],
                         probabilita: r.p, quota: r.quota, quotaParziale: r.parziale || r.nessuna, valoreAtteso: null,
-                        legs: legs.map(l => ({ matchId: t25Id(l.x.p), casa: l.x.p.squadraCasa || "", ospite: l.x.p.squadraOspite || "", campionato: l.x.p.campionato || "", dataOraUTC: l.x.p.dataOraUTC || l.x.p.utcDate || "", mercato: "Over/Under 2.5", esito: l.lato === "over" ? "Over 2.5" : "Under 2.5", p: l.p, quota: l.quota, quotaStimata: l.quota === null, livello: l.lato === "over" ? l.x.liv : null, fiducia: l.x.conf })),
+                        legs: legs.map(l => ({ matchId: t25Id(l.x.p), casa: l.x.p.squadraCasa || "", ospite: l.x.p.squadraOspite || "", campionato: l.x.p.campionato || "", dataOraUTC: l.x.p.dataOraUTC || l.x.p.utcDate || "", mercato: "Over/Under 2.5", esito: l.lato === "over" ? "Over 2.5" : "Under 2.5", p: l.p, quota: l.quota, quotaStimata: l.quota === null, livello: l.lato === "over" ? l.x.liv : null, fiducia: l.x.conf, classe: l.x.cs })),
                         esito: null, valutataIl: null
                     });
                 });
