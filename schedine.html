@@ -118,7 +118,8 @@
         <div id="schedLegenda" class="text-[11px] text-slate-400 mb-3 flex flex-wrap gap-x-4 gap-y-1">Sfondo delle schedine:
             <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:rgba(14,116,144,.95);vertical-align:middle"></span> schedine proposte</span>
             <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:rgba(124,58,237,.95);vertical-align:middle"></span> con filtri</span>
-            <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#0b1222;border:1px solid #475569;vertical-align:middle"></span> TOP2.5 (scuro)</span>
+            <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#0b1222;border:1px solid #475569;vertical-align:middle"></span> TOP2.5 adatte all'Over (scuro)</span>
+            <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:rgba(5,150,105,.95);vertical-align:middle"></span> TOP2.5 create dalle classi (verde)</span>
             <span>· bordo verde = vinta, rosso = persa</span></div>
         <button id="btnElencoSched" type="button" onclick="studioElencoSchedine()" class="w-full bg-slate-800 border border-slate-700 text-slate-100 font-semibold py-3 rounded-xl text-sm cursor-pointer">Aggiorna l'elenco</button>
         <div id="schedElenco" class="mt-3 text-xs"></div>
@@ -272,6 +273,21 @@
             return String(s === null || s === undefined ? "" : s)
                 .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
         }
+        // Origine di una schedina e classe TOP2.5 di una selezione (solo lettura)
+        const STUDIO_CLASSI_NOMI = [null, "livello 5", "fiducia ≥65% e livello 3-4", "fiducia ≥65% e livello 1-2", "fiducia <65% e livello 3-4", "fiducia <65% e livello 1-2", "livello 0", "Under"];
+        function studioOrigine(d) {
+            if (d.generatore === "filtri") return "filtri";
+            if (d.generatore === "top25") return (d.creataDa === "manuale" || d.origine === "classi") ? "top25classi" : "top25";
+            return "studio";
+        }
+        function studioClasseLeg(l) {
+            let k = null;
+            if (typeof l.classe === "number") k = l.classe;
+            else if (l.esito === "Under 2.5") k = 7;
+            else if (typeof l.livello === "number" && typeof l.fiducia === "number") { const lv = l.livello, P = l.fiducia; k = lv === 5 ? 1 : (P >= 0.65 ? (lv >= 3 ? 2 : 3) : (lv >= 3 ? 4 : (lv >= 1 ? 5 : 6))); }
+            return k;
+        }
+        function studioOrigineEtichetta(o) { return o === "filtri" ? "generatore con filtri" : (o === "top25classi" ? "TOP2.5 · creata dalle classi (scelta a mano)" : (o === "top25" ? "TOP2.5 · partite adatte all'Over (generata dal livello)" : "dello Studio")); }
         function studioNum(x, d, conSegno) {
             if (x === null || x === undefined || !isFinite(x)) return "—";
             const t = Math.abs(x).toFixed(d).replace(".", ",");
@@ -2500,20 +2516,20 @@
                     <button type="button" onclick="studioEliminaGruppo('concluse')" ${(nV + nP) ? "" : "disabled"} class="px-3 py-2 rounded-xl bg-slate-800 border border-rose-800/60 text-rose-300 text-[11px] font-semibold cursor-pointer disabled:opacity-40">🗑 Elimina tutte le concluse (${nV + nP})</button></div>`;
                 Object.keys(gruppi).sort((a, b) => b - a).forEach(k => {
                     const g = gruppi[k];
-                    h += `<div class="mt-3 text-slate-300 font-semibold">Salvate il ${studioEsc(studioFormattaData(g[0].creataIl))}${g[0].generatore === "filtri" ? " · generatore con filtri" : (g[0].generatore === "top25" ? " · TOP2.5 (partite adatte all'Over)" : "")}${g[0].pesiModello && g[0].pesiModello.length ? " · peso del modello " + g[0].pesiModello.map(x => studioEsc(x.mercato) + " " + Math.round(x.peso * 100) + "%").join(", ") : ""}</div>`;
+                    h += `<div class="mt-3 text-slate-300 font-semibold">Salvate il ${studioEsc(studioFormattaData(g[0].creataIl))}${studioOrigine(g[0]) === "studio" ? "" : " · " + studioOrigineEtichetta(studioOrigine(g[0]))}${g[0].pesiModello && g[0].pesiModello.length ? " · peso del modello " + g[0].pesiModello.map(x => studioEsc(x.mercato) + " " + Math.round(x.peso * 100) + "%").join(", ") : ""}</div>`;
                     g.forEach((d, i) => {
                         const { esiti, stato } = studioStatoSchedina(d, perId);
                         const col = stato === "vinta" ? "text-emerald-300" : (stato === "persa" ? "text-rose-300" : "text-amber-300");
                         const sisal = d.giocataSisal === true;
-                        const sfondo = g[0].generatore === "filtri" ? "background:rgba(76,29,149,.30);" : (g[0].generatore === "top25" ? "" : "background:rgba(12,74,110,.32);");
-                        h += `<div class="mt-2 p-3 rounded-2xl bg-slate-950/60 border border-slate-800" style="${studioBordoSchedina(stato)}${sfondo}"><div class="font-bold text-slate-100 text-sm">Schedina ${i + 1} · <span class="${col}">${stato}</span></div>`;
+                        const org = studioOrigine(d), sfondo = org === "filtri" ? "background:rgba(76,29,149,.30);" : (org === "top25classi" ? "background:rgba(6,95,70,.30);" : (org === "top25" ? "" : "background:rgba(12,74,110,.32);"));
+                        h += `<div class="mt-2 p-3 rounded-2xl bg-slate-950/60 border border-slate-800" style="${studioBordoSchedina(stato)}${sfondo}"><div class="font-bold text-slate-100 text-sm">Schedina ${i + 1} · <span class="${col}">${stato}</span>${org === "top25classi" ? ' <span class="text-[10px] font-semibold text-emerald-200 bg-emerald-900/60 border border-emerald-700 rounded-md px-1.5 py-0.5 ml-1">creata dalle classi</span>' : (org === "top25" ? ' <span class="text-[10px] font-semibold text-slate-300 bg-slate-800 border border-slate-600 rounded-md px-1.5 py-0.5 ml-1">adatta all\'Over (livello)</span>' : "")}</div>`;
                         h += `<div class="flex flex-wrap gap-2 my-2">
                             <button type="button" id="sisal_${studioEsc(d.id)}" data-on="${sisal ? "1" : "0"}" onclick="studioImpostaSisal('${studioEsc(d.id)}')" class="${sisal ? "bg-amber-600 text-white" : "bg-slate-800 text-slate-300 border border-slate-700"} text-[11px] font-semibold py-1.5 px-3 rounded-xl cursor-pointer">${sisal ? "✔ Giocata su SISAL" : "☐ Giocata su SISAL: no"}</button>
                             <button type="button" onclick="studioEliminaUna('${studioEsc(d.id)}')" class="bg-slate-800 border border-rose-800/60 text-rose-300 text-[11px] font-semibold py-1.5 px-3 rounded-xl cursor-pointer">🗑 Elimina</button></div>`;
                         (d.legs || []).forEach((l, j) => {
                             const e = esiti[j];
                             h += `<div class="py-1.5 border-t border-slate-800/60"><div class="text-slate-200 break-words">${studioEsc(l.casa)} – ${studioEsc(l.ospite)} <span class="text-[10px] text-slate-500">${studioEsc(studioFormattaData(l.dataOraUTC))}</span></div>
-                                <div class="text-slate-400">${studioEsc(l.mercato)}: <b class="text-amber-300">${studioEsc(l.esito)}</b> · quota ${studioNum(l.quota, 2)}${l.quotaStimata ? " <span class=\"text-amber-400\">(stimata)</span>" : ""} · prob. ${studioPct(l.p, 0)}${typeof l.livello === "number" ? ` · <span class="text-emerald-300">livello ${l.livello} su 5</span> · fiducia TOP2.5 ${studioPct(l.fiducia, 0)}` : ""} ${e === true ? '<span class="text-emerald-300">✓ azzeccata</span>' : (e === false ? '<span class="text-rose-300">✗ sbagliata</span>' : '<span class="text-slate-500">in attesa</span>')}${perId[l.matchId] ? " · risultato " + studioEsc(perId[l.matchId]) : ""}</div></div>`;
+                                <div class="text-slate-400">${studioEsc(l.mercato)}: <b class="text-amber-300">${studioEsc(l.esito)}</b> · quota ${studioNum(l.quota, 2)}${l.quotaStimata ? " <span class=\"text-amber-400\">(stimata)</span>" : ""} · prob. ${studioPct(l.p, 0)}${(org === "top25" || org === "top25classi") && studioClasseLeg(l) ? ` · <span class="text-sky-300 font-semibold">classe ${studioClasseLeg(l) === 7 ? "Under" : studioClasseLeg(l)} (${STUDIO_CLASSI_NOMI[studioClasseLeg(l)]})</span>` : ""}${typeof l.livello === "number" ? ` · <span class="text-emerald-300">livello ${l.livello} su 5</span> · fiducia TOP2.5 ${studioPct(l.fiducia, 0)}` : ""} ${e === true ? '<span class="text-emerald-300">✓ azzeccata</span>' : (e === false ? '<span class="text-rose-300">✗ sbagliata</span>' : '<span class="text-slate-500">in attesa</span>')}${perId[l.matchId] ? " · risultato " + studioEsc(perId[l.matchId]) : ""}</div></div>`;
                         });
                         h += `<div class="mt-1 pt-1 border-t border-slate-700 text-slate-300">Probabilità ${studioPct(d.probabilita)} · quota totale <b class="text-slate-100">${studioNum(d.quota, 2)}</b></div></div>`;
                     });
@@ -2581,7 +2597,7 @@
                 else { out.chiuseQuotaVera++; out.profitto += vinta ? d.quota - 1 : -1; }
                 const k = String(d.legs.length); const s = out.perSel[k] = out.perSel[k] || { n: 0, vinte: 0, att: 0 };
                 s.n++; s.att += d.probabilita; if (vinta) s.vinte++;
-                const gk = d.generatore === "filtri" ? "filtri" : (d.generatore === "top25" ? "top25" : "studio"); const g = out.perGen[gk] = out.perGen[gk] || { n: 0, vinte: 0, att: 0 };
+                const gk = studioOrigine(d); const g = out.perGen[gk] = out.perGen[gk] || { n: 0, vinte: 0, att: 0 };
                 g.n++; g.att += d.probabilita; if (vinta) g.vinte++;
                 if (d.id) out.da.push({ id: d.id, esito: vinta ? "vinta" : "persa" });
             });
@@ -2611,8 +2627,8 @@
                     Object.keys(v.perSel).sort().forEach(k => { const s = v.perSel[k]; h += `<div class="text-[11px] text-slate-500">${k} selezioni: vinte ${s.vinte} su ${s.n} (stimato ${studioPct(s.att / s.n)})</div>`; });
                     const gks = Object.keys(v.perGen);
                     if (gks.length > 1) {
-                        h += `<div class="mt-2 text-slate-300 font-semibold">Confronto tra i due generatori</div>`;
-                        gks.sort().forEach(gk => { const g = v.perGen[gk]; h += `<div class="text-[11px] text-slate-400">${gk === "filtri" ? "Con filtri" : (gk === "top25" ? "TOP2.5 (partite adatte all'Over)" : "Dello Studio")}: vinte ${g.vinte} su ${g.n} (${studioPct(g.vinte / g.n)}) · stimato ${studioPct(g.att / g.n)}</div>`; });
+                        h += `<div class="mt-2 text-slate-300 font-semibold">Confronto tra i generatori</div>`;
+                        gks.sort().forEach(gk => { const g = v.perGen[gk]; h += `<div class="text-[11px] text-slate-400">${gk === "filtri" ? "Con filtri" : (gk === "top25" ? "TOP2.5 (partite adatte all'Over)" : (gk === "top25classi" ? "TOP2.5 (create dalle classi)" : "Dello Studio"))}: vinte ${g.vinte} su ${g.n} (${studioPct(g.vinte / g.n)}) · stimato ${studioPct(g.att / g.n)}</div>`; });
                     }
                     const nPart = Object.keys(v.partiteDiv).length, un = Object.keys(v.uniche).filter(k => v.uniche[k] !== null), unOk = un.filter(k => v.uniche[k] === true).length, nSelTot = Object.keys(v.uniche).length;
                     h += `<div class="mt-2 p-2 rounded-xl bg-slate-950/60 border border-slate-700 text-slate-300"><b>Quante partite diverse stanno dietro</b><div class="text-[11px] text-slate-400 mt-1">Le ${v.chiuse} ${v.chiuse === 1 ? "schedina conclusa usa" : "schedine concluse usano"} solo <b class="text-amber-300">${nPart}</b> ${nPart === 1 ? "partita diversa" : "partite diverse"} e <b class="text-amber-300">${nSelTot}</b> ${nSelTot === 1 ? "selezione diversa" : "selezioni diverse"} (la stessa partita compare in più schedine).</div>` + (un.length ? `<div class="text-[11px] text-slate-400">Selezioni diverse azzeccate: <b class="text-slate-200">${unOk}</b> su ${un.length} (<b class="text-amber-300">${studioPct(unOk / un.length)}</b>). Questo è il dato più onesto: conta ogni selezione una volta sola.</div>` : "") + `<div class="text-[11px] text-slate-500">Le percentuali delle schedine sopra non sono indipendenti: se poche partite vanno bene o male, molte schedine vincono o perdono insieme.${nPart < 50 ? " Servono almeno 50 partite diverse per un giudizio affidabile." : ""}</div></div>`;
