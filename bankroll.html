@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SoccerStats ML — Bankroll management</title>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        html, body { max-width: 100%; overflow-x: hidden; margin: 0; }
+        body { background: #020617; color: #cbd5e1; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 13px; line-height: 1.45; }
+        .wrap { max-width: 672px; margin: 0 auto; padding: 14px 12px 40px; word-break: break-word; }
+        a { color: #34d399; }
+        h1 { margin: 0; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: #fcd34d; }
+        h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: #fdba74; }
+        h3 { margin: 12px 0 6px; font-size: 12px; color: #e2e8f0; }
+        .card { background: rgba(15,23,42,.65); border: 1px solid rgba(51,65,85,.8); border-radius: 22px; padding: 14px; margin-top: 12px; }
+        .sep { background: rgba(6,78,59,.35); border: 1px solid rgba(6,95,70,.6); color: #a7f3d0; border-radius: 14px; padding: 9px 11px; font-size: 11px; margin-top: 10px; }
+        .muted { color: #94a3b8; } .small { font-size: 11px; } .tiny { font-size: 10px; color: #64748b; }
+        .tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 12px; }
+        .tab { background: #0f172a; border: 1px solid #334155; color: #94a3b8; border-radius: 12px; padding: 7px 2px; font-size: 10px; font-weight: 600; text-align: center; cursor: pointer; line-height: 1.25; }
+        .tab span { display: block; font-size: 16px; }
+        .tab.on { background: #92400e; border-color: #f59e0b; color: #fff; }
+        .panel { display: none; } .panel.on { display: block; }
+        .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .kpi { background: #0b1220; border: 1px solid #1e293b; border-radius: 14px; padding: 9px 10px; }
+        .kpi .v { font-size: 17px; font-weight: 700; color: #f1f5f9; } .kpi .l { font-size: 10px; color: #94a3b8; }
+        .pos { color: #6ee7b7 !important; } .neg { color: #fda4af !important; }
+        .avv { border-radius: 12px; padding: 8px 10px; font-size: 11px; margin-top: 8px; }
+        .avv.giallo { background: rgba(120,53,15,.45); border: 1px solid #b45309; color: #fde68a; }
+        .avv.rosso { background: rgba(127,29,29,.45); border: 1px solid #b91c1c; color: #fecaca; }
+        .avv.blu { background: rgba(12,74,110,.35); border: 1px solid #0e7490; color: #bae6fd; }
+        .bar { height: 10px; background: #1e293b; border-radius: 6px; overflow: hidden; margin: 6px 0; }
+        .bar i { display: block; height: 100%; background: #10b981; }
+        label.f { display: block; font-size: 11px; color: #94a3b8; margin-top: 8px; }
+        input, select { width: 100%; margin-top: 3px; background: #020617; border: 1px solid #334155; color: #f1f5f9; border-radius: 12px; padding: 9px 10px; font-size: 16px; }
+        .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+        button.b { width: 100%; margin-top: 10px; border: 0; border-radius: 12px; padding: 11px; font-size: 13px; font-weight: 700; color: #fff; background: #b45309; cursor: pointer; }
+        button.b.g { background: #1e293b; border: 1px solid #334155; color: #e2e8f0; } button.b.r { background: #1e293b; border: 1px solid #9f1239; color: #fda4af; }
+        button.b:disabled { opacity: .55; }
+        .g-card { background: rgba(2,6,23,.6); border: 1px solid #1e293b; border-radius: 16px; padding: 10px; margin-top: 10px; }
+        .g-card.vinta { border: 2px solid #10b981; } .g-card.persa { border: 2px solid #f43f5e; } .g-card.cashout { border: 2px solid #38bdf8; }
+        .chip { display: inline-block; font-size: 10px; border-radius: 8px; padding: 1px 6px; border: 1px solid #475569; color: #cbd5e1; }
+        .chip.man { color: #fcd34d; border-color: #92400e; }
+        table { width: 100%; border-collapse: collapse; font-size: 11px; } th, td { text-align: left; padding: 5px 4px; border-bottom: 1px solid #1e293b; } th { color: #94a3b8; font-weight: 600; }
+        td.n, th.n { text-align: right; }
+        .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+        .cal .h { font-size: 9px; color: #64748b; text-align: center; }
+        .cal .d { min-height: 46px; background: #0b1220; border: 1px solid #1e293b; border-radius: 8px; padding: 2px; font-size: 9px; text-align: center; overflow: hidden; }
+        .cal .d b { display: block; font-size: 9px; color: #94a3b8; font-weight: 600; } .cal .d.p { background: rgba(6,95,70,.35); border-color: #047857; } .cal .d.m { background: rgba(127,29,29,.35); border-color: #9f1239; }
+        .nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; } .nav button { width: 44px; padding: 8px 0; background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 10px; font-size: 14px; cursor: pointer; }
+        svg { max-width: 100%; height: auto; display: block; }
+    </style>
+</head>
+<body>
+<div class="wrap">
+
+    <header class="card" style="margin-top:0">
+        <h1>💰 Bankroll management</h1>
+        <p class="small muted" style="margin:6px 0 0">Pagina di Studio, separata da 1Sept: <a href="index.html">← 1Sept</a> · <a href="studio.html">Studio</a> · <a href="schedine.html">Schedine</a> · <a href="top25.html">TOP2.5</a></p>
+        <div class="sep"><b>Garanzia di separazione.</b> Questa pagina <b>legge soltanto</b> le schedine dello Studio (<code>studio_schedine</code>), le liste salvate di 1Sept (<code>liste_selezioni</code>) e i risultati dell'Archivio di 1Sept. Scrive (e, solo con conferma, cancella) <b>solo</b> nella raccolta <code>studio_bankroll</code>. Non cambia nulla in 1Sept né nelle schedine salvate.</div>
+        <div class="avv blu">Qui entrano <b>solo le giocate con «Giocata su SISAL» attivo</b>: le schedine dello Studio (pulsante nella pagina Schedine, in «Schedine salvate») e le liste di 1Sept (pulsante in «Liste salvate»). Se la stessa giocata è in entrambi, conta quella dello Studio. Il saldo mostra come stanno andando le giocate: non è una previsione e non garantisce guadagni.</div>
+        <div id="bkStato" class="small muted" style="margin-top:8px">Lettura dei dati in corso…</div>
+    </header>
+
+    <nav class="tabs">
+        <button type="button" class="tab on" id="bkTab_p" onclick="bkTab('p')"><span>📊</span>Panoramica</button>
+        <button type="button" class="tab" id="bkTab_g" onclick="bkTab('g')"><span>🎟️</span>Giocate</button>
+        <button type="button" class="tab" id="bkTab_w" onclick="bkTab('w')"><span>👛</span>Wallet</button>
+        <button type="button" class="tab" id="bkTab_c" onclick="bkTab('c')"><span>📅</span>Calendario</button>
+        <button type="button" class="tab" id="bkTab_i" onclick="bkTab('i')"><span>⚙️</span>Impostazioni</button>
+    </nav>
+
+    <section class="panel on" id="bkP_p"><div class="card"><div class="muted small">Caricamento…</div></div></section>
+    <section class="panel" id="bkP_g"><div class="card"><div class="muted small">Caricamento…</div></div></section>
+    <section class="panel" id="bkP_w"><div class="card"><div class="muted small">Caricamento…</div></div></section>
+    <section class="panel" id="bkP_c"><div class="card"><div class="muted small">Caricamento…</div></div></section>
+    <section class="panel" id="bkP_i"><div class="card"><div class="muted small">Caricamento…</div></div></section>
+
+    <p class="tiny" style="text-align:center;margin-top:16px">Bankroll management · versione 1.1 · Studio</p>
+</div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyDvZ6My0UlFyzAIMvKvWdNneQPajryjvsw",
+        authDomain: "betting-pro-db.firebaseapp.com",
+        projectId: "betting-pro-db",
+        storageBucket: "betting-pro-db.firebasestorage.app",
+        messagingSenderId: "157886609369",
+        appId: "1:157886609369:web:565f3a44ec8d1dba3c8bc8"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    // ===== Unica raccolta in cui questa pagina può scrivere o cancellare =====
+    const BK_RACCOLTA = "studio_bankroll";
+    const BK_LEGGE_SCHEDINE = "studio_schedine", BK_LEGGE_ARCHIVIO = "archivio_storico", BK_LEGGE_LISTE = "liste_selezioni"; // solo lettura
+    async function bkScrivi(id, dati) { await db.collection(BK_RACCOLTA).doc(id).set(dati); }
+    async function bkCancella(id) { await db.collection(BK_RACCOLTA).doc(id).delete(); }
+
+    // ===== Stato in memoria =====
+    const IMP_DEF = { tipo: "impostazioni", valoreUnita: 1, budgetMensile: null, sogliaAvviso: 80, vista: "euro" };
+    let B = { schedine: [], perId: {}, imp: Object.assign({}, IMP_DEF), gioc: {}, mov: [], g: [], calMese: null, caricato: false, filtroG: "tutte", nListe: 0, nListeSisal: 0, erroreListe: null };
+
+    // ===== Utilità =====
+    function esc(s) { return String(s === null || s === undefined ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+    function num(x, d, segno) {
+        if (x === null || x === undefined || !isFinite(x)) return "—";
+        const t = Math.abs(x).toFixed(d).replace(".", ",");
+        if (!segno) return (x < 0 && Number(t.replace(",", ".")) !== 0 ? "−" : "") + t;
+        const z = Number(t.replace(",", ".")) === 0;
+        return (z ? "" : (x > 0 ? "+" : "−")) + t;
+    }
+    function pct(x, d) { return (x === null || x === undefined || !isFinite(x)) ? "—" : (x * 100).toFixed(d === undefined ? 1 : d).replace(".", ",") + "%"; }
+    function parsaNum(s) { if (s === null || s === undefined) return null; const t = String(s).trim().replace(",", "."); if (t === "") return null; const v = Number(t); return isFinite(v) ? v : null; }
+    function soldi(x, segno) {
+        if (x === null || x === undefined || !isFinite(x)) return "—";
+        if (B.imp.vista === "unita") { const u = B.imp.valoreUnita > 0 ? B.imp.valoreUnita : 1; return num(x / u, 2, segno) + " u"; }
+        return (segno ? num(x, 2, true) : num(x, 2)) + " €";
+    }
+    function cls(x) { return x > 0.005 ? "pos" : (x < -0.005 ? "neg" : ""); }
+    function giornoLocale(ts) { const d = new Date(ts); if (isNaN(d.getTime())) return null; const p = n => String(n).padStart(2, "0"); return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); }
+    function formattaData(s) { const d = new Date(s); return isNaN(d.getTime()) ? "" : d.toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }); }
+    function mesiNome(ym) { const [y, m] = ym.split("-").map(Number); return new Date(y, m - 1, 1).toLocaleString("it-IT", { month: "long", year: "numeric" }); }
+
+    // ===== Verifica delle selezioni (stesse regole della pagina Schedine) =====
+    function parsaRisultato(s) { if (!s) return null; const p = String(s).split("-"); if (p.length !== 2) return null; const gc = parseInt(p[0], 10), go = parseInt(p[1], 10); if (isNaN(gc) || isNaN(go)) return null; return { gc, go }; }
+    function fasciaGol(g) { return g <= 1 ? "0-1" : (g <= 3 ? "2-3" : "4+"); }
+    function veritaMercati(gc, go) {
+        const m = gc > go ? "1" : (gc === go ? "X" : "2"), t = gc + go, ou = s => t > s ? "Over" : "Under";
+        return { mercato1X2: m, risultatoEsatto: gc + "-" + go, over05: ou(0.5), over15: ou(1.5), over25: ou(2.5), over35: ou(3.5), over45: ou(4.5), goalNoGoal: (gc > 0 && go > 0) ? "Goal" : "No Goal", fasciaCasa: fasciaGol(gc), fasciaTrasferta: fasciaGol(go) };
+    }
+    function verificaAzzeccati(c, gc, go) {
+        const v = veritaMercati(gc, go), e = {};
+        e.mercato1X2 = c.mercato1X2 === v.mercato1X2; e.risultatoEsatto = c.risultatoEsatto === v.risultatoEsatto;
+        const dcOk = k => (k === "1X" && (v.mercato1X2 === "1" || v.mercato1X2 === "X")) || (k === "12" && (v.mercato1X2 === "1" || v.mercato1X2 === "2")) || (k === "X2" && (v.mercato1X2 === "X" || v.mercato1X2 === "2"));
+        e.doppiaChance = dcOk(c.doppiaChance);
+        ["over05", "over15", "over25", "over35", "over45"].forEach(k => { e[k] = c[k] === v[k]; });
+        e.goalNoGoal = c.goalNoGoal === v.goalNoGoal;
+        const pc = (c.comboDcOver25 || "").split("-"); e.comboDcOver25 = dcOk(pc[0]) && pc[1] === v.over25;
+        e.multigolCasa = c.multigolCasa === v.fasciaCasa; e.multigolTrasferta = c.multigolTrasferta === v.fasciaTrasferta;
+        const pm = (c.multigolCombo || "").split("|"); e.multigolCombo = pm[0] === v.fasciaCasa && pm[1] === v.fasciaTrasferta;
+        return e;
+    }
+    function esitoLeg(leg, risultato) {
+        const r = parsaRisultato(risultato); if (!r) return null;
+        if (leg.chiaveMercato) { const c = {}; c[leg.chiaveMercato] = leg.esito; return verificaAzzeccati(c, r.gc, r.go)[leg.chiaveMercato] === true; }
+        if (leg.mercato === "1X2") return (r.gc > r.go ? "1" : (r.gc === r.go ? "X" : "2")) === leg.esito;
+        return ((r.gc + r.go) > 2.5 ? "Over 2.5" : "Under 2.5") === leg.esito;
+    }
+    function statoSchedina(d, perId) {
+        const esiti = (d.legs || []).map(l => perId[String(l.matchId)] ? esitoLeg(l, perId[String(l.matchId)]) : null);
+        const stato = d.esito || (esiti.some(e => e === false) ? "persa" : ((esiti.length && esiti.every(e => e !== null)) ? "vinta" : "in attesa"));
+        return { esiti, stato };
+    }
+    function origineSchedina(d) {
+        if (d.src === "1sept") return "1Sept · " + (d.tipoEtichetta || "lista salvata");
+        if (d.generatore === "filtri") return "generatore con filtri";
+        if (d.generatore === "top25") return (d.creataDa === "manuale" || d.origine === "classi") ? "TOP2.5 · classi" : "TOP2.5 · adatte all'Over";
+        return "proposte dello Studio";
+    }
+    function chiaveOrigine(d) { if (d.src === "1sept") return "1sept"; return d.generatore === "filtri" ? "filtri" : (d.generatore === "top25" ? ((d.creataDa === "manuale" || d.origine === "classi") ? "classi" : "adatte") : "studio"); }
+
+    // ===== Liste salvate di 1Sept (sola lettura) portate allo stesso formato delle schedine dello Studio =====
+    function normalizzaLista1Sept(l) {
+        const ts = Number(l.creataIlTimestamp) || 0;
+        return {
+            id: "u_" + l.id, src: "1sept", nome: l.nome || "", tipo: l.tipo || null, tipoEtichetta: l.tipoEtichetta || null,
+            creataIl: ts ? new Date(ts).toISOString() : "", creataIlTs: ts, giocataSisal: l.giocataSisal === true, esito: null,
+            legs: (l.righe || []).map(r => ({ matchId: r.matchId, casa: r.squadraCasa, ospite: r.squadraOspite, campionato: r.campionato, dataOraUTC: r.dataOraUTC,
+                mercato: r.nomeMercato, chiaveMercato: r.chiaveMercato, esito: r.pronostico, quota: r.quota, quotaStimata: !!r.quotaStimata }))
+        };
+    }
+    // Chiave di una selezione e di una giocata, uguale tra Studio e 1Sept (per riconoscere i doppioni)
+    function chiaveSel(l) {
+        const mk = l.chiaveMercato || (l.mercato === "1X2" ? "mercato1X2" : "over25");
+        return String(l.matchId) + "|" + mk + "|" + String(l.esito).replace(/ 2\.5$/, "");
+    }
+    function chiaveGiocata(d) { return (d.legs || []).map(chiaveSel).sort().join("§"); }
+
+    // ===== Calcolo delle giocate (solo schedine con flag Sisal) =====
+    function quotaLegVera(l) { return (typeof l.quota === "number" && l.quota > 1 && !l.quotaStimata) ? l.quota : null; }
+    function calcolaGiocate() {
+        const out = [];
+        const flag = B.schedine.filter(d => d.giocataSisal === true);
+        const chiaviStudio = {}; flag.forEach(d => { if (d.src !== "1sept") chiaviStudio[chiaveGiocata(d)] = d.id; });
+        flag.forEach(d => {
+            const g = B.gioc[d.id] || null, st = statoSchedina(d, B.perId), legs = d.legs || [];
+            const puntata = g && g.puntata > 0 ? g.puntata : null;
+            const manuali = (g && g.quoteManuali) || {};
+            let nMan = 0, mancano = 0, prodotto = 1;
+            legs.forEach((l, j) => {
+                const qv = quotaLegVera(l), qm = parsaNum(manuali[String(j)]);
+                if (qv) prodotto *= qv; else if (qm && qm > 1) { prodotto *= qm; nMan++; } else mancano++;
+            });
+            let quotaEff = null, fonte = null;
+            if (g && g.quotaGiocata > 1) { quotaEff = g.quotaGiocata; fonte = "giocata su Sisal"; }
+            else if (legs.length && mancano === 0) { quotaEff = prodotto; fonte = nMan ? "quote vere + manuali" : "quote vere salvate"; }
+            const cash = g && typeof g.cashout === "number" && g.cashout >= 0 ? g.cashout : null;
+            let stato = st.stato, profitto = null, chiusa = false;
+            if (puntata) {
+                if (cash !== null) { stato = "cashout"; chiusa = true; profitto = cash - puntata; }
+                else if (stato === "vinta" && quotaEff) { chiusa = true; profitto = puntata * (quotaEff - 1); }
+                else if (stato === "persa") { chiusa = true; profitto = -puntata; }
+            }
+            const dop = d.src === "1sept" && legs.length > 0 && (chiaveGiocata(d) in chiaviStudio);
+            if (dop) { profitto = null; chiusa = false; }
+            let ts = d.creataIlTs || 0; legs.forEach(l => { const t = Date.parse(l.dataOraUTC); if (!isNaN(t) && t > ts) ts = t; });
+            out.push({ id: d.id, d, g, esiti: st.esiti, statoReale: st.stato, stato, puntata, quotaEff, fonte, cash, profitto, chiusa, ts, giorno: giornoLocale(ts), mese: (giornoLocale(ts) || "").slice(0, 7), nMan, mancano, dop, src: d.src === "1sept" ? "1sept" : "studio", inGioco: !dop && !!puntata && stato === "in attesa" });
+        });
+        out.sort((a, b) => b.ts - a.ts);
+        return out;
+    }
+
+    // ===== Caricamento =====
+    async function bkCarica() {
+        const st = document.getElementById("bkStato");
+        try {
+            const sc = []; (await db.collection(BK_LEGGE_SCHEDINE).get()).forEach(d => sc.push(Object.assign({ id: d.id }, d.data())));
+            const perId = {}; (await db.collection(BK_LEGGE_ARCHIVIO).get()).forEach(d => { const r = d.data(); if (r && r.matchId !== undefined && r.risultatoReale) perId[String(r.matchId)] = r.risultatoReale; });
+            let liste = [], erroreListe = null, nListe = 0, nListeSisal = 0;
+            try { (await db.collection(BK_LEGGE_LISTE).get()).forEach(d => { const l = Object.assign({ id: d.id }, d.data()); nListe++; if (l.giocataSisal === true) { nListeSisal++; liste.push(normalizzaLista1Sept(l)); } }); }
+            catch (e) { console.error(e); erroreListe = e && e.message ? e.message : String(e); }
+            const gioc = {}, mov = []; let imp = Object.assign({}, IMP_DEF);
+            (await db.collection(BK_RACCOLTA).get()).forEach(d => {
+                const x = d.data();
+                if (d.id === "impostazioni") imp = Object.assign({}, IMP_DEF, x);
+                else if (x.tipo === "giocata" && x.schedinaId) gioc[x.schedinaId] = x;
+                else if (x.tipo === "movimento") mov.push(Object.assign({ id: d.id }, x));
+            });
+            B.nListe = nListe; B.nListeSisal = nListeSisal; B.erroreListe = erroreListe; B.schedine = sc.concat(liste); B.perId = perId; B.gioc = gioc; B.mov = mov; B.imp = imp; B.caricato = true;
+            const nS = sc.filter(d => d.giocataSisal === true).length;
+            st.innerHTML = `Dati letti: <b>${sc.length}</b> schedine salvate dello Studio, di cui <b>${nS}</b> con «Giocata su SISAL»; <b>${nListe}</b> liste salvate di 1Sept, di cui <b>${nListeSisal}</b> con «Giocata su SISAL».${erroreListe ? ` <span class="neg">Liste di 1Sept non lette: ${esc(erroreListe)}</span>` : ""} <a href="#" onclick="bkCarica();return false;">Aggiorna i dati</a>`;
+            bkRender();
+        } catch (err) {
+            console.error(err);
+            st.innerHTML = `<span class="neg">Errore nella lettura dei dati: ${esc(err && err.message ? err.message : err)}</span> <a href="#" onclick="bkCarica();return false;">Riprova</a>`;
+        }
+    }
+
+    function bkTab(k) {
+        ["p", "g", "w", "c", "i"].forEach(x => { document.getElementById("bkTab_" + x).classList.toggle("on", x === k); document.getElementById("bkP_" + x).classList.toggle("on", x === k); });
+    }
+    function bkRender() {
+        B.g = calcolaGiocate();
+        if (!B.calMese) B.calMese = giornoLocale(Date.now()).slice(0, 7);
+        bkRenderPanoramica(); bkRenderGiocate(); bkRenderWallet(); bkRenderCalendario(); bkRenderImpostazioni();
+    }
+
+    // ===== 1 · Panoramica =====
+    function grafico(punti) {
+        if (punti.length < 2) return `<div class="small muted">La curva compare con almeno 2 giocate chiuse (con puntata e quota).</div>`;
+        const W = 300, H = 120, p = 6; let mn = Math.min(0, ...punti.map(x => x.v)), mx = Math.max(0, ...punti.map(x => x.v)); if (mx === mn) mx = mn + 1;
+        const X = i => p + (W - 2 * p) * i / (punti.length - 1), Y = v => H - p - (H - 2 * p) * (v - mn) / (mx - mn);
+        const pl = punti.map((x, i) => X(i).toFixed(1) + "," + Y(x.v).toFixed(1)).join(" ");
+        const fin = punti[punti.length - 1].v;
+        return `<svg id="bkGrafico" viewBox="0 0 ${W} ${H}" role="img" aria-label="Andamento del saldo"><rect x="0" y="0" width="${W}" height="${H}" fill="#0b1220" rx="8"/><line x1="${p}" x2="${W - p}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" stroke="#475569" stroke-dasharray="3 3"/><polyline points="${pl}" fill="none" stroke="${fin >= 0 ? "#34d399" : "#fb7185"}" stroke-width="2"/></svg><div class="tiny">Saldo cumulato dopo ogni giocata chiusa (linea tratteggiata = 0). Ultimo: ${soldi(fin, true)}</div>`;
+    }
+    function bkRenderPanoramica() {
+        const G = B.g.filter(x => !x.dop), chiuse = G.filter(x => x.chiusa), sCh = chiuse.slice().sort((a, b) => a.ts - b.ts);
+        const puntato = chiuse.reduce((s, x) => s + x.puntata, 0), saldo = chiuse.reduce((s, x) => s + x.profitto, 0);
+        const roi = puntato > 0 ? saldo / puntato : null, inGioco = G.filter(x => x.inGioco).reduce((s, x) => s + x.puntata, 0);
+        const vinteN = G.filter(x => x.statoReale === "vinta").length, persN = G.filter(x => x.statoReale === "persa").length;
+        const pSched = (vinteN + persN) ? vinteN / (vinteN + persN) : null;
+        const uniche = {}; G.forEach(x => (x.d.legs || []).forEach((l, j) => { const e = x.esiti[j]; if (e === null) return; uniche[String(l.matchId) + "|" + (l.chiaveMercato || l.mercato) + "|" + l.esito] = e; }));
+        const un = Object.values(uniche), nPart = un.length, pPart = nPart ? un.filter(e => e).length / nPart : null;
+        const senza = G.filter(x => !x.chiusa && x.statoReale !== "in attesa").length;
+        let cum = 0; const punti = sCh.map(x => { cum += x.profitto; return { v: cum }; });
+        // budget del mese corrente
+        const mCorr = giornoLocale(Date.now()).slice(0, 7), sMese = chiuse.filter(x => x.mese === mCorr).reduce((s, x) => s + x.profitto, 0);
+        const perd = Math.max(0, -sMese), bud = B.imp.budgetMensile > 0 ? B.imp.budgetMensile : null, sogl = B.imp.sogliaAvviso > 0 ? B.imp.sogliaAvviso : 80;
+        let budH = `<div class="small muted">Nessun budget mensile impostato (scheda Impostazioni).</div>`;
+        if (bud) {
+            const r = perd / bud, w = Math.min(100, r * 100);
+            budH = `<div class="small">Perdita netta di ${esc(mesiNome(mCorr))}: <b class="${perd > 0 ? "neg" : ""}">${num(perd, 2)} €</b> su un budget di <b>${num(bud, 2)} €</b> (${pct(r, 0)})</div><div class="bar"><i id="bkBudBar" style="width:${w.toFixed(0)}%;background:${r >= 1 ? "#f43f5e" : (r * 100 >= sogl ? "#f59e0b" : "#10b981")}"></i></div>`;
+            if (r >= 1) budH += `<div class="avv rosso" id="bkAvvBudget"><b>Budget mensile superato.</b> È un avviso informativo: non blocca nulla, la decisione è tua.</div>`;
+            else if (r * 100 >= sogl) budH += `<div class="avv giallo" id="bkAvvBudget"><b>Attenzione:</b> hai consumato almeno il ${sogl}% del budget del mese. È un avviso informativo.</div>`;
+            if (inGioco > 0) budH += `<div class="tiny">In più hai ${num(inGioco, 2)} € di puntate ancora in gioco (non contate nella perdita finché non sono chiuse).</div>`;
+        }
+        let h = `<div class="card"><h2>Panoramica</h2>
+            <div class="row2" style="margin-bottom:8px"><button type="button" class="b ${B.imp.vista === "euro" ? "" : "g"}" style="margin-top:0" onclick="bkVista('euro')">Importi in €</button><button type="button" class="b ${B.imp.vista === "unita" ? "" : "g"}" style="margin-top:0" onclick="bkVista('unita')">Importi in unità</button></div>
+            <div class="kpis">
+              <div class="kpi"><div class="v ${cls(saldo)}" id="bkKSaldo">${soldi(saldo, true)}</div><div class="l">Saldo delle giocate chiuse</div></div>
+              <div class="kpi"><div class="v ${cls(roi)}" id="bkKRoi">${roi === null ? "—" : num(roi * 100, 1, true) + "%"}</div><div class="l">ROI (saldo / puntato)</div></div>
+              <div class="kpi"><div class="v" id="bkKPuntato">${soldi(puntato)}</div><div class="l">Totale puntato (chiuse)</div></div>
+              <div class="kpi"><div class="v" id="bkKGioco">${soldi(inGioco)}</div><div class="l">Ancora in gioco</div></div>
+              <div class="kpi"><div class="v" id="bkKSched">${pSched === null ? "—" : pct(pSched)}</div><div class="l">Schedine vinte (${vinteN} su ${vinteN + persN} chiuse)</div></div>
+              <div class="kpi"><div class="v" id="bkKPart">${pPart === null ? "—" : pct(pPart)}</div><div class="l">Partite azzeccate (${nPart} partite diverse)</div></div>
+            </div>`;
+        if (!G.length) h += `<div class="avv blu">Nessuna schedina ha ancora «Giocata su SISAL». Attivalo nella pagina Schedine, poi torna qui e inserisci la puntata nella scheda Giocate.</div>`;
+        if (G.length && chiuse.length < 50) h += `<div class="avv giallo" id="bkPochi"><b>Pochi dati:</b> ${chiuse.length} giocate chiuse. Con meno di 50 giocate il saldo e il ROI cambiano molto da una partita all'altra e non permettono di giudicare.</div>`;
+        if (senza) h += `<div class="avv blu" id="bkSenza">${senza} ${senza === 1 ? "giocata chiusa non entra" : "giocate chiuse non entrano"} nel saldo in euro perché manca la puntata o la quota (vedi scheda Giocate). Contano comunque nelle % azzeccate.</div>`;
+        let orH = "";
+        [["studio", "Studio"], ["1sept", "1Sept"]].forEach(o => { const c = chiuse.filter(x => x.src === o[0]), pt = c.reduce((a, x) => a + x.puntata, 0), sl = c.reduce((a, x) => a + x.profitto, 0); orH += `<tr><td>${o[1]}</td><td class="n">${c.length}</td><td class="n ${cls(sl)}">${soldi(sl, true)}</td><td class="n ${cls(sl)}">${pt > 0 ? num(sl / pt * 100, 1, true) + "%" : "—"}</td></tr>`; });
+        h += `<h3>Per origine</h3><table><thead><tr><th>Origine</th><th class="n">Chiuse</th><th class="n">Saldo</th><th class="n">ROI</th></tr></thead><tbody id="bkOrigine">${orH}</tbody></table>`;
+        const nDop = B.g.filter(x => x.dop).length; if (nDop) h += `<div class="avv blu" id="bkDopInfo">${nDop} ${nDop === 1 ? "lista di 1Sept è già presente" : "liste di 1Sept sono già presenti"} nello Studio: conta solo quella dello Studio.</div>`;
+        h += `<h3>Andamento del saldo</h3>${grafico(punti)}<h3>Budget del mese</h3>${budH}</div>`;
+        document.getElementById("bkP_p").innerHTML = h;
+    }
+    async function bkVista(v) { B.imp.vista = v; await bkSalvaImp(); bkRender(); }
+
+    // ===== 2 · Giocate =====
+    function bkRenderGiocate() {
+        const G = B.g.filter(x => B.filtroG === "tutte" || x.src === B.filtroG); let h = `<div class="card"><h2>Giocate su SISAL</h2>
+            <div class="small muted">Inserisci per ogni schedina la <b>puntata</b>. La <b>quota giocata</b> è la quota totale che hai davvero preso su Sisal: se la lasci vuota uso le quote vere salvate. Se una partita non ha quota vera puoi scriverla a mano (viene segnata «manuale»); nessuna quota viene inventata. Il <b>cashout</b> è l'importo che hai incassato prima della fine, se lo hai fatto.</div>`;
+        h += `<label class="f">Mostra<select id="gFiltro" onchange="B.filtroG=this.value;bkRenderGiocate()"><option value="tutte" ${B.filtroG === "tutte" ? "selected" : ""}>Tutte le giocate</option><option value="studio" ${B.filtroG === "studio" ? "selected" : ""}>Solo Studio</option><option value="1sept" ${B.filtroG === "1sept" ? "selected" : ""}>Solo 1Sept</option></select></label>`;
+        if (!G.length) h += `<div class="avv blu" id="bkGVuoto">Nessuna giocata con «Giocata su SISAL». Tocca «Giocata su SISAL: no» sulla schedina che hai giocato davvero, nella pagina <a href="schedine.html">Schedine</a> (in «Schedine salvate») o nelle «Liste salvate» di 1Sept.</div>`;
+        G.forEach(x => {
+            const d = x.d, g = x.g || {}, man = g.quoteManuali || {};
+            if (x.dop) { h += `<div class="g-card" id="gc_${esc(x.id)}" style="opacity:.7"><div class="small"><b>${esc(d.nome || "Lista")}</b> · <span class="chip">${esc(origineSchedina(d))}</span><br><span class="chip man">già presente nello Studio</span> Non conta nei totali: puntata e quote si inseriscono sulla schedina dello Studio.</div></div>`; return; }
+            h += `<div class="g-card ${x.stato}" id="gc_${esc(x.id)}"><div><b>${d.src === "1sept" ? "Lista 1Sept del " : "Schedina del "}${esc(formattaData(d.creataIl || d.creataIlTs))}</b> · <span class="chip">${esc(origineSchedina(d))}</span> · <b class="${x.stato === "vinta" ? "pos" : (x.stato === "persa" ? "neg" : "")}">${esc(x.stato)}</b></div>`;
+            (d.legs || []).forEach((l, j) => {
+                const e = x.esiti[j], qv = quotaLegVera(l);
+                h += `<div class="small" style="margin-top:4px">${e === null ? "⏳" : (e ? "✅" : "❌")} ${esc(l.casa)} – ${esc(l.ospite)}: <b>${esc(l.esito)}</b> · ${qv ? "quota " + num(qv, 2) : `<span class="chip man">senza quota vera</span>`}</div>`;
+                if (!qv) h += `<label class="f">Quota manuale per questa partita (facoltativa)<input id="qm_${esc(x.id)}_${j}" type="text" inputmode="decimal" value="${man[String(j)] !== undefined && man[String(j)] !== null ? esc(String(man[String(j)]).replace(".", ",")) : ""}" placeholder="es. 1,55"></label>`;
+            });
+            h += `<div class="row3"><label class="f">Puntata (€)<input id="pt_${esc(x.id)}" type="text" inputmode="decimal" value="${g.puntata > 0 ? esc(String(g.puntata).replace(".", ",")) : ""}" placeholder="es. 5"></label>
+                <label class="f">Quota giocata<input id="qg_${esc(x.id)}" type="text" inputmode="decimal" value="${g.quotaGiocata > 1 ? esc(String(g.quotaGiocata).replace(".", ",")) : ""}" placeholder="totale"></label>
+                <label class="f">Cashout (€)<input id="cs_${esc(x.id)}" type="text" inputmode="decimal" value="${typeof g.cashout === "number" ? esc(String(g.cashout).replace(".", ",")) : ""}" placeholder="facoltativo"></label></div>`;
+            let r = "";
+            if (!x.puntata) r = `<span class="muted">Inserisci la puntata per calcolare l'esito in euro.</span>`;
+            else if (x.stato === "in attesa") r = `<span class="muted">In gioco: puntata ${num(x.puntata, 2)} €${x.quotaEff ? ` · quota ${num(x.quotaEff, 2)} (${esc(x.fonte)}) · vincita possibile ${num(x.puntata * (x.quotaEff - 1), 2, true)} €` : ` · quota non disponibile: scrivi la quota giocata o le quote manuali`}</span>`;
+            else if (x.profitto === null) r = `<span class="neg">Schedina ${esc(x.stato)} ma manca la quota: non entra nel saldo in euro. Scrivi la quota giocata.</span>`;
+            else r = `<b class="${cls(x.profitto)}">${x.profitto >= 0 ? "Vincita netta" : "Perdita netta"} ${num(x.profitto, 2, true)} €</b> <span class="muted">(quota ${x.stato === "cashout" ? "cashout" : num(x.quotaEff, 2) + " · " + esc(x.fonte)})</span>`;
+            h += `<div class="small" style="margin-top:8px" id="gr_${esc(x.id)}">${r}</div>
+                <div class="row2"><button type="button" class="b" onclick="bkSalvaGiocata('${esc(x.id)}')">Salva</button><button type="button" class="b r" onclick="bkAzzeraGiocata('${esc(x.id)}')">Azzera dati</button></div></div>`;
+        });
+        document.getElementById("bkP_g").innerHTML = h + `</div>`;
+    }
+    async function bkSalvaGiocata(id) {
+        const x = B.g.find(y => y.id === id); if (!x) return;
+        const pt = parsaNum(document.getElementById("pt_" + id).value), qg = parsaNum(document.getElementById("qg_" + id).value), cs = parsaNum(document.getElementById("cs_" + id).value);
+        if (pt !== null && pt <= 0) { alert("La puntata deve essere maggiore di zero."); return; }
+        if (qg !== null && qg <= 1) { alert("La quota giocata deve essere maggiore di 1."); return; }
+        if (cs !== null && cs < 0) { alert("Il cashout non può essere negativo."); return; }
+        const qm = {}; (x.d.legs || []).forEach((l, j) => { const el = document.getElementById("qm_" + id + "_" + j); if (!el) return; const v = parsaNum(el.value); if (v !== null) { if (v <= 1) { qm._err = true; } else qm[String(j)] = v; } });
+        if (qm._err) { alert("Le quote manuali devono essere maggiori di 1."); return; } delete qm._err;
+        const doc = { tipo: "giocata", schedinaId: id, puntata: pt, quotaGiocata: qg, cashout: cs, quoteManuali: qm, aggiornatoIl: Date.now() };
+        try { await bkScrivi("g_" + id, doc); B.gioc[id] = doc; bkRender(); const el = document.getElementById("gc_" + id); if (el) el.scrollIntoView({ block: "nearest" }); }
+        catch (err) { alert("Errore nel salvataggio: " + (err && err.message ? err.message : err)); }
+    }
+    async function bkAzzeraGiocata(id) {
+        if (!B.gioc[id]) { alert("Non ci sono dati salvati per questa giocata."); return; }
+        if (!confirm("Cancellare puntata, quote e cashout di questa giocata? La schedina resta com'è.")) return;
+        try { await bkCancella("g_" + id); delete B.gioc[id]; bkRender(); } catch (err) { alert("Errore: " + (err && err.message ? err.message : err)); }
+    }
+
+    // ===== 3 · Wallet =====
+    function bkRenderWallet() {
+        const book = {}; const nome = s => String(s || "SISAL").trim().toUpperCase() || "SISAL";
+        B.mov.forEach(m => { const k = nome(m.bookmaker); const b = book[k] = book[k] || { dep: 0, pre: 0, ris: 0, gio: 0 }; if (m.segno === "prelievo") b.pre += m.importo; else b.dep += m.importo; });
+        const s = book.SISAL = book.SISAL || { dep: 0, pre: 0, ris: 0, gio: 0 };
+        B.g.forEach(x => { if (x.chiusa) s.ris += x.profitto; if (x.inGioco) s.gio += x.puntata; });
+        const oggi = giornoLocale(Date.now());
+        let h = `<div class="card"><h2>Wallet per bookmaker</h2><div class="small muted">Annota i depositi e i prelievi che fai. Il saldo virtuale è: depositi − prelievi + risultato delle giocate chiuse − puntate in gioco. Le giocate registrate in questa pagina sono tutte su SISAL.</div>
+            <table style="margin-top:8px"><thead><tr><th>Bookmaker</th><th class="n">Depositi</th><th class="n">Prelievi</th><th class="n">Giocate</th><th class="n">Saldo virtuale</th></tr></thead><tbody id="bkWTab">`;
+        Object.keys(book).sort().forEach(k => { const b = book[k], sv = b.dep - b.pre + b.ris - b.gio; h += `<tr><td>${esc(k)}</td><td class="n">${soldi(b.dep)}</td><td class="n">${soldi(b.pre)}</td><td class="n ${cls(b.ris)}">${soldi(b.ris, true)}</td><td class="n ${cls(sv)}"><b>${soldi(sv, true)}</b></td></tr>`; });
+        h += `</tbody></table><div class="tiny">Il saldo virtuale non legge il conto vero: è un calcolo dai movimenti che annoti tu.</div>
+            <h3>Nuovo movimento</h3><div class="row2"><label class="f">Bookmaker<input id="mvBook" type="text" value="SISAL"></label><label class="f">Tipo<select id="mvTipo"><option value="deposito">Deposito</option><option value="prelievo">Prelievo</option></select></label></div>
+            <div class="row2"><label class="f">Importo (€)<input id="mvImp" type="text" inputmode="decimal" placeholder="es. 50"></label><label class="f">Data<input id="mvData" type="date" value="${oggi}"></label></div>
+            <label class="f">Nota (facoltativa)<input id="mvNota" type="text" placeholder="es. ricarica di dicembre"></label>
+            <button type="button" class="b" id="btnMov" onclick="bkAggiungiMov()">Aggiungi movimento</button><div id="mvStato" class="small" style="margin-top:6px"></div>
+            <h3>Movimenti annotati</h3>`;
+        const ord = B.mov.slice().sort((a, b) => String(b.data).localeCompare(String(a.data)) || (b.creatoIlTs || 0) - (a.creatoIlTs || 0));
+        if (!ord.length) h += `<div class="small muted" id="bkMovVuoto">Nessun movimento annotato.</div>`;
+        ord.forEach(m => { h += `<div class="g-card" style="padding:8px"><div class="small"><b class="${m.segno === "prelievo" ? "neg" : "pos"}">${m.segno === "prelievo" ? "Prelievo" : "Deposito"} ${soldi(m.importo)}</b> · ${esc(nome(m.bookmaker))} · ${esc(m.data || "")}${m.nota ? " · " + esc(m.nota) : ""}</div><button type="button" class="b r" style="margin-top:6px;padding:7px" onclick="bkCancellaMov('${esc(m.id)}')">Elimina</button></div>`; });
+        document.getElementById("bkP_w").innerHTML = h + `</div>`;
+    }
+    async function bkAggiungiMov() {
+        const st = document.getElementById("mvStato"), imp = parsaNum(document.getElementById("mvImp").value);
+        if (imp === null || imp <= 0) { st.innerHTML = `<span class="neg">Scrivi un importo maggiore di zero.</span>`; return; }
+        const data = document.getElementById("mvData").value || giornoLocale(Date.now());
+        const doc = { tipo: "movimento", bookmaker: (document.getElementById("mvBook").value || "SISAL").trim() || "SISAL", segno: document.getElementById("mvTipo").value, importo: imp, data, nota: document.getElementById("mvNota").value.trim(), creatoIlTs: Date.now() };
+        const id = "m_" + doc.creatoIlTs + "_" + Math.floor(Math.random() * 1000);
+        try { await bkScrivi(id, doc); B.mov.push(Object.assign({ id }, doc)); bkRender(); document.getElementById("mvStato").innerHTML = `<span class="pos">Movimento aggiunto.</span>`; }
+        catch (err) { st.innerHTML = `<span class="neg">Errore: ${esc(err && err.message ? err.message : err)}</span>`; }
+    }
+    async function bkCancellaMov(id) {
+        if (!confirm("Eliminare questo movimento?")) return;
+        try { await bkCancella(id); B.mov = B.mov.filter(m => m.id !== id); bkRender(); } catch (err) { alert("Errore: " + (err && err.message ? err.message : err)); }
+    }
+
+    // ===== 4 · Calendario =====
+    function bkRenderCalendario() {
+        const ym = B.calMese, [y, m] = ym.split("-").map(Number), primo = new Date(y, m - 1, 1), nGiorni = new Date(y, m, 0).getDate(), off = (primo.getDay() + 6) % 7;
+        const perG = {}; B.g.filter(x => x.chiusa && x.mese === ym).forEach(x => { const o = perG[x.giorno] = perG[x.giorno] || { v: 0, n: 0 }; o.v += x.profitto; o.n++; });
+        const totM = Object.values(perG).reduce((s, o) => s + o.v, 0), nM = Object.values(perG).reduce((s, o) => s + o.n, 0);
+        let h = `<div class="card"><h2>Calendario</h2><div class="nav"><button type="button" onclick="bkMese(-1)" id="bkMesePrev">◀</button><b id="bkMeseNome" style="text-transform:capitalize">${esc(mesiNome(ym))}</b><button type="button" onclick="bkMese(1)" id="bkMeseNext">▶</button></div><div class="cal">`;
+        ["L", "M", "M", "G", "V", "S", "D"].forEach(g => { h += `<div class="h">${g}</div>`; });
+        for (let i = 0; i < off; i++) h += `<div></div>`;
+        for (let d = 1; d <= nGiorni; d++) {
+            const k = ym + "-" + String(d).padStart(2, "0"), o = perG[k];
+            h += `<div class="d ${o ? (o.v >= 0 ? "p" : "m") : ""}"><b>${d}</b>${o ? `<span class="${cls(o.v)}">${num(B.imp.vista === "unita" ? o.v / (B.imp.valoreUnita > 0 ? B.imp.valoreUnita : 1) : o.v, 1, true)}</span>` : ""}</div>`;
+        }
+        h += `</div><div class="kpis" style="margin-top:10px"><div class="kpi"><div class="v ${cls(totM)}" id="bkCalTot">${soldi(totM, true)}</div><div class="l">Saldo del mese (${nM} giocate chiuse)</div></div><div class="kpi"><div class="v">${B.g.filter(x => x.chiusa).length}</div><div class="l">Giocate chiuse in tutto</div></div></div>
+            <div class="tiny">Ogni giocata è assegnata al giorno dell'ultima partita della schedina. Nei riquadri: ${B.imp.vista === "unita" ? "unità" : "euro"}.</div></div>`;
+        document.getElementById("bkP_c").innerHTML = h;
+    }
+    function bkMese(dx) { const [y, m] = B.calMese.split("-").map(Number), d = new Date(y, m - 1 + dx, 1); B.calMese = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); bkRenderCalendario(); }
+
+    // ===== 5 · Impostazioni =====
+    function bkRenderImpostazioni() {
+        const i = B.imp;
+        document.getElementById("bkP_i").innerHTML = `<div class="card"><h2>Impostazioni</h2>
+            <label class="f">Valore di 1 unità (in €)<input id="impUnita" type="text" inputmode="decimal" value="${esc(String(i.valoreUnita || 1).replace(".", ","))}"></label>
+            <div class="tiny">Esempio: se 1 unità = 5 €, una puntata di 10 € è 2 unità. Serve solo per mostrare gli importi in unità.</div>
+            <label class="f">Budget mensile (€) — quanto sei disposto a perdere al massimo in un mese<input id="impBudget" type="text" inputmode="decimal" value="${i.budgetMensile > 0 ? esc(String(i.budgetMensile).replace(".", ",")) : ""}" placeholder="lascia vuoto per nessun budget"></label>
+            <label class="f">Avviso quando la perdita del mese raggiunge il (%) del budget<input id="impSoglia" type="text" inputmode="numeric" value="${esc(String(i.sogliaAvviso || 80))}"></label>
+            <label class="f">Importi mostrati in<select id="impVista"><option value="euro" ${i.vista === "euro" ? "selected" : ""}>Euro</option><option value="unita" ${i.vista === "unita" ? "selected" : ""}>Unità</option></select></label>
+            <button type="button" class="b" onclick="bkSalvaImpDaForm()">Salva le impostazioni</button><div id="impStato" class="small" style="margin-top:6px"></div>
+            <div class="avv blu" style="margin-top:12px">Il budget è solo un <b>avviso</b>: la pagina non blocca niente e non dà consigli di gioco. La perdita del mese è il saldo netto delle giocate chiuse in quel mese, quando è negativo.</div></div>`;
+    }
+    async function bkSalvaImp() { try { await bkScrivi("impostazioni", B.imp); return true; } catch (err) { alert("Errore nel salvataggio: " + (err && err.message ? err.message : err)); return false; } }
+    async function bkSalvaImpDaForm() {
+        const st = document.getElementById("impStato"), u = parsaNum(document.getElementById("impUnita").value), b = parsaNum(document.getElementById("impBudget").value), s = parsaNum(document.getElementById("impSoglia").value);
+        if (u === null || u <= 0) { st.innerHTML = `<span class="neg">Il valore dell'unità deve essere maggiore di zero.</span>`; return; }
+        if (b !== null && b <= 0) { st.innerHTML = `<span class="neg">Il budget deve essere maggiore di zero (o lascia vuoto).</span>`; return; }
+        if (s === null || s <= 0 || s > 100) { st.innerHTML = `<span class="neg">La soglia dell'avviso va da 1 a 100.</span>`; return; }
+        B.imp = Object.assign({}, B.imp, { tipo: "impostazioni", valoreUnita: u, budgetMensile: b, sogliaAvviso: s, vista: document.getElementById("impVista").value });
+        if (await bkSalvaImp()) { bkRender(); document.getElementById("impStato").innerHTML = `<span class="pos">Impostazioni salvate.</span>`; }
+    }
+
+    bkCarica();
+</script>
+</body>
+</html>
