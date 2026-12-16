@@ -63,6 +63,14 @@
         .ln { font-size: 11px; margin-top: 6px; padding-top: 6px; border-top: 1px solid #1e293b; }
         details.sto { background: rgba(2,6,23,.6); border: 1px solid #1e293b; border-radius: 14px; padding: 8px 10px; margin-top: 8px; }
         details.sto summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 2px 10px; justify-content: space-between; align-items: baseline; font-size: 12px; color: #e2e8f0; }
+        .nbar { display: grid; grid-template-columns: 1.25fr repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 10px; }
+        .nbar a, .nbar button { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 40px; padding: 6px 2px; font-size: 10.5px; font-weight: 700; line-height: 1.2; word-break: normal; overflow-wrap: normal; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #e2e8f0; text-decoration: none; cursor: pointer; font-family: inherit; }
+        .nbar button { background: #92400e; border-color: #f59e0b; color: #fff; }
+        .nbar button:disabled { opacity: .6; }
+        details.info { margin-top: 10px; }
+        details.info summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 10px 12px; font-size: 12px; font-weight: 700; color: #e2e8f0; }
+        details.info summary::-webkit-details-marker { display: none; }
+        details.info summary::after { content: "▾"; color: #94a3b8; } details.info[open] summary::after { content: "▴"; }
         svg { max-width: 100%; height: auto; display: block; }
     </style>
 </head>
@@ -71,11 +79,13 @@
 
     <header class="card" style="margin-top:0">
         <h1>💰 Bankroll management</h1>
-        <p class="small muted" style="margin:6px 0 0">Pagina di Studio, separata da 1Sept: <a href="index.html">← 1Sept</a> · <a href="studio.html">Studio</a> · <a href="schedine.html">Schedine</a> · <a href="top25.html">TOP2.5</a></p>
-        <div class="sep"><b>Garanzia di separazione.</b> Questa pagina <b>legge soltanto</b> le schedine dello Studio (<code>studio_schedine</code>), le liste salvate di 1Sept (<code>liste_selezioni</code>) e i risultati dell'Archivio di 1Sept. Scrive (e, solo con conferma, cancella) <b>solo</b> nella raccolta <code>studio_bankroll</code>. Non cambia nulla in 1Sept né nelle schedine salvate.</div>
-        <div class="avv blu">Qui entrano <b>solo le giocate con «Giocata su SISAL» attivo</b>: le schedine dello Studio (pulsante nella pagina Schedine, in «Schedine salvate») e le liste di 1Sept (pulsante in «Liste salvate»). Se la stessa giocata è in entrambi, conta quella dello Studio. Il saldo mostra come stanno andando le giocate: non è una previsione e non garantisce guadagni.</div>
-        <div class="small" style="margin-top:8px"><span class="chip iv">giallo</span> = giocata in gioco (puntata inserita, partite non ancora finite). Il numero giallo sulla scheda «Giocate» dice quante sono.</div>
+        <p class="small muted" style="margin:6px 0 0">Pagina di Studio, separata da 1Sept.</p>
+        <div class="nbar"><button type="button" id="bkBtnAgg" onclick="bkCarica()">🔄 Aggiorna i dati</button><a href="index.html">1Sept</a><a href="studio.html">Studio</a><a href="schedine.html">Schedine</a><a href="top25.html">TOP2.5</a></div>
         <div id="bkStato" class="small muted" style="margin-top:8px">Lettura dei dati in corso…</div>
+        <details class="info" id="bkInfoBox"><summary>ℹ️ Garanzia di separazione e regole della pagina</summary>
+            <div class="sep"><b>Garanzia di separazione.</b> Questa pagina <b>legge soltanto</b> le schedine dello Studio (<code>studio_schedine</code>), le liste salvate di 1Sept (<code>liste_selezioni</code>) e i risultati dell'Archivio di 1Sept. Scrive (e, solo con conferma, cancella) <b>solo</b> nella raccolta <code>studio_bankroll</code>. Non cambia nulla in 1Sept né nelle schedine salvate.</div>
+            <div class="avv blu">Qui entrano <b>solo le giocate con «Giocata su SISAL» attivo</b>: le schedine dello Studio (pulsante nella pagina Schedine, in «Schedine salvate») e le liste di 1Sept (pulsante in «Liste salvate»). Se la stessa giocata è in entrambi, conta quella dello Studio. Il saldo mostra come stanno andando le giocate: non è una previsione e non garantisce guadagni.</div>
+        </details>
     </header>
 
     <nav class="tabs">
@@ -99,7 +109,8 @@
     <section class="panel" id="bkP_c"><div class="card"><div class="muted small">Caricamento…</div></div></section>
     <section class="panel" id="bkP_i"><div class="card"><div class="muted small">Caricamento…</div></div></section>
 
-    <p class="tiny" style="text-align:center;margin-top:16px">Bankroll management · versione 2.2 · Studio</p>
+    <div class="small" id="bkLegenda" style="margin-top:16px"><span class="chip iv">giallo</span> = giocata in gioco (puntata inserita, partite non ancora finite). Il numero giallo sulla scheda «Giocate» dice quante sono.</div>
+    <p class="tiny" style="text-align:center;margin-top:12px">Bankroll management · versione 2.4 · Studio</p>
 </div>
 
 <script>
@@ -246,7 +257,8 @@
 
     // ===== Caricamento =====
     async function bkCarica() {
-        const st = document.getElementById("bkStato");
+        const st = document.getElementById("bkStato"), bt = document.getElementById("bkBtnAgg");
+        st.innerHTML = "Lettura dei dati in corso…"; if (bt) bt.disabled = true;
         try {
             const sc = []; (await db.collection(BK_LEGGE_SCHEDINE).get()).forEach(d => sc.push(Object.assign({ id: d.id }, d.data())));
             const perId = {}; (await db.collection(BK_LEGGE_ARCHIVIO).get()).forEach(d => { const r = d.data(); if (r && r.matchId !== undefined && r.risultatoReale) perId[String(r.matchId)] = r.risultatoReale; });
@@ -262,12 +274,12 @@
             });
             B.nListe = nListe; B.nListeSisal = nListeSisal; B.erroreListe = erroreListe; B.schedine = sc.concat(liste); B.perId = perId; B.gioc = gioc; B.mov = mov; B.imp = imp; B.caricato = true;
             const nS = sc.filter(d => d.giocataSisal === true).length;
-            st.innerHTML = `Dati letti: <b>${sc.length}</b> schedine salvate dello Studio, di cui <b>${nS}</b> con «Giocata su SISAL»; <b>${nListe}</b> liste salvate di 1Sept, di cui <b>${nListeSisal}</b> con «Giocata su SISAL».${erroreListe ? ` <span class="neg">Liste di 1Sept non lette: ${esc(erroreListe)}</span>` : ""} <a href="#" onclick="bkCarica();return false;">Aggiorna i dati</a>`;
+            st.innerHTML = `Dati letti: <b>${sc.length}</b> schedine salvate dello Studio, di cui <b>${nS}</b> con «Giocata su SISAL»; <b>${nListe}</b> liste salvate di 1Sept, di cui <b>${nListeSisal}</b> con «Giocata su SISAL».${erroreListe ? ` <span class="neg">Liste di 1Sept non lette: ${esc(erroreListe)}</span>` : ""}`;
             bkRender();
         } catch (err) {
             console.error(err);
             st.innerHTML = `<span class="neg">Errore nella lettura dei dati: ${esc(err && err.message ? err.message : err)}</span> <a href="#" onclick="bkCarica();return false;">Riprova</a>`;
-        }
+        } finally { if (bt) bt.disabled = false; }
     }
 
     function bkTab(k) {
