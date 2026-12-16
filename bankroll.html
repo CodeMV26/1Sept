@@ -54,7 +54,12 @@
         .per button { padding: 8px 2px; font-size: 11px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #94a3b8; font-weight: 600; cursor: pointer; }
         .per button.on { background: #92400e; border-color: #f59e0b; color: #fff; }
         .g-card.rimborsata { border: 2px solid #94a3b8; }
-        .cal .d { cursor: pointer; } .cal .d.sel { outline: 2px solid #fbbf24; }
+        .cal .d { cursor: pointer; } .cal .d.sel { outline: 2px solid #e2e8f0; }
+        /* Giallo = giocata in gioco (puntata inserita, partite non finite) */
+        .iv { color: #facc15 !important; } .chip.iv { border-color: #facc15; }
+        .g-card.ing { border: 2px solid #facc15; } .kpi.ing { border-color: #facc15; } .cal .d.ing { border-color: #facc15; box-shadow: inset 0 0 0 1px #facc15; } details.sto.ing { border-color: #facc15; }
+        .tab { position: relative; }
+        .pal { position: absolute; top: 2px; right: 6px; min-width: 17px; height: 17px; border-radius: 9px; background: #facc15; color: #1c1917; font-size: 10px; font-weight: 800; font-style: normal; line-height: 17px; text-align: center; padding: 0 4px; }
         .ln { font-size: 11px; margin-top: 6px; padding-top: 6px; border-top: 1px solid #1e293b; }
         details.sto { background: rgba(2,6,23,.6); border: 1px solid #1e293b; border-radius: 14px; padding: 8px 10px; margin-top: 8px; }
         details.sto summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 2px 10px; justify-content: space-between; align-items: baseline; font-size: 12px; color: #e2e8f0; }
@@ -69,12 +74,13 @@
         <p class="small muted" style="margin:6px 0 0">Pagina di Studio, separata da 1Sept: <a href="index.html">← 1Sept</a> · <a href="studio.html">Studio</a> · <a href="schedine.html">Schedine</a> · <a href="top25.html">TOP2.5</a></p>
         <div class="sep"><b>Garanzia di separazione.</b> Questa pagina <b>legge soltanto</b> le schedine dello Studio (<code>studio_schedine</code>), le liste salvate di 1Sept (<code>liste_selezioni</code>) e i risultati dell'Archivio di 1Sept. Scrive (e, solo con conferma, cancella) <b>solo</b> nella raccolta <code>studio_bankroll</code>. Non cambia nulla in 1Sept né nelle schedine salvate.</div>
         <div class="avv blu">Qui entrano <b>solo le giocate con «Giocata su SISAL» attivo</b>: le schedine dello Studio (pulsante nella pagina Schedine, in «Schedine salvate») e le liste di 1Sept (pulsante in «Liste salvate»). Se la stessa giocata è in entrambi, conta quella dello Studio. Il saldo mostra come stanno andando le giocate: non è una previsione e non garantisce guadagni.</div>
+        <div class="small" style="margin-top:8px"><span class="chip iv">giallo</span> = giocata in gioco (puntata inserita, partite non ancora finite). Il numero giallo sulla scheda «Giocate» dice quante sono.</div>
         <div id="bkStato" class="small muted" style="margin-top:8px">Lettura dei dati in corso…</div>
     </header>
 
     <nav class="tabs">
         <button type="button" class="tab on" id="bkTab_p" onclick="bkTab('p')"><span>📊</span>Panoramica</button>
-        <button type="button" class="tab" id="bkTab_g" onclick="bkTab('g')"><span>🎟️</span>Giocate</button>
+        <button type="button" class="tab" id="bkTab_g" onclick="bkTab('g')"><span>🎟️</span>Giocate<i class="pal" id="bkPallino" style="display:none"></i></button>
         <button type="button" class="tab" id="bkTab_s" onclick="bkTab('s')"><span>🗂️</span>Storico</button>
         <button type="button" class="tab" id="bkTab_a" onclick="bkTab('a')"><span>🔎</span>Analisi</button>
         <button type="button" class="tab" id="bkTab_r" onclick="bkTab('r')"><span>⚠️</span>Rischio</button>
@@ -93,7 +99,7 @@
     <section class="panel" id="bkP_c"><div class="card"><div class="muted small">Caricamento…</div></div></section>
     <section class="panel" id="bkP_i"><div class="card"><div class="muted small">Caricamento…</div></div></section>
 
-    <p class="tiny" style="text-align:center;margin-top:16px">Bankroll management · versione 2.1 · Studio</p>
+    <p class="tiny" style="text-align:center;margin-top:16px">Bankroll management · versione 2.2 · Studio</p>
 </div>
 
 <script>
@@ -269,10 +275,11 @@
         document.getElementById("bkPeriodo").style.display = ["p", "s", "a", "r"].indexOf(k) >= 0 ? "" : "none";
     }
     function bkRender() {
-        B.g = calcolaGiocate();
+        B.g = calcolaGiocate(); bkAggiornaPallino();
         if (!B.calMese) B.calMese = giornoLocale(Date.now()).slice(0, 7);
         bkRenderPeriodo(); bkRenderPanoramica(); bkRenderGiocate(); bkRenderStorico(); bkRenderAnalisi(); bkRenderRischio(); bkRenderWallet(); bkRenderCalendario(); bkRenderImpostazioni();
     }
+    function bkAggiornaPallino() { const n = B.g.filter(x => x.inGioco).length, e = document.getElementById("bkPallino"); e.style.display = n ? "" : "none"; e.textContent = n; e.setAttribute("aria-label", n + (n === 1 ? " giocata in gioco" : " giocate in gioco")); }
     function bkRenderPerPeriodo() { bkRenderPeriodo(); bkRenderPanoramica(); bkRenderStorico(); bkRenderAnalisi(); bkRenderRischio(); }
 
     // ===== 1 · Panoramica =====
@@ -315,7 +322,7 @@
               <div class="kpi"><div class="v ${cls(saldo)}" id="bkKSaldo">${soldi(saldo, true)}</div><div class="l">Saldo delle giocate chiuse</div></div>
               <div class="kpi"><div class="v ${cls(roi)}" id="bkKRoi">${roi === null ? "—" : num(roi * 100, 1, true) + "%"}</div><div class="l">ROI (saldo / puntato)</div></div>
               <div class="kpi"><div class="v" id="bkKPuntato">${soldi(puntato)}</div><div class="l">Totale puntato (chiuse)</div></div>
-              <div class="kpi"><div class="v" id="bkKGioco">${soldi(inGioco)}</div><div class="l">Ancora in gioco</div></div>
+              <div class="kpi${inGioco > 0 ? " ing" : ""}"><div class="v${inGioco > 0 ? " iv" : ""}" id="bkKGioco">${soldi(inGioco)}</div><div class="l">Ancora in gioco</div></div>
               <div class="kpi"><div class="v" id="bkKSched">${pSched === null ? "—" : pct(pSched)}</div><div class="l">Schedine vinte (${vinteN} su ${vinteN + persN} chiuse)</div></div>
               <div class="kpi"><div class="v" id="bkKPart">${pPart === null ? "—" : pct(pPart)}</div><div class="l">Partite azzeccate (${nPart} partite diverse)</div></div>
               <div class="kpi"><div class="v" id="bkKPMed">${pMed === null ? "—" : soldi(pMed)}</div><div class="l">Puntata media (giocate chiuse)</div></div>
@@ -350,7 +357,7 @@
         G.forEach(x => {
             const d = x.d, g = x.g || {}, man = g.quoteManuali || {};
             if (x.dop) { h += `<div class="g-card" id="gc_${esc(x.id)}" style="opacity:.7"><div class="small"><b>${esc(d.nome || "Lista")}</b> · <span class="chip">${esc(origineSchedina(d))}</span><br><span class="chip man">già presente nello Studio</span> Non conta nei totali: puntata e quote si inseriscono sulla schedina dello Studio.</div></div>`; return; }
-            h += `<div class="g-card ${x.stato}" id="gc_${esc(x.id)}"><div><b>${d.src === "1sept" ? "Lista 1Sept del " : "Schedina del "}${esc(formattaData(d.creataIl || d.creataIlTs))}</b> · <span class="chip">${esc(origineSchedina(d))}</span> · <b class="${x.stato === "vinta" ? "pos" : (x.stato === "persa" ? "neg" : "")}">${esc(x.stato)}</b></div>`;
+            h += `<div class="g-card ${x.stato}${x.inGioco ? " ing" : ""}" id="gc_${esc(x.id)}"><div><b>${d.src === "1sept" ? "Lista 1Sept del " : "Schedina del "}${esc(formattaData(d.creataIl || d.creataIlTs))}</b> · <span class="chip">${esc(origineSchedina(d))}</span> · <b class="${x.stato === "vinta" ? "pos" : (x.stato === "persa" ? "neg" : (x.inGioco ? "iv" : ""))}">${x.inGioco ? "in gioco" : esc(x.stato)}</b></div>`;
             (d.legs || []).forEach((l, j) => {
                 const e = x.esiti[j], qv = quotaLegVera(l);
                 h += `<div class="small" style="margin-top:4px">${e === null ? "⏳" : (e ? "✅" : "❌")} ${esc(l.casa)} – ${esc(l.ospite)}: <b>${esc(etichettaEsito(l))}</b> · ${qv ? "quota " + num(qv, 2) : `<span class="chip man">senza quota vera</span>`}</div>`;
@@ -363,7 +370,7 @@
             let r = "";
             if (x.rimb) r = `<b>Annullata/rimborsata.</b> <span class="muted">La puntata è stata restituita: la giocata non entra nel saldo, nel ROI né nelle % di successo.</span>`;
             else if (!x.puntata) r = `<span class="muted">Inserisci la puntata per calcolare l'esito in euro.</span>`;
-            else if (x.stato === "in attesa") r = `<span class="muted">In gioco: puntata ${num(x.puntata, 2)} €${x.quotaEff ? ` · quota ${num(x.quotaEff, 2)} (${esc(x.fonte)}) · vincita possibile ${num(x.puntata * (x.quotaEff - 1), 2, true)} €` : ` · quota non disponibile: scrivi la quota giocata o le quote manuali`}</span>`;
+            else if (x.stato === "in attesa") r = `<span class="iv">In gioco: puntata ${num(x.puntata, 2)} €${x.quotaEff ? ` · quota ${num(x.quotaEff, 2)} (${esc(x.fonte)}) · vincita possibile ${num(x.puntata * (x.quotaEff - 1), 2, true)} €` : ` · quota non disponibile: scrivi la quota giocata o le quote manuali`}</span>`;
             else if (x.profitto === null) r = `<span class="neg">Schedina ${esc(x.stato)} ma manca la quota: non entra nel saldo in euro. Scrivi la quota giocata.</span>`;
             else r = `<b class="${cls(x.profitto)}">${x.profitto >= 0 ? "Vincita netta" : "Perdita netta"} ${num(x.profitto, 2, true)} €</b> <span class="muted">(quota ${x.stato === "cashout" ? "cashout" : num(x.quotaEff, 2) + " · " + esc(x.fonte)})</span>`;
             h += `<div class="small" style="margin-top:8px" id="gr_${esc(x.id)}">${r}</div>
@@ -489,7 +496,7 @@
             <tr><td>Totale depositato</td><td class="n">${soldi(wDep)}</td></tr>
             <tr><td>Totale prelevato</td><td class="n">${soldi(wPre)}</td></tr>
             <tr><td>Profitti/perdite delle giocate chiuse</td><td class="n ${cls(wRis)}">${soldi(wRis, true)}</td></tr>
-            <tr><td>Puntate ancora in gioco</td><td class="n">${soldi(wGio)}</td></tr>
+            <tr><td class="${wGio > 0 ? "iv" : ""}">Puntate ancora in gioco</td><td class="n ${wGio > 0 ? "iv" : ""}">${soldi(wGio)}</td></tr>
             <tr><td><b>Saldo virtuale</b></td><td class="n ${cls(wSv)}"><b>${soldi(wSv, true)}</b></td></tr></tbody></table>
             <h3>Curva del wallet</h3>${grafico(wPunti, "bkGrafWallet", "Depositi, prelievi e risultati delle giocate chiuse in ordine di data (linea tratteggiata = 0). Le puntate ancora in gioco non sono sottratte.", "La curva compare con almeno 2 eventi (depositi, prelievi o giocate chiuse).")}
             <h3>Nuovo movimento</h3><div class="row2"><label class="f">Bookmaker<input id="mvBook" type="text" value="SISAL"></label><label class="f">Tipo<select id="mvTipo"><option value="deposito">Deposito</option><option value="prelievo">Prelievo</option></select></label></div>
@@ -527,11 +534,11 @@
         ["L", "M", "M", "G", "V", "S", "D"].forEach(g => { h += `<div class="h">${g}</div>`; });
         for (let i = 0; i < off; i++) h += `<div></div>`;
         for (let d = 1; d <= nGiorni; d++) {
-            const k = ym + "-" + String(d).padStart(2, "0"), o = perG[k], t = tutte[k];
+            const k = ym + "-" + String(d).padStart(2, "0"), o = perG[k], t = tutte[k], inG = !!(t && t.some(x => x.inGioco));
             const stile = o ? `background:rgba(${o.v >= 0 ? "16,185,129" : "244,63,94"},${(0.15 + 0.5 * Math.abs(o.v) / mx).toFixed(2)})` : "";
-            h += `<div class="d ${o ? (o.v >= 0 ? "p" : "m") : ""} ${B.calGiorno === k ? "sel" : ""}" id="cal_${k}" style="${stile}" onclick="bkGiorno('${k}')"><b>${d}</b>${o ? `<span class="${cls(o.v)}">${num(B.imp.vista === "unita" ? o.v / (B.imp.valoreUnita > 0 ? B.imp.valoreUnita : 1) : o.v, 1, true)}</span>` : (t ? `<span class="muted">•</span>` : "")}</div>`;
+            h += `<div class="d ${o ? (o.v >= 0 ? "p" : "m") : ""} ${inG ? "ing" : ""} ${B.calGiorno === k ? "sel" : ""}" id="cal_${k}" style="${stile}" onclick="bkGiorno('${k}')"><b>${d}</b>${o ? `<span class="${cls(o.v)}">${num(B.imp.vista === "unita" ? o.v / (B.imp.valoreUnita > 0 ? B.imp.valoreUnita : 1) : o.v, 1, true)}</span>` : (t ? `<span class="${inG ? "iv" : "muted"}">•</span>` : "")}</div>`;
         }
-        h += `</div><div class="tiny">Tocca un giorno per vedere le sue giocate. Colore più intenso = risultato più grande in quel mese. «•» = giocate non ancora chiuse.</div>
+        h += `</div><div class="tiny">Tocca un giorno per vedere le sue giocate. Colore più intenso = risultato più grande in quel mese. Bordo e «•» gialli = giocata in gioco; «•» grigio = giocata non ancora chiusa e senza puntata.</div>
             <div class="kpis" style="margin-top:10px"><div class="kpi"><div class="v ${cls(totM)}" id="bkCalTot">${soldi(totM, true)}</div><div class="l">Saldo del mese (${nM} giocate chiuse)</div></div><div class="kpi"><div class="v">${B.g.filter(x => x.chiusa).length}</div><div class="l">Giocate chiuse in tutto</div></div></div>
             <div class="small" style="margin-top:8px" id="bkCalGiorni">Giorni con giocate chiuse: <b>${vals.length}</b> · in positivo <b class="pos">${gPos}</b> · in negativo <b class="neg">${gNeg}</b> · pari <b>${gPari}</b></div>`;
         if (B.calGiorno && B.calGiorno.slice(0, 7) === ym) {
@@ -611,11 +618,11 @@
     function nettoHtml(x) {
         if (x.rimb) return `<span class="muted">rimborsata</span>`;
         if (x.chiusa) return `<b class="${cls(x.profitto)}">${soldi(x.profitto, true)}</b>`;
-        if (x.inGioco) return `<span class="muted">in gioco ${soldi(x.puntata)}</span>`;
+        if (x.inGioco) return `<b class="iv">${soldi(x.puntata)}</b>`;
         if (!x.puntata) return `<span class="muted">senza puntata</span>`;
         return `<span class="neg">manca la quota</span>`;
     }
-    function rigaGiocata(x) { return `<div class="ln">${x.giorno ? esc(fmtG(x.giorno).slice(0, 5)) : "—"} · <span class="chip">${esc(origineSchedina(x.d))}</span> ${descGiocata(x)} · ${esc(x.stato)} · ${nettoHtml(x)}</div>`; }
+    function rigaGiocata(x) { return `<div class="ln">${x.giorno ? esc(fmtG(x.giorno).slice(0, 5)) : "—"} · <span class="chip">${esc(origineSchedina(x.d))}</span> ${descGiocata(x)} · ${x.inGioco ? `<span class="iv">in gioco</span>` : esc(x.stato)} · ${nettoHtml(x)}</div>`; }
 
     // ===== Storico per giorno / settimana / mese =====
     function lunediDi(k) { const [y, m, d] = k.split("-").map(Number), o = (new Date(y, m - 1, d).getDay() + 6) % 7; return giornoLocale(new Date(y, m - 1, d - o).getTime()); }
@@ -633,7 +640,8 @@
         if (!chiavi.length) h += `<div class="avv blu" id="bkStoVuoto" style="margin-top:10px">Nessuna giocata nel periodo scelto.</div>`;
         chiavi.forEach(k => {
             const arr = gr[k], ch = arr.filter(x => x.chiusa), pt = ch.reduce((a, x) => a + x.puntata, 0), sl = ch.reduce((a, x) => a + x.profitto, 0), roi = pt > 0 ? sl / pt : null;
-            h += `<details class="sto" id="sto_${esc(k)}"><summary><b>${esc(lab(k))}</b><span class="muted">${ch.length} chiuse su ${arr.length}</span><span class="${cls(sl)}"><b>${ch.length ? soldi(sl, true) : "—"}</b>${roi !== null ? " · ROI " + num(roi * 100, 1, true) + "%" : ""}</span></summary>${arr.map(rigaGiocata).join("")}</details>`;
+            const nIG = arr.filter(x => x.inGioco).length;
+            h += `<details class="sto${nIG ? " ing" : ""}" id="sto_${esc(k)}"><summary><b>${esc(lab(k))}</b><span class="muted">${ch.length} chiuse su ${arr.length}</span>${nIG ? `<span class="chip iv">${nIG} in gioco</span>` : ""}<span class="${cls(sl)}"><b>${ch.length ? soldi(sl, true) : "—"}</b>${roi !== null ? " · ROI " + num(roi * 100, 1, true) + "%" : ""}</span></summary>${arr.map(rigaGiocata).join("")}</details>`;
         });
         document.getElementById("bkP_s").innerHTML = h + `</div>`;
     }
