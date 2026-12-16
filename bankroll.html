@@ -192,6 +192,14 @@
         const mk = l.chiaveMercato || (l.mercato === "1X2" ? "mercato1X2" : "over25");
         return String(l.matchId) + "|" + mk + "|" + String(l.esito).replace(/ 2\.5$/, "");
     }
+    // Pronostico completo: «Under» di 1Sept diventa «Under 3.5»; altri mercati: «1X (Doppia Chance)»
+    function etichettaEsito(l) {
+        const e = String(l.esito === undefined || l.esito === null ? "" : l.esito), m = String(l.mercato || "");
+        const ou = m.match(/Over\/Under\s*(\d+(?:\.\d+)?)/i);
+        if (ou && /^(over|under)$/i.test(e.trim())) return e.trim() + " " + ou[1];
+        if (m && m !== "1X2" && e.toLowerCase().indexOf(m.toLowerCase()) < 0 && !/\d\.\d/.test(e)) return e + " (" + m + ")";
+        return e;
+    }
     function chiaveGiocata(d) { return (d.legs || []).map(chiaveSel).sort().join("§"); }
 
     // ===== Calcolo delle giocate (solo schedine con flag Sisal) =====
@@ -345,7 +353,7 @@
             h += `<div class="g-card ${x.stato}" id="gc_${esc(x.id)}"><div><b>${d.src === "1sept" ? "Lista 1Sept del " : "Schedina del "}${esc(formattaData(d.creataIl || d.creataIlTs))}</b> · <span class="chip">${esc(origineSchedina(d))}</span> · <b class="${x.stato === "vinta" ? "pos" : (x.stato === "persa" ? "neg" : "")}">${esc(x.stato)}</b></div>`;
             (d.legs || []).forEach((l, j) => {
                 const e = x.esiti[j], qv = quotaLegVera(l);
-                h += `<div class="small" style="margin-top:4px">${e === null ? "⏳" : (e ? "✅" : "❌")} ${esc(l.casa)} – ${esc(l.ospite)}: <b>${esc(l.esito)}</b> · ${qv ? "quota " + num(qv, 2) : `<span class="chip man">senza quota vera</span>`}</div>`;
+                h += `<div class="small" style="margin-top:4px">${e === null ? "⏳" : (e ? "✅" : "❌")} ${esc(l.casa)} – ${esc(l.ospite)}: <b>${esc(etichettaEsito(l))}</b> · ${qv ? "quota " + num(qv, 2) : `<span class="chip man">senza quota vera</span>`}</div>`;
                 if (!qv) h += `<label class="f">Quota manuale per questa partita (facoltativa)<input id="qm_${esc(x.id)}_${j}" type="text" inputmode="decimal" value="${man[String(j)] !== undefined && man[String(j)] !== null ? esc(String(man[String(j)]).replace(".", ",")) : ""}" placeholder="es. 1,55"></label>`;
             });
             h += `<div class="row3"><label class="f">Puntata (€)<input id="pt_${esc(x.id)}" type="text" inputmode="decimal" value="${g.puntata > 0 ? esc(String(g.puntata).replace(".", ",")) : ""}" placeholder="es. 5"></label>
@@ -599,7 +607,7 @@
         for (let i = ord.length - 1; i >= 0; i--) { const neg = ord[i].profitto < 0; if (tipo === null) { tipo = neg; n = 1; } else if (tipo === neg) n++; else break; }
         return { n, tipo };
     }
-    function descGiocata(x) { const L = x.d.legs || []; return L.length === 1 ? `${esc(L[0].casa)} – ${esc(L[0].ospite)}: <b>${esc(L[0].esito)}</b>` : `Multipla di ${L.length} partite`; }
+    function descGiocata(x) { const L = x.d.legs || []; return L.length === 1 ? `${esc(L[0].casa)} – ${esc(L[0].ospite)}: <b>${esc(etichettaEsito(L[0]))}</b>` : `Multipla di ${L.length} partite`; }
     function nettoHtml(x) {
         if (x.rimb) return `<span class="muted">rimborsata</span>`;
         if (x.chiusa) return `<b class="${cls(x.profitto)}">${soldi(x.profitto, true)}</b>`;
