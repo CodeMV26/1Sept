@@ -18,7 +18,7 @@
         .card { background: rgba(15,23,42,.65); border: 1px solid rgba(51,65,85,.8); border-radius: 22px; padding: 14px; margin-top: 12px; }
         .sep { background: rgba(6,78,59,.35); border: 1px solid rgba(6,95,70,.6); color: #a7f3d0; border-radius: 14px; padding: 9px 11px; font-size: 11px; margin-top: 10px; }
         .muted { color: #94a3b8; } .small { font-size: 11px; } .tiny { font-size: 10px; color: #64748b; }
-        .tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 12px; }
+        .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 12px; }
         .tab { background: #0f172a; border: 1px solid #334155; color: #94a3b8; border-radius: 12px; padding: 7px 2px; font-size: 10px; font-weight: 600; text-align: center; cursor: pointer; line-height: 1.25; }
         .tab span { display: block; font-size: 16px; }
         .tab.on { background: #92400e; border-color: #f59e0b; color: #fff; }
@@ -44,12 +44,20 @@
         .chip { display: inline-block; font-size: 10px; border-radius: 8px; padding: 1px 6px; border: 1px solid #475569; color: #cbd5e1; }
         .chip.man { color: #fcd34d; border-color: #92400e; }
         table { width: 100%; border-collapse: collapse; font-size: 11px; } th, td { text-align: left; padding: 5px 4px; border-bottom: 1px solid #1e293b; } th { color: #94a3b8; font-weight: 600; }
-        td.n, th.n { text-align: right; }
+        td.n, th.n { text-align: right; white-space: nowrap; }
         .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
         .cal .h { font-size: 9px; color: #64748b; text-align: center; }
         .cal .d { min-height: 46px; background: #0b1220; border: 1px solid #1e293b; border-radius: 8px; padding: 2px; font-size: 9px; text-align: center; overflow: hidden; }
         .cal .d b { display: block; font-size: 9px; color: #94a3b8; font-weight: 600; } .cal .d.p { background: rgba(6,95,70,.35); border-color: #047857; } .cal .d.m { background: rgba(127,29,29,.35); border-color: #9f1239; }
         .nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; } .nav button { width: 44px; padding: 8px 0; background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 10px; font-size: 14px; cursor: pointer; }
+        .per { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 6px; }
+        .per button { padding: 8px 2px; font-size: 11px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #94a3b8; font-weight: 600; cursor: pointer; }
+        .per button.on { background: #92400e; border-color: #f59e0b; color: #fff; }
+        .g-card.rimborsata { border: 2px solid #94a3b8; }
+        .cal .d { cursor: pointer; } .cal .d.sel { outline: 2px solid #fbbf24; }
+        .ln { font-size: 11px; margin-top: 6px; padding-top: 6px; border-top: 1px solid #1e293b; }
+        details.sto { background: rgba(2,6,23,.6); border: 1px solid #1e293b; border-radius: 14px; padding: 8px 10px; margin-top: 8px; }
+        details.sto summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 2px 10px; justify-content: space-between; align-items: baseline; font-size: 12px; color: #e2e8f0; }
         svg { max-width: 100%; height: auto; display: block; }
     </style>
 </head>
@@ -67,18 +75,25 @@
     <nav class="tabs">
         <button type="button" class="tab on" id="bkTab_p" onclick="bkTab('p')"><span>📊</span>Panoramica</button>
         <button type="button" class="tab" id="bkTab_g" onclick="bkTab('g')"><span>🎟️</span>Giocate</button>
+        <button type="button" class="tab" id="bkTab_s" onclick="bkTab('s')"><span>🗂️</span>Storico</button>
+        <button type="button" class="tab" id="bkTab_a" onclick="bkTab('a')"><span>🔎</span>Analisi</button>
+        <button type="button" class="tab" id="bkTab_r" onclick="bkTab('r')"><span>⚠️</span>Rischio</button>
         <button type="button" class="tab" id="bkTab_w" onclick="bkTab('w')"><span>👛</span>Wallet</button>
         <button type="button" class="tab" id="bkTab_c" onclick="bkTab('c')"><span>📅</span>Calendario</button>
         <button type="button" class="tab" id="bkTab_i" onclick="bkTab('i')"><span>⚙️</span>Impostazioni</button>
     </nav>
 
+    <section class="card" id="bkPeriodo"></section>
     <section class="panel on" id="bkP_p"><div class="card"><div class="muted small">Caricamento…</div></div></section>
     <section class="panel" id="bkP_g"><div class="card"><div class="muted small">Caricamento…</div></div></section>
+    <section class="panel" id="bkP_s"><div class="card"><div class="muted small">Caricamento…</div></div></section>
+    <section class="panel" id="bkP_a"><div class="card"><div class="muted small">Caricamento…</div></div></section>
+    <section class="panel" id="bkP_r"><div class="card"><div class="muted small">Caricamento…</div></div></section>
     <section class="panel" id="bkP_w"><div class="card"><div class="muted small">Caricamento…</div></div></section>
     <section class="panel" id="bkP_c"><div class="card"><div class="muted small">Caricamento…</div></div></section>
     <section class="panel" id="bkP_i"><div class="card"><div class="muted small">Caricamento…</div></div></section>
 
-    <p class="tiny" style="text-align:center;margin-top:16px">Bankroll management · versione 1.1 · Studio</p>
+    <p class="tiny" style="text-align:center;margin-top:16px">Bankroll management · versione 2.1 · Studio</p>
 </div>
 
 <script>
@@ -101,7 +116,7 @@
 
     // ===== Stato in memoria =====
     const IMP_DEF = { tipo: "impostazioni", valoreUnita: 1, budgetMensile: null, sogliaAvviso: 80, vista: "euro" };
-    let B = { schedine: [], perId: {}, imp: Object.assign({}, IMP_DEF), gioc: {}, mov: [], g: [], calMese: null, caricato: false, filtroG: "tutte", nListe: 0, nListeSisal: 0, erroreListe: null };
+    let B = { schedine: [], perId: {}, imp: Object.assign({}, IMP_DEF), gioc: {}, mov: [], g: [], calMese: null, caricato: false, filtroG: "tutte", filtroStato: "tutti", filtroMese: "tutti", nListe: 0, nListeSisal: 0, erroreListe: null, periodo: { tipo: "tutto", da: "", a: "" }, storicoVista: "mese", calGiorno: null };
 
     // ===== Utilità =====
     function esc(s) { return String(s === null || s === undefined ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
@@ -204,10 +219,12 @@
                 else if (stato === "vinta" && quotaEff) { chiusa = true; profitto = puntata * (quotaEff - 1); }
                 else if (stato === "persa") { chiusa = true; profitto = -puntata; }
             }
+            const rimb = !!(g && g.rimborsata === true);
+            if (rimb) { stato = "rimborsata"; profitto = 0; chiusa = false; }
             const dop = d.src === "1sept" && legs.length > 0 && (chiaveGiocata(d) in chiaviStudio);
             if (dop) { profitto = null; chiusa = false; }
             let ts = d.creataIlTs || 0; legs.forEach(l => { const t = Date.parse(l.dataOraUTC); if (!isNaN(t) && t > ts) ts = t; });
-            out.push({ id: d.id, d, g, esiti: st.esiti, statoReale: st.stato, stato, puntata, quotaEff, fonte, cash, profitto, chiusa, ts, giorno: giornoLocale(ts), mese: (giornoLocale(ts) || "").slice(0, 7), nMan, mancano, dop, src: d.src === "1sept" ? "1sept" : "studio", inGioco: !dop && !!puntata && stato === "in attesa" });
+            out.push({ id: d.id, d, g, esiti: st.esiti, statoReale: st.stato, stato, puntata, quotaEff, fonte, cash, profitto, chiusa, ts, giorno: giornoLocale(ts), mese: (giornoLocale(ts) || "").slice(0, 7), nMan, mancano, dop, rimb: rimb && !dop, src: d.src === "1sept" ? "1sept" : "studio", inGioco: !dop && !!puntata && stato === "in attesa" });
         });
         out.sort((a, b) => b.ts - a.ts);
         return out;
@@ -240,25 +257,27 @@
     }
 
     function bkTab(k) {
-        ["p", "g", "w", "c", "i"].forEach(x => { document.getElementById("bkTab_" + x).classList.toggle("on", x === k); document.getElementById("bkP_" + x).classList.toggle("on", x === k); });
+        ["p", "g", "s", "a", "r", "w", "c", "i"].forEach(x => { document.getElementById("bkTab_" + x).classList.toggle("on", x === k); document.getElementById("bkP_" + x).classList.toggle("on", x === k); });
+        document.getElementById("bkPeriodo").style.display = ["p", "s", "a", "r"].indexOf(k) >= 0 ? "" : "none";
     }
     function bkRender() {
         B.g = calcolaGiocate();
         if (!B.calMese) B.calMese = giornoLocale(Date.now()).slice(0, 7);
-        bkRenderPanoramica(); bkRenderGiocate(); bkRenderWallet(); bkRenderCalendario(); bkRenderImpostazioni();
+        bkRenderPeriodo(); bkRenderPanoramica(); bkRenderGiocate(); bkRenderStorico(); bkRenderAnalisi(); bkRenderRischio(); bkRenderWallet(); bkRenderCalendario(); bkRenderImpostazioni();
     }
+    function bkRenderPerPeriodo() { bkRenderPeriodo(); bkRenderPanoramica(); bkRenderStorico(); bkRenderAnalisi(); bkRenderRischio(); }
 
     // ===== 1 · Panoramica =====
-    function grafico(punti) {
-        if (punti.length < 2) return `<div class="small muted">La curva compare con almeno 2 giocate chiuse (con puntata e quota).</div>`;
+    function grafico(punti, id, dida, vuoto) {
+        if (punti.length < 2) return `<div class="small muted">${vuoto || "La curva compare con almeno 2 giocate chiuse (con puntata e quota)."}</div>`;
         const W = 300, H = 120, p = 6; let mn = Math.min(0, ...punti.map(x => x.v)), mx = Math.max(0, ...punti.map(x => x.v)); if (mx === mn) mx = mn + 1;
         const X = i => p + (W - 2 * p) * i / (punti.length - 1), Y = v => H - p - (H - 2 * p) * (v - mn) / (mx - mn);
         const pl = punti.map((x, i) => X(i).toFixed(1) + "," + Y(x.v).toFixed(1)).join(" ");
         const fin = punti[punti.length - 1].v;
-        return `<svg id="bkGrafico" viewBox="0 0 ${W} ${H}" role="img" aria-label="Andamento del saldo"><rect x="0" y="0" width="${W}" height="${H}" fill="#0b1220" rx="8"/><line x1="${p}" x2="${W - p}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" stroke="#475569" stroke-dasharray="3 3"/><polyline points="${pl}" fill="none" stroke="${fin >= 0 ? "#34d399" : "#fb7185"}" stroke-width="2"/></svg><div class="tiny">Saldo cumulato dopo ogni giocata chiusa (linea tratteggiata = 0). Ultimo: ${soldi(fin, true)}</div>`;
+        return `<svg id="${id || "bkGrafico"}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Andamento del saldo"><rect x="0" y="0" width="${W}" height="${H}" fill="#0b1220" rx="8"/><line x1="${p}" x2="${W - p}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" stroke="#475569" stroke-dasharray="3 3"/><polyline points="${pl}" fill="none" stroke="${fin >= 0 ? "#34d399" : "#fb7185"}" stroke-width="2"/></svg><div class="tiny">${dida || "Saldo cumulato dopo ogni giocata chiusa (linea tratteggiata = 0)."} Ultimo: ${soldi(fin, true)}</div>`;
     }
     function bkRenderPanoramica() {
-        const G = B.g.filter(x => !x.dop), chiuse = G.filter(x => x.chiusa), sCh = chiuse.slice().sort((a, b) => a.ts - b.ts);
+        const GP = bkGP(), G = GP.filter(x => !x.dop && !x.rimb), nRimb = GP.filter(x => x.rimb).length, chiuse = G.filter(x => x.chiusa), sCh = chiuse.slice().sort((a, b) => a.ts - b.ts);
         const puntato = chiuse.reduce((s, x) => s + x.puntata, 0), saldo = chiuse.reduce((s, x) => s + x.profitto, 0);
         const roi = puntato > 0 ? saldo / puntato : null, inGioco = G.filter(x => x.inGioco).reduce((s, x) => s + x.puntata, 0);
         const vinteN = G.filter(x => x.statoReale === "vinta").length, persN = G.filter(x => x.statoReale === "persa").length;
@@ -266,9 +285,13 @@
         const uniche = {}; G.forEach(x => (x.d.legs || []).forEach((l, j) => { const e = x.esiti[j]; if (e === null) return; uniche[String(l.matchId) + "|" + (l.chiaveMercato || l.mercato) + "|" + l.esito] = e; }));
         const un = Object.values(uniche), nPart = un.length, pPart = nPart ? un.filter(e => e).length / nPart : null;
         const senza = G.filter(x => !x.chiusa && x.statoReale !== "in attesa").length;
+        const pMed = chiuse.length ? puntato / chiuse.length : null;
+        const qs = chiuse.filter(x => x.quotaEff).map(x => x.quotaEff), qMed = qs.length ? qs.reduce((a, b) => a + b, 0) / qs.length : null;
+        const gain = chiuse.reduce((a, x) => a + (x.profitto > 0 ? x.profitto : 0), 0), loss = chiuse.reduce((a, x) => a + (x.profitto < 0 ? -x.profitto : 0), 0), pf = loss > 0 ? gain / loss : null;
+        const serie = serieInCorso(sCh);
         let cum = 0; const punti = sCh.map(x => { cum += x.profitto; return { v: cum }; });
         // budget del mese corrente
-        const mCorr = giornoLocale(Date.now()).slice(0, 7), sMese = chiuse.filter(x => x.mese === mCorr).reduce((s, x) => s + x.profitto, 0);
+        const mCorr = giornoLocale(Date.now()).slice(0, 7), sMese = B.g.filter(x => x.chiusa && !x.dop && x.mese === mCorr).reduce((s, x) => s + x.profitto, 0), inGiocoTot = B.g.filter(x => x.inGioco).reduce((s, x) => s + x.puntata, 0);
         const perd = Math.max(0, -sMese), bud = B.imp.budgetMensile > 0 ? B.imp.budgetMensile : null, sogl = B.imp.sogliaAvviso > 0 ? B.imp.sogliaAvviso : 80;
         let budH = `<div class="small muted">Nessun budget mensile impostato (scheda Impostazioni).</div>`;
         if (bud) {
@@ -276,9 +299,9 @@
             budH = `<div class="small">Perdita netta di ${esc(mesiNome(mCorr))}: <b class="${perd > 0 ? "neg" : ""}">${num(perd, 2)} €</b> su un budget di <b>${num(bud, 2)} €</b> (${pct(r, 0)})</div><div class="bar"><i id="bkBudBar" style="width:${w.toFixed(0)}%;background:${r >= 1 ? "#f43f5e" : (r * 100 >= sogl ? "#f59e0b" : "#10b981")}"></i></div>`;
             if (r >= 1) budH += `<div class="avv rosso" id="bkAvvBudget"><b>Budget mensile superato.</b> È un avviso informativo: non blocca nulla, la decisione è tua.</div>`;
             else if (r * 100 >= sogl) budH += `<div class="avv giallo" id="bkAvvBudget"><b>Attenzione:</b> hai consumato almeno il ${sogl}% del budget del mese. È un avviso informativo.</div>`;
-            if (inGioco > 0) budH += `<div class="tiny">In più hai ${num(inGioco, 2)} € di puntate ancora in gioco (non contate nella perdita finché non sono chiuse).</div>`;
+            if (inGiocoTot > 0) budH += `<div class="tiny">In più hai ${num(inGiocoTot, 2)} € di puntate ancora in gioco (non contate nella perdita finché non sono chiuse).</div>`;
         }
-        let h = `<div class="card"><h2>Panoramica</h2>
+        let h = `<div class="card"><h2>Panoramica</h2><div class="tiny" id="bkPanPer">Periodo: ${esc(bkEtichettaPeriodo())}</div>
             <div class="row2" style="margin-bottom:8px"><button type="button" class="b ${B.imp.vista === "euro" ? "" : "g"}" style="margin-top:0" onclick="bkVista('euro')">Importi in €</button><button type="button" class="b ${B.imp.vista === "unita" ? "" : "g"}" style="margin-top:0" onclick="bkVista('unita')">Importi in unità</button></div>
             <div class="kpis">
               <div class="kpi"><div class="v ${cls(saldo)}" id="bkKSaldo">${soldi(saldo, true)}</div><div class="l">Saldo delle giocate chiuse</div></div>
@@ -287,10 +310,15 @@
               <div class="kpi"><div class="v" id="bkKGioco">${soldi(inGioco)}</div><div class="l">Ancora in gioco</div></div>
               <div class="kpi"><div class="v" id="bkKSched">${pSched === null ? "—" : pct(pSched)}</div><div class="l">Schedine vinte (${vinteN} su ${vinteN + persN} chiuse)</div></div>
               <div class="kpi"><div class="v" id="bkKPart">${pPart === null ? "—" : pct(pPart)}</div><div class="l">Partite azzeccate (${nPart} partite diverse)</div></div>
+              <div class="kpi"><div class="v" id="bkKPMed">${pMed === null ? "—" : soldi(pMed)}</div><div class="l">Puntata media (giocate chiuse)</div></div>
+              <div class="kpi"><div class="v" id="bkKQMed">${qMed === null ? "—" : num(qMed, 2)}</div><div class="l">Quota media giocata (${qs.length} giocate con quota)</div></div>
+              <div class="kpi"><div class="v ${pf === null ? "" : (pf >= 1 ? "pos" : "neg")}" id="bkKPF">${pf === null ? (chiuse.length && gain > 0 ? "nessuna perdita" : "—") : num(pf, 2)}</div><div class="l">Profit factor: somma delle vincite ÷ somma delle perdite (sopra 1 = più vinto che perso)</div></div>
+              <div class="kpi"><div class="v ${serie.n ? (serie.tipo ? "neg" : "pos") : ""}" id="bkKStr">${serie.n ? serie.n + " " + (serie.tipo ? "perse" : "vinte") : "—"}</div><div class="l">Serie in corso (ultime giocate chiuse di fila)</div></div>
             </div>`;
         if (!G.length) h += `<div class="avv blu">Nessuna schedina ha ancora «Giocata su SISAL». Attivalo nella pagina Schedine, poi torna qui e inserisci la puntata nella scheda Giocate.</div>`;
         if (G.length && chiuse.length < 50) h += `<div class="avv giallo" id="bkPochi"><b>Pochi dati:</b> ${chiuse.length} giocate chiuse. Con meno di 50 giocate il saldo e il ROI cambiano molto da una partita all'altra e non permettono di giudicare.</div>`;
         if (senza) h += `<div class="avv blu" id="bkSenza">${senza} ${senza === 1 ? "giocata chiusa non entra" : "giocate chiuse non entrano"} nel saldo in euro perché manca la puntata o la quota (vedi scheda Giocate). Contano comunque nelle % azzeccate.</div>`;
+        if (nRimb) h += `<div class="avv blu" id="bkRimbInfo">${nRimb} ${nRimb === 1 ? "giocata annullata/rimborsata non conta" : "giocate annullate/rimborsate non contano"} nei totali: la puntata è stata restituita.</div>`;
         let orH = "";
         [["studio", "Studio"], ["1sept", "1Sept"]].forEach(o => { const c = chiuse.filter(x => x.src === o[0]), pt = c.reduce((a, x) => a + x.puntata, 0), sl = c.reduce((a, x) => a + x.profitto, 0); orH += `<tr><td>${o[1]}</td><td class="n">${c.length}</td><td class="n ${cls(sl)}">${soldi(sl, true)}</td><td class="n ${cls(sl)}">${pt > 0 ? num(sl / pt * 100, 1, true) + "%" : "—"}</td></tr>`; });
         h += `<h3>Per origine</h3><table><thead><tr><th>Origine</th><th class="n">Chiuse</th><th class="n">Saldo</th><th class="n">ROI</th></tr></thead><tbody id="bkOrigine">${orH}</tbody></table>`;
@@ -302,9 +330,14 @@
 
     // ===== 2 · Giocate =====
     function bkRenderGiocate() {
-        const G = B.g.filter(x => B.filtroG === "tutte" || x.src === B.filtroG); let h = `<div class="card"><h2>Giocate su SISAL</h2>
+        const mesi = Array.from(new Set(B.g.map(x => x.mese).filter(Boolean))).sort().reverse();
+        if (B.filtroMese !== "tutti" && mesi.indexOf(B.filtroMese) < 0) B.filtroMese = "tutti";
+        const G = B.g.filter(x => (B.filtroG === "tutte" || x.src === B.filtroG) && (B.filtroStato === "tutti" || x.stato === B.filtroStato) && (B.filtroMese === "tutti" || x.mese === B.filtroMese)); let h = `<div class="card"><h2>Giocate su SISAL</h2>
             <div class="small muted">Inserisci per ogni schedina la <b>puntata</b>. La <b>quota giocata</b> è la quota totale che hai davvero preso su Sisal: se la lasci vuota uso le quote vere salvate. Se una partita non ha quota vera puoi scriverla a mano (viene segnata «manuale»); nessuna quota viene inventata. Il <b>cashout</b> è l'importo che hai incassato prima della fine, se lo hai fatto.</div>`;
-        h += `<label class="f">Mostra<select id="gFiltro" onchange="B.filtroG=this.value;bkRenderGiocate()"><option value="tutte" ${B.filtroG === "tutte" ? "selected" : ""}>Tutte le giocate</option><option value="studio" ${B.filtroG === "studio" ? "selected" : ""}>Solo Studio</option><option value="1sept" ${B.filtroG === "1sept" ? "selected" : ""}>Solo 1Sept</option></select></label>`;
+        h += `<label class="f">Mostra<select id="gFiltro" onchange="B.filtroG=this.value;bkRenderGiocate()"><option value="tutte" ${B.filtroG === "tutte" ? "selected" : ""}>Tutte le giocate</option><option value="studio" ${B.filtroG === "studio" ? "selected" : ""}>Solo Studio</option><option value="1sept" ${B.filtroG === "1sept" ? "selected" : ""}>Solo 1Sept</option></select></label>
+            <div class="row2"><label class="f">Stato<select id="gFiltroStato" onchange="B.filtroStato=this.value;bkRenderGiocate()">${[["tutti", "Tutti"], ["in attesa", "In attesa"], ["vinta", "Vinte"], ["persa", "Perse"], ["cashout", "Con cashout"], ["rimborsata", "Rimborsate"]].map(o => `<option value="${o[0]}" ${B.filtroStato === o[0] ? "selected" : ""}>${o[1]}</option>`).join("")}</select></label>
+            <label class="f">Mese<select id="gFiltroMese" onchange="B.filtroMese=this.value;bkRenderGiocate()"><option value="tutti">Tutti i mesi</option>${mesi.map(m => `<option value="${m}" ${B.filtroMese === m ? "selected" : ""}>${esc(mesiNome(m))}</option>`).join("")}</select></label></div>
+            <div class="tiny" id="gConta">Visibili ${G.length} giocate su ${B.g.length}. I filtri non cancellano niente: cambiano solo l'elenco.</div><button type="button" class="b g" id="btnCsvGiocate" onclick="bkCSV('giocate')">Scarica CSV delle giocate</button>`;
         if (!G.length) h += `<div class="avv blu" id="bkGVuoto">Nessuna giocata con «Giocata su SISAL». Tocca «Giocata su SISAL: no» sulla schedina che hai giocato davvero, nella pagina <a href="schedine.html">Schedine</a> (in «Schedine salvate») o nelle «Liste salvate» di 1Sept.</div>`;
         G.forEach(x => {
             const d = x.d, g = x.g || {}, man = g.quoteManuali || {};
@@ -317,9 +350,11 @@
             });
             h += `<div class="row3"><label class="f">Puntata (€)<input id="pt_${esc(x.id)}" type="text" inputmode="decimal" value="${g.puntata > 0 ? esc(String(g.puntata).replace(".", ",")) : ""}" placeholder="es. 5"></label>
                 <label class="f">Quota giocata<input id="qg_${esc(x.id)}" type="text" inputmode="decimal" value="${g.quotaGiocata > 1 ? esc(String(g.quotaGiocata).replace(".", ",")) : ""}" placeholder="totale"></label>
-                <label class="f">Cashout (€)<input id="cs_${esc(x.id)}" type="text" inputmode="decimal" value="${typeof g.cashout === "number" ? esc(String(g.cashout).replace(".", ",")) : ""}" placeholder="facoltativo"></label></div>`;
+                <label class="f">Cashout (€)<input id="cs_${esc(x.id)}" type="text" inputmode="decimal" value="${typeof g.cashout === "number" ? esc(String(g.cashout).replace(".", ",")) : ""}" placeholder="facoltativo"></label></div>
+                <label class="f">Esito speciale<select id="rb_${esc(x.id)}"><option value="no">Nessuno (esito normale)</option><option value="si" ${g.rimborsata === true ? "selected" : ""}>Annullata/rimborsata: puntata restituita</option></select></label>`;
             let r = "";
-            if (!x.puntata) r = `<span class="muted">Inserisci la puntata per calcolare l'esito in euro.</span>`;
+            if (x.rimb) r = `<b>Annullata/rimborsata.</b> <span class="muted">La puntata è stata restituita: la giocata non entra nel saldo, nel ROI né nelle % di successo.</span>`;
+            else if (!x.puntata) r = `<span class="muted">Inserisci la puntata per calcolare l'esito in euro.</span>`;
             else if (x.stato === "in attesa") r = `<span class="muted">In gioco: puntata ${num(x.puntata, 2)} €${x.quotaEff ? ` · quota ${num(x.quotaEff, 2)} (${esc(x.fonte)}) · vincita possibile ${num(x.puntata * (x.quotaEff - 1), 2, true)} €` : ` · quota non disponibile: scrivi la quota giocata o le quote manuali`}</span>`;
             else if (x.profitto === null) r = `<span class="neg">Schedina ${esc(x.stato)} ma manca la quota: non entra nel saldo in euro. Scrivi la quota giocata.</span>`;
             else r = `<b class="${cls(x.profitto)}">${x.profitto >= 0 ? "Vincita netta" : "Perdita netta"} ${num(x.profitto, 2, true)} €</b> <span class="muted">(quota ${x.stato === "cashout" ? "cashout" : num(x.quotaEff, 2) + " · " + esc(x.fonte)})</span>`;
@@ -336,7 +371,7 @@
         if (cs !== null && cs < 0) { alert("Il cashout non può essere negativo."); return; }
         const qm = {}; (x.d.legs || []).forEach((l, j) => { const el = document.getElementById("qm_" + id + "_" + j); if (!el) return; const v = parsaNum(el.value); if (v !== null) { if (v <= 1) { qm._err = true; } else qm[String(j)] = v; } });
         if (qm._err) { alert("Le quote manuali devono essere maggiori di 1."); return; } delete qm._err;
-        const doc = { tipo: "giocata", schedinaId: id, puntata: pt, quotaGiocata: qg, cashout: cs, quoteManuali: qm, aggiornatoIl: Date.now() };
+        const doc = { tipo: "giocata", schedinaId: id, puntata: pt, quotaGiocata: qg, cashout: cs, quoteManuali: qm, rimborsata: document.getElementById("rb_" + id).value === "si", aggiornatoIl: Date.now() };
         try { await bkScrivi("g_" + id, doc); B.gioc[id] = doc; bkRender(); const el = document.getElementById("gc_" + id); if (el) el.scrollIntoView({ block: "nearest" }); }
         catch (err) { alert("Errore nel salvataggio: " + (err && err.message ? err.message : err)); }
     }
@@ -346,17 +381,109 @@
         try { await bkCancella("g_" + id); delete B.gioc[id]; bkRender(); } catch (err) { alert("Errore: " + (err && err.message ? err.message : err)); }
     }
 
-    // ===== 3 · Wallet =====
+
+    // ===== 3 · Analisi =====
+    function riga4(nome, n, h, extra) {
+        const poco = n < 30;
+        return `<tr><td>${esc(nome)}</td><td class="n">${n}${poco ? " ⚠" : ""}</td><td class="n">${n ? pct(h / n, 0) : "—"}</td>${extra || ""}</tr>`;
+    }
+    function bkRenderAnalisi() {
+        const G = bkGP().filter(x => !x.dop && !x.rimb), chiuse = G.filter(x => x.chiusa);
+        // selezioni uniche (ogni partita-mercato-esito conta una volta)
+        const sel = {};
+        G.forEach(x => (x.d.legs || []).forEach((l, j) => {
+            const e = x.esiti[j]; if (e === null) return; const k = chiaveSel(l);
+            if (!sel[k]) sel[k] = { e, camp: l.campionato || "—", merc: l.mercato || l.chiaveMercato || "—", classe: l.classe, livello: l.livello };
+        }));
+        const S = Object.values(sel);
+        const gruppi = (fn) => { const m = {}; S.forEach(o => { const k = fn(o); if (k === null || k === undefined) return; const g = m[k] = m[k] || { n: 0, h: 0 }; g.n++; if (o.e) g.h++; }); return m; };
+        const tabSel = (m, ord) => Object.keys(m).sort(ord || ((a, b) => m[b].n - m[a].n)).map(k => riga4(k, m[k].n, m[k].h)).join("");
+        const sing = chiuse.filter(x => (x.d.legs || []).length === 1), mult = chiuse.filter(x => (x.d.legs || []).length > 1);
+        const tkt = (arr) => { const pt = arr.reduce((a, x) => a + x.puntata, 0), sl = arr.reduce((a, x) => a + x.profitto, 0); const v = arr.filter(x => x.statoReale === "vinta").length, p = arr.filter(x => x.statoReale === "persa").length; return { n: arr.length, v, p, pt, sl, roi: pt > 0 ? sl / pt : null }; };
+        const rigaT = (nome, arr) => { const t = tkt(arr); return `<tr><td>${esc(nome)}</td><td class="n">${t.n}${t.n < 30 ? " ⚠" : ""}</td><td class="n">${(t.v + t.p) ? pct(t.v / (t.v + t.p), 0) : "—"}</td><td class="n ${cls(t.sl)}">${soldi(t.sl, true)}</td><td class="n ${cls(t.sl)}">${t.roi === null ? "—" : num(t.roi * 100, 0, true) + "%"}</td></tr>`; };
+        const testaT = `<thead><tr><th>Gruppo</th><th class="n">Gioc.</th><th class="n">Vinte</th><th class="n">Saldo</th><th class="n">ROI</th></tr></thead>`;
+        const testaS = `<thead><tr><th>Gruppo</th><th class="n">Partite</th><th class="n">Azzeccate</th></tr></thead>`;
+        // per origine (giocate chiuse)
+        const og = {}; chiuse.forEach(x => { const k = x.src === "1sept" ? "1Sept · " + ({ "proposta-singola": "singola", "proposta-lunga": "lunga quota", "proposta-multipla": "multipla" }[x.d.tipo] || "lista") : "Studio · " + ({ filtri: "generatore con filtri", classi: "TOP2.5 classi", adatte: "TOP2.5 adatte all'Over", studio: "proposte dello Studio" }[chiaveOrigine(x.d)] || "altro"); (og[k] = og[k] || []).push(x); });
+        // per campionato: saldo delle sole singole
+        const mC = gruppi(o => o.camp);
+        const sC = {}; sing.forEach(x => { const c = (x.d.legs[0].campionato) || "—"; (sC[c] = sC[c] || []).push(x); });
+        let h = `<div class="card"><h2>Analisi</h2><div class="tiny" id="bkAnPer">Periodo: ${esc(bkEtichettaPeriodo())}</div><div class="small muted">Tutti i numeri vengono dalle tue giocate con «Giocata su SISAL». Le partite si contano una volta sola, anche se stanno in più schedine. ⚠ = meno di 30 casi: indicativo, non conclusivo.</div>`;
+        if (S.length < 30) h += `<div class="avv giallo" id="bkAnPochi"><b>Pochi dati:</b> ${S.length} partite concluse nelle tue giocate. Con così pochi casi le differenze tra un gruppo e l'altro dipendono soprattutto dal caso.</div>`;
+        h += `<h3>Singole contro multiple</h3><table id="bkAnSM">${testaT}<tbody>${rigaT("Singole", sing)}${rigaT("Multiple", mult)}</tbody></table>
+            <div class="tiny">Le multiple vincono solo se esce ogni partita: tre partite al 75% ciascuna vincono insieme circa 42 volte su 100.</div>
+            <h3>Per origine della giocata</h3><table id="bkAnOr">${testaT}<tbody>${Object.keys(og).sort().map(k => rigaT(k, og[k])).join("") || `<tr><td colspan="5" class="muted">Nessuna giocata chiusa.</td></tr>`}</tbody></table>
+            <h3>Per mercato</h3><table id="bkAnMer">${testaS}<tbody>${tabSel(gruppi(o => o.merc)) || `<tr><td colspan="3" class="muted">Nessuna partita conclusa.</td></tr>`}</tbody></table>
+            <h3>Per campionato</h3><table id="bkAnCam"><thead><tr><th>Campionato</th><th class="n">Partite</th><th class="n">Azzeccate</th><th class="n">Saldo singole</th></tr></thead><tbody>${Object.keys(mC).sort((a, b) => mC[b].n - mC[a].n).map(k => riga4(k, mC[k].n, mC[k].h, `<td class="n ${cls(tkt(sC[k] || []).sl)}">${(sC[k] || []).length ? soldi(tkt(sC[k]).sl, true) : "—"}</td>`)).join("") || `<tr><td colspan="4" class="muted">Nessuna partita conclusa.</td></tr>`}</tbody></table>
+            <div class="tiny">Il saldo per campionato è calcolato solo sulle singole: una multipla con partite di più campionati non si può attribuire a uno solo.</div>`;
+        const mCl = gruppi(o => (o.classe !== undefined && o.classe !== null) ? "Classe " + o.classe : null), mLv = gruppi(o => (typeof o.livello === "number") ? "Livello " + o.livello : null);
+        h += `<h3>Per classe di TOP2.5 (partite create dalle classi)</h3><table id="bkAnCl">${testaS}<tbody>${Object.keys(mCl).length ? tabSel(mCl, (a, b) => a.localeCompare(b)) : `<tr><td colspan="3" class="muted">Nessuna partita con classe.</td></tr>`}</tbody></table>
+            <h3>Per livello di TOP2.5</h3><table id="bkAnLv">${testaS}<tbody>${Object.keys(mLv).length ? tabSel(mLv, (a, b) => a.localeCompare(b)) : `<tr><td colspan="3" class="muted">Nessuna partita con livello.</td></tr>`}</tbody></table>
+            <div class="tiny">Queste percentuali riguardano le partite che hai giocato tu, non tutte quelle dell'Archivio. Per classe e livello i dati dell'Archivio intero sono nella pagina TOP2.5.</div></div>`;
+        document.getElementById("bkP_a").innerHTML = h;
+    }
+
+    // ===== 4 · Rischio =====
+    function bkRenderRischio() {
+        const ch = bkGP().filter(x => x.chiusa && !x.dop).sort((a, b) => a.ts - b.ts), n = ch.length;
+        let h = `<div class="card"><h2>Rischio</h2><div class="tiny" id="bkRiPeriodo">Periodo: ${esc(bkEtichettaPeriodo())}</div><div class="small muted">Quanto è ballerino il saldo. Sono calcoli sulle tue giocate chiuse (con puntata e quota): non prevedono cosa succederà.</div>`;
+        if (n < 2) { document.getElementById("bkP_r").innerHTML = h + `<div class="avv blu" id="bkRiNo">Servono almeno 2 giocate chiuse (con puntata e quota) per questi calcoli.</div></div>`; return; }
+        let cum = 0, picco = 0, dd = 0, ddIni = -1, ddFine = -1, pIdx = -1, striscia = 0, maxPer = 0, maxVin = 0, vin = 0;
+        ch.forEach((x, i) => {
+            cum += x.profitto;
+            if (cum > picco) { picco = cum; pIdx = i; }
+            if (picco - cum > dd) { dd = picco - cum; ddIni = pIdx + 1; ddFine = i; }
+            if (x.profitto < 0) { striscia++; vin = 0; if (striscia > maxPer) maxPer = striscia; } else { vin++; striscia = 0; if (vin > maxVin) maxVin = vin; }
+        });
+        const pr = ch.map(x => x.profitto), media = pr.reduce((a, b) => a + b, 0) / n, sd = Math.sqrt(pr.reduce((a, b) => a + (b - media) * (b - media), 0) / (n - 1));
+        const attuale = ch.slice().reverse().reduce((o, x) => { if (o.stop) return o; const neg = x.profitto < 0; if (o.tipo === null) { o.tipo = neg; o.n = 1; } else if (o.tipo === neg) o.n++; else o.stop = true; return o; }, { tipo: null, n: 0, stop: false });
+        const mesi = {}; ch.forEach(x => { mesi[x.mese] = (mesi[x.mese] || 0) + x.profitto; });
+        const mk = Object.keys(mesi).sort(), peggio = mk.reduce((a, k) => (a === null || mesi[k] < mesi[a]) ? k : a, null), migliore = mk.reduce((a, k) => (a === null || mesi[k] > mesi[a]) ? k : a, null);
+        const best = Math.max(...pr), worst = Math.min(...pr), saldo = cum;
+        h += `<div class="kpis" style="margin-top:8px">
+            <div class="kpi"><div class="v ${dd > 0 ? "neg" : ""}" id="bkRiDD">${soldi(dd)}</div><div class="l">Drawdown massimo: la discesa più grande dal punto più alto del saldo${dd > 0 ? " (dalla giocata " + (ddIni + 1) + " alla " + (ddFine + 1) + ")" : ""}</div></div>
+            <div class="kpi"><div class="v" id="bkRiPicco">${soldi(picco, true)}</div><div class="l">Punto più alto del saldo (adesso: ${soldi(saldo, true)})</div></div>
+            <div class="kpi"><div class="v neg" id="bkRiPer">${maxPer}</div><div class="l">Serie più lunga di giocate perse di fila</div></div>
+            <div class="kpi"><div class="v pos" id="bkRiVin">${maxVin}</div><div class="l">Serie più lunga di giocate vinte di fila</div></div>
+            <div class="kpi"><div class="v" id="bkRiAtt">${attuale.n} ${attuale.tipo ? "perse" : "vinte"}</div><div class="l">Serie in corso (le ultime giocate chiuse)</div></div>
+            <div class="kpi"><div class="v" id="bkRiSd">${soldi(sd)}</div><div class="l">Oscillazione (deviazione standard) del risultato di una giocata</div></div></div>
+            <table style="margin-top:10px" id="bkRiTab"><tbody>
+            <tr><td>Risultato medio per giocata</td><td class="n ${cls(media)}">${soldi(media, true)}</td></tr>
+            <tr><td>Giocata migliore / peggiore</td><td class="n">${soldi(best, true)} / ${soldi(worst, true)}</td></tr>
+            <tr><td>Mese migliore</td><td class="n ${cls(mesi[migliore])}">${esc(mesiNome(migliore))}: ${soldi(mesi[migliore], true)}</td></tr>
+            <tr><td>Mese peggiore</td><td class="n ${cls(mesi[peggio])}">${esc(mesiNome(peggio))}: ${soldi(mesi[peggio], true)}</td></tr></tbody></table>
+            <h3>Curva del saldo</h3>${grafico(ch.map((x, i) => ({ v: ch.slice(0, i + 1).reduce((a, y) => a + y.profitto, 0) })), "bkGrafRischio")}`;
+        if (n < 50) h += `<div class="avv giallo" id="bkRiPochi"><b>Pochi dati:</b> ${n} giocate chiuse. Con meno di 50 giocate drawdown, serie e oscillazione cambiano molto da una giocata all'altra e non permettono di giudicare.</div>`;
+        h += `<div class="avv blu">Come si legge: se la serie di perse più lunga e il drawdown sono vicini al tuo budget mensile, il saldo regge poco una brutta serie. Le serie lunghe di perse sono normali anche con una percentuale di successo alta, soprattutto nelle multiple.</div></div>`;
+        document.getElementById("bkP_r").innerHTML = h;
+    }
+
+    // ===== 5 · Wallet =====
     function bkRenderWallet() {
         const book = {}; const nome = s => String(s || "SISAL").trim().toUpperCase() || "SISAL";
         B.mov.forEach(m => { const k = nome(m.bookmaker); const b = book[k] = book[k] || { dep: 0, pre: 0, ris: 0, gio: 0 }; if (m.segno === "prelievo") b.pre += m.importo; else b.dep += m.importo; });
         const s = book.SISAL = book.SISAL || { dep: 0, pre: 0, ris: 0, gio: 0 };
         B.g.forEach(x => { if (x.chiusa) s.ris += x.profitto; if (x.inGioco) s.gio += x.puntata; });
         const oggi = giornoLocale(Date.now());
+        const wDepM = B.mov.filter(m => m.segno !== "prelievo"), wDep = wDepM.reduce((a, m) => a + m.importo, 0), wPre = B.mov.filter(m => m.segno === "prelievo").reduce((a, m) => a + m.importo, 0);
+        const wRis = B.g.filter(x => x.chiusa && !x.dop).reduce((a, x) => a + x.profitto, 0), wGio = B.g.filter(x => x.inGioco).reduce((a, x) => a + x.puntata, 0);
+        const wPrimo = wDepM.slice().sort((a, b) => String(a.data).localeCompare(String(b.data)) || (a.creatoIlTs || 0) - (b.creatoIlTs || 0))[0] || null;
+        const wEv = []; B.mov.forEach(m => { const t = Date.parse((m.data || "") + "T00:00:00"); wEv.push({ ts: isNaN(t) ? (m.creatoIlTs || 0) : t, v: (m.segno === "prelievo" ? -1 : 1) * m.importo }); });
+        B.g.forEach(x => { if (x.chiusa && !x.dop) wEv.push({ ts: x.ts, v: x.profitto }); });
+        wEv.sort((a, b) => a.ts - b.ts); let wC = 0; const wPunti = wEv.map(e => { wC += e.v; return { v: wC }; });
+        const wSv = wDep - wPre + wRis - wGio;
         let h = `<div class="card"><h2>Wallet per bookmaker</h2><div class="small muted">Annota i depositi e i prelievi che fai. Il saldo virtuale è: depositi − prelievi + risultato delle giocate chiuse − puntate in gioco. Le giocate registrate in questa pagina sono tutte su SISAL.</div>
             <table style="margin-top:8px"><thead><tr><th>Bookmaker</th><th class="n">Depositi</th><th class="n">Prelievi</th><th class="n">Giocate</th><th class="n">Saldo virtuale</th></tr></thead><tbody id="bkWTab">`;
         Object.keys(book).sort().forEach(k => { const b = book[k], sv = b.dep - b.pre + b.ris - b.gio; h += `<tr><td>${esc(k)}</td><td class="n">${soldi(b.dep)}</td><td class="n">${soldi(b.pre)}</td><td class="n ${cls(b.ris)}">${soldi(b.ris, true)}</td><td class="n ${cls(sv)}"><b>${soldi(sv, true)}</b></td></tr>`; });
         h += `</tbody></table><div class="tiny">Il saldo virtuale non legge il conto vero: è un calcolo dai movimenti che annoti tu.</div>
+            <h3>Riepilogo</h3><table id="bkWRiep"><tbody>
+            <tr><td>Importo iniziale (primo deposito)</td><td class="n">${wPrimo ? soldi(wPrimo.importo) + " · " + esc(wPrimo.data || "") : "—"}</td></tr>
+            <tr><td>Totale depositato</td><td class="n">${soldi(wDep)}</td></tr>
+            <tr><td>Totale prelevato</td><td class="n">${soldi(wPre)}</td></tr>
+            <tr><td>Profitti/perdite delle giocate chiuse</td><td class="n ${cls(wRis)}">${soldi(wRis, true)}</td></tr>
+            <tr><td>Puntate ancora in gioco</td><td class="n">${soldi(wGio)}</td></tr>
+            <tr><td><b>Saldo virtuale</b></td><td class="n ${cls(wSv)}"><b>${soldi(wSv, true)}</b></td></tr></tbody></table>
+            <h3>Curva del wallet</h3>${grafico(wPunti, "bkGrafWallet", "Depositi, prelievi e risultati delle giocate chiuse in ordine di data (linea tratteggiata = 0). Le puntate ancora in gioco non sono sottratte.", "La curva compare con almeno 2 eventi (depositi, prelievi o giocate chiuse).")}
             <h3>Nuovo movimento</h3><div class="row2"><label class="f">Bookmaker<input id="mvBook" type="text" value="SISAL"></label><label class="f">Tipo<select id="mvTipo"><option value="deposito">Deposito</option><option value="prelievo">Prelievo</option></select></label></div>
             <div class="row2"><label class="f">Importo (€)<input id="mvImp" type="text" inputmode="decimal" placeholder="es. 50"></label><label class="f">Data<input id="mvData" type="date" value="${oggi}"></label></div>
             <label class="f">Nota (facoltativa)<input id="mvNota" type="text" placeholder="es. ricarica di dicembre"></label>
@@ -381,25 +508,35 @@
         try { await bkCancella(id); B.mov = B.mov.filter(m => m.id !== id); bkRender(); } catch (err) { alert("Errore: " + (err && err.message ? err.message : err)); }
     }
 
-    // ===== 4 · Calendario =====
+    // ===== 6 · Calendario =====
     function bkRenderCalendario() {
         const ym = B.calMese, [y, m] = ym.split("-").map(Number), primo = new Date(y, m - 1, 1), nGiorni = new Date(y, m, 0).getDate(), off = (primo.getDay() + 6) % 7;
-        const perG = {}; B.g.filter(x => x.chiusa && x.mese === ym).forEach(x => { const o = perG[x.giorno] = perG[x.giorno] || { v: 0, n: 0 }; o.v += x.profitto; o.n++; });
-        const totM = Object.values(perG).reduce((s, o) => s + o.v, 0), nM = Object.values(perG).reduce((s, o) => s + o.n, 0);
+        const perG = {}, tutte = {};
+        B.g.filter(x => !x.dop && x.mese === ym).forEach(x => { (tutte[x.giorno] = tutte[x.giorno] || []).push(x); if (x.chiusa) { const o = perG[x.giorno] = perG[x.giorno] || { v: 0, n: 0 }; o.v += x.profitto; o.n++; } });
+        const vals = Object.values(perG), totM = vals.reduce((s, o) => s + o.v, 0), nM = vals.reduce((s, o) => s + o.n, 0), mx = Math.max(0.0001, ...vals.map(o => Math.abs(o.v)));
+        const gPos = vals.filter(o => o.v > 0.005).length, gNeg = vals.filter(o => o.v < -0.005).length, gPari = vals.length - gPos - gNeg;
         let h = `<div class="card"><h2>Calendario</h2><div class="nav"><button type="button" onclick="bkMese(-1)" id="bkMesePrev">◀</button><b id="bkMeseNome" style="text-transform:capitalize">${esc(mesiNome(ym))}</b><button type="button" onclick="bkMese(1)" id="bkMeseNext">▶</button></div><div class="cal">`;
         ["L", "M", "M", "G", "V", "S", "D"].forEach(g => { h += `<div class="h">${g}</div>`; });
         for (let i = 0; i < off; i++) h += `<div></div>`;
         for (let d = 1; d <= nGiorni; d++) {
-            const k = ym + "-" + String(d).padStart(2, "0"), o = perG[k];
-            h += `<div class="d ${o ? (o.v >= 0 ? "p" : "m") : ""}"><b>${d}</b>${o ? `<span class="${cls(o.v)}">${num(B.imp.vista === "unita" ? o.v / (B.imp.valoreUnita > 0 ? B.imp.valoreUnita : 1) : o.v, 1, true)}</span>` : ""}</div>`;
+            const k = ym + "-" + String(d).padStart(2, "0"), o = perG[k], t = tutte[k];
+            const stile = o ? `background:rgba(${o.v >= 0 ? "16,185,129" : "244,63,94"},${(0.15 + 0.5 * Math.abs(o.v) / mx).toFixed(2)})` : "";
+            h += `<div class="d ${o ? (o.v >= 0 ? "p" : "m") : ""} ${B.calGiorno === k ? "sel" : ""}" id="cal_${k}" style="${stile}" onclick="bkGiorno('${k}')"><b>${d}</b>${o ? `<span class="${cls(o.v)}">${num(B.imp.vista === "unita" ? o.v / (B.imp.valoreUnita > 0 ? B.imp.valoreUnita : 1) : o.v, 1, true)}</span>` : (t ? `<span class="muted">•</span>` : "")}</div>`;
         }
-        h += `</div><div class="kpis" style="margin-top:10px"><div class="kpi"><div class="v ${cls(totM)}" id="bkCalTot">${soldi(totM, true)}</div><div class="l">Saldo del mese (${nM} giocate chiuse)</div></div><div class="kpi"><div class="v">${B.g.filter(x => x.chiusa).length}</div><div class="l">Giocate chiuse in tutto</div></div></div>
-            <div class="tiny">Ogni giocata è assegnata al giorno dell'ultima partita della schedina. Nei riquadri: ${B.imp.vista === "unita" ? "unità" : "euro"}.</div></div>`;
+        h += `</div><div class="tiny">Tocca un giorno per vedere le sue giocate. Colore più intenso = risultato più grande in quel mese. «•» = giocate non ancora chiuse.</div>
+            <div class="kpis" style="margin-top:10px"><div class="kpi"><div class="v ${cls(totM)}" id="bkCalTot">${soldi(totM, true)}</div><div class="l">Saldo del mese (${nM} giocate chiuse)</div></div><div class="kpi"><div class="v">${B.g.filter(x => x.chiusa).length}</div><div class="l">Giocate chiuse in tutto</div></div></div>
+            <div class="small" style="margin-top:8px" id="bkCalGiorni">Giorni con giocate chiuse: <b>${vals.length}</b> · in positivo <b class="pos">${gPos}</b> · in negativo <b class="neg">${gNeg}</b> · pari <b>${gPari}</b></div>`;
+        if (B.calGiorno && B.calGiorno.slice(0, 7) === ym) {
+            const L = tutte[B.calGiorno] || [];
+            h += `<h3 id="bkCalDettTit">Giocate del ${esc(fmtG(B.calGiorno))}</h3><div id="bkCalDett">${L.length ? L.map(rigaGiocata).join("") : `<div class="small muted">Nessuna giocata in questo giorno.</div>`}</div>`;
+        }
+        h += `<div class="tiny" style="margin-top:8px">Ogni giocata è assegnata al giorno dell'ultima partita della schedina. Nei riquadri: ${B.imp.vista === "unita" ? "unità" : "euro"}.</div></div>`;
         document.getElementById("bkP_c").innerHTML = h;
     }
-    function bkMese(dx) { const [y, m] = B.calMese.split("-").map(Number), d = new Date(y, m - 1 + dx, 1); B.calMese = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); bkRenderCalendario(); }
+    function bkMese(dx) { const [y, m] = B.calMese.split("-").map(Number), d = new Date(y, m - 1 + dx, 1); B.calMese = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); B.calGiorno = null; bkRenderCalendario(); }
+    function bkGiorno(k) { B.calGiorno = B.calGiorno === k ? null : k; bkRenderCalendario(); }
 
-    // ===== 5 · Impostazioni =====
+    // ===== 7 · Impostazioni =====
     function bkRenderImpostazioni() {
         const i = B.imp;
         document.getElementById("bkP_i").innerHTML = `<div class="card"><h2>Impostazioni</h2>
@@ -409,6 +546,9 @@
             <label class="f">Avviso quando la perdita del mese raggiunge il (%) del budget<input id="impSoglia" type="text" inputmode="numeric" value="${esc(String(i.sogliaAvviso || 80))}"></label>
             <label class="f">Importi mostrati in<select id="impVista"><option value="euro" ${i.vista === "euro" ? "selected" : ""}>Euro</option><option value="unita" ${i.vista === "unita" ? "selected" : ""}>Unità</option></select></label>
             <button type="button" class="b" onclick="bkSalvaImpDaForm()">Salva le impostazioni</button><div id="impStato" class="small" style="margin-top:6px"></div>
+            <h3>Copia dei dati (CSV)</h3><div class="small muted">Scarica un file che si apre con Excel o Numbers: è una copia di sicurezza fuori dal database. Gli importi sono sempre in euro.</div>
+            <button type="button" class="b g" id="impCsvGiocate" onclick="bkCSV('giocate')">Scarica CSV delle giocate</button>
+            <button type="button" class="b g" id="impCsvMov" onclick="bkCSV('movimenti')">Scarica CSV dei movimenti del wallet</button>
             <div class="avv blu" style="margin-top:12px">Il budget è solo un <b>avviso</b>: la pagina non blocca niente e non dà consigli di gioco. La perdita del mese è il saldo netto delle giocate chiuse in quel mese, quando è negativo.</div></div>`;
     }
     async function bkSalvaImp() { try { await bkScrivi("impostazioni", B.imp); return true; } catch (err) { alert("Errore nel salvataggio: " + (err && err.message ? err.message : err)); return false; } }
@@ -419,6 +559,101 @@
         if (s === null || s <= 0 || s > 100) { st.innerHTML = `<span class="neg">La soglia dell'avviso va da 1 a 100.</span>`; return; }
         B.imp = Object.assign({}, B.imp, { tipo: "impostazioni", valoreUnita: u, budgetMensile: b, sogliaAvviso: s, vista: document.getElementById("impVista").value });
         if (await bkSalvaImp()) { bkRender(); document.getElementById("impStato").innerHTML = `<span class="pos">Impostazioni salvate.</span>`; }
+    }
+
+    // ===== Periodo (vale per Panoramica, Storico, Analisi, Rischio) =====
+    function fmtG(k) { return k.slice(8) + "/" + k.slice(5, 7) + "/" + k.slice(0, 4); }
+    function bkRange() {
+        const p = B.periodo, oggi = giornoLocale(Date.now());
+        if (p.tipo === "mese") return { da: oggi.slice(0, 7) + "-01", a: oggi.slice(0, 7) + "-31" };
+        if (p.tipo === "sett") { const d = new Date(), o = (d.getDay() + 6) % 7, l = new Date(d.getFullYear(), d.getMonth(), d.getDate() - o), f = new Date(l.getFullYear(), l.getMonth(), l.getDate() + 6); return { da: giornoLocale(l.getTime()), a: giornoLocale(f.getTime()) }; }
+        if (p.tipo === "pers") return { da: p.da || "", a: p.a || "" };
+        return null;
+    }
+    function bkGP() { const r = bkRange(); if (!r) return B.g; return B.g.filter(x => x.giorno && (!r.da || x.giorno >= r.da) && (!r.a || x.giorno <= r.a)); }
+    function bkEtichettaPeriodo() {
+        const p = B.periodo, r = bkRange();
+        if (!r) return "tutto lo storico";
+        if (p.tipo === "mese") return mesiNome(r.da.slice(0, 7));
+        if (p.tipo === "sett") return "settimana dal " + fmtG(r.da) + " al " + fmtG(r.a);
+        if (!r.da && !r.a) return "date non scelte (tutto lo storico)";
+        return "dal " + (r.da ? fmtG(r.da) : "l'inizio") + " al " + (r.a ? fmtG(r.a) : "oggi");
+    }
+    function bkRenderPeriodo() {
+        const p = B.periodo, n = bkGP().filter(x => !x.dop).length;
+        const b = (k, t) => `<button type="button" id="bkPer_${k}" class="${p.tipo === k ? "on" : ""}" onclick="bkPer('${k}')">${t}</button>`;
+        let h = `<div class="small muted"><b>Periodo</b> · vale per Panoramica, Storico, Analisi e Rischio</div><div class="per">${b("tutto", "Tutto")}${b("mese", "Mese")}${b("sett", "Settimana")}${b("pers", "Date")}</div>`;
+        if (p.tipo === "pers") {
+            h += `<div class="row2"><label class="f">Dal<input id="bkPerDa" type="date" value="${esc(p.da)}" onchange="bkPerData()"></label><label class="f">Al<input id="bkPerA" type="date" value="${esc(p.a)}" onchange="bkPerData()"></label></div>`;
+            if (p.da && p.a && p.da > p.a) h += `<div class="avv rosso" id="bkPerErr">La data iniziale è dopo quella finale: nessuna giocata può rientrare.</div>`;
+        }
+        h += `<div class="tiny" id="bkPerInfo">Selezionato: ${esc(bkEtichettaPeriodo())} · ${n} ${n === 1 ? "giocata" : "giocate"}</div>`;
+        document.getElementById("bkPeriodo").innerHTML = h;
+    }
+    function bkPer(t) { B.periodo.tipo = t; bkRenderPerPeriodo(); }
+    function bkPerData() { B.periodo.da = document.getElementById("bkPerDa").value || ""; B.periodo.a = document.getElementById("bkPerA").value || ""; bkRenderPerPeriodo(); }
+
+    // ===== Righe di giocata (Calendario e Storico) =====
+    function serieInCorso(ord) {
+        let n = 0, tipo = null;
+        for (let i = ord.length - 1; i >= 0; i--) { const neg = ord[i].profitto < 0; if (tipo === null) { tipo = neg; n = 1; } else if (tipo === neg) n++; else break; }
+        return { n, tipo };
+    }
+    function descGiocata(x) { const L = x.d.legs || []; return L.length === 1 ? `${esc(L[0].casa)} – ${esc(L[0].ospite)}: <b>${esc(L[0].esito)}</b>` : `Multipla di ${L.length} partite`; }
+    function nettoHtml(x) {
+        if (x.rimb) return `<span class="muted">rimborsata</span>`;
+        if (x.chiusa) return `<b class="${cls(x.profitto)}">${soldi(x.profitto, true)}</b>`;
+        if (x.inGioco) return `<span class="muted">in gioco ${soldi(x.puntata)}</span>`;
+        if (!x.puntata) return `<span class="muted">senza puntata</span>`;
+        return `<span class="neg">manca la quota</span>`;
+    }
+    function rigaGiocata(x) { return `<div class="ln">${x.giorno ? esc(fmtG(x.giorno).slice(0, 5)) : "—"} · <span class="chip">${esc(origineSchedina(x.d))}</span> ${descGiocata(x)} · ${esc(x.stato)} · ${nettoHtml(x)}</div>`; }
+
+    // ===== Storico per giorno / settimana / mese =====
+    function lunediDi(k) { const [y, m, d] = k.split("-").map(Number), o = (new Date(y, m - 1, d).getDay() + 6) % 7; return giornoLocale(new Date(y, m - 1, d - o).getTime()); }
+    function domenicaDi(k) { const [y, m, d] = k.split("-").map(Number); return giornoLocale(new Date(y, m - 1, d + 6).getTime()); }
+    function bkStorico(v) { B.storicoVista = v; bkRenderStorico(); }
+    function bkRenderStorico() {
+        const v = B.storicoVista, G = bkGP().filter(x => !x.dop && x.giorno);
+        const kf = x => v === "giorno" ? x.giorno : (v === "sett" ? lunediDi(x.giorno) : x.mese);
+        const gr = {}; G.forEach(x => { const k = kf(x); (gr[k] = gr[k] || []).push(x); });
+        const chiavi = Object.keys(gr).sort().reverse();
+        const lab = k => { if (v === "mese") return mesiNome(k); if (v === "sett") return "dal " + fmtG(k).slice(0, 5) + " al " + fmtG(domenicaDi(k)); const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short", year: "numeric" }); };
+        const b = (k, t) => `<button type="button" id="bkSto_${k}" class="${v === k ? "on" : ""}" onclick="bkStorico('${k}')">${t}</button>`;
+        let h = `<div class="card"><h2>Storico</h2><div class="tiny" id="bkStoPer">Periodo: ${esc(bkEtichettaPeriodo())}</div><div class="small muted">Saldo e ROI per giorno, settimana o mese; tocca una riga per vedere le singole giocate. Si contano le giocate chiuse; le altre compaiono nell'elenco con il loro stato.</div>
+            <div class="per" style="grid-template-columns:repeat(3,1fr)">${b("giorno", "Per giorno")}${b("sett", "Per settimana")}${b("mese", "Per mese")}</div>`;
+        if (!chiavi.length) h += `<div class="avv blu" id="bkStoVuoto" style="margin-top:10px">Nessuna giocata nel periodo scelto.</div>`;
+        chiavi.forEach(k => {
+            const arr = gr[k], ch = arr.filter(x => x.chiusa), pt = ch.reduce((a, x) => a + x.puntata, 0), sl = ch.reduce((a, x) => a + x.profitto, 0), roi = pt > 0 ? sl / pt : null;
+            h += `<details class="sto" id="sto_${esc(k)}"><summary><b>${esc(lab(k))}</b><span class="muted">${ch.length} chiuse su ${arr.length}</span><span class="${cls(sl)}"><b>${ch.length ? soldi(sl, true) : "—"}</b>${roi !== null ? " · ROI " + num(roi * 100, 1, true) + "%" : ""}</span></summary>${arr.map(rigaGiocata).join("")}</details>`;
+        });
+        document.getElementById("bkP_s").innerHTML = h + `</div>`;
+    }
+
+    // ===== Esportazione CSV =====
+    function csvT(s) { let t = String(s === null || s === undefined ? "" : s).replace(/[\r\n]+/g, " "); if (/^[=+\-@]/.test(t)) t = "'" + t; return /[;"]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; }
+    function csvN(x) { return (x === null || x === undefined || !isFinite(x)) ? "" : x.toFixed(2).replace(".", ","); }
+    function bkScarica(nome, testo) {
+        const blob = new Blob(["\ufeff" + testo], { type: "text/csv;charset=utf-8" }), url = URL.createObjectURL(blob), a = document.createElement("a");
+        a.href = url; a.download = nome; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+    }
+    function bkCSV(tipo) {
+        const oggi = giornoLocale(Date.now()); let righe, nome;
+        if (tipo === "movimenti") {
+            righe = [["Data", "Bookmaker", "Tipo", "Importo (€)", "Nota"]];
+            B.mov.slice().sort((a, b) => String(a.data).localeCompare(String(b.data)) || (a.creatoIlTs || 0) - (b.creatoIlTs || 0)).forEach(m => righe.push([csvT(m.data), csvT(m.bookmaker), csvT(m.segno === "prelievo" ? "Prelievo" : "Deposito"), csvN(m.importo), csvT(m.nota)]));
+            nome = "bankroll_movimenti_" + oggi + ".csv";
+        } else {
+            righe = [["Data", "Origine", "Tipo", "Partite", "Stato", "Puntata (€)", "Quota", "Fonte della quota", "Cashout (€)", "Risultato netto (€)", "Chiusa"]];
+            B.g.slice().sort((a, b) => a.ts - b.ts).forEach(x => {
+                const L = x.d.legs || [];
+                righe.push([csvT(x.giorno ? fmtG(x.giorno) : ""), csvT(origineSchedina(x.d)), csvT(L.length === 1 ? "Singola" : "Multipla"), csvT(L.map(l => l.casa + "-" + l.ospite + " [" + (l.mercato || l.chiaveMercato || "") + "] " + l.esito).join(" | ")),
+                    csvT(x.dop ? "doppione (conta lo Studio)" : x.stato), csvN(x.puntata), csvN(x.quotaEff), csvT(x.fonte || ""), csvN(x.cash), csvN(x.profitto), x.chiusa ? "sì" : "no"]);
+            });
+            nome = "bankroll_giocate_" + oggi + ".csv";
+        }
+        if (righe.length < 2) { alert("Non ci sono dati da esportare."); return; }
+        bkScarica(nome, righe.map(r => r.join(";")).join("\r\n"));
     }
 
     bkCarica();
