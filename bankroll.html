@@ -59,6 +59,8 @@
         .iv { color: #facc15 !important; } .chip.iv { border-color: #facc15; }
         .g-card.ing { border: 2px solid #facc15; } .kpi.ing { border-color: #facc15; } .cal .d.ing { border-color: #facc15; box-shadow: inset 0 0 0 1px #facc15; } details.sto.ing { border-color: #facc15; }
         .tab { position: relative; }
+        .leg { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: 10.5px; color: #cbd5e1; margin: 6px 0; } .leg i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+        .ginfo { min-height: 34px; margin-top: 6px; padding: 6px 8px; background: #0b1220; border: 1px solid #1e293b; border-radius: 10px; font-size: 11px; }
         .pal { position: absolute; top: 2px; right: 6px; min-width: 17px; height: 17px; border-radius: 9px; background: #facc15; color: #1c1917; font-size: 10px; font-weight: 800; font-style: normal; line-height: 17px; text-align: center; padding: 0 4px; }
         .ln { font-size: 11px; margin-top: 6px; padding-top: 6px; border-top: 1px solid #1e293b; }
         details.sto { background: rgba(2,6,23,.6); border: 1px solid #1e293b; border-radius: 14px; padding: 8px 10px; margin-top: 8px; }
@@ -110,7 +112,7 @@
     <section class="panel" id="bkP_i"><div class="card"><div class="muted small">Caricamento…</div></div></section>
 
     <div class="small" id="bkLegenda" style="margin-top:16px"><span class="chip iv">giallo</span> = giocata in gioco (puntata inserita, partite non ancora finite). Il numero giallo sulla scheda «Giocate» dice quante sono.</div>
-    <p class="tiny" style="text-align:center;margin-top:12px">Bankroll management · versione 2.6 · Studio</p>
+    <p class="tiny" style="text-align:center;margin-top:12px">Bankroll management · versione 2.7 · Studio</p>
 </div>
 
 <script>
@@ -295,13 +297,81 @@
     function bkRenderPerPeriodo() { bkRenderPeriodo(); bkRenderPanoramica(); bkRenderStorico(); bkRenderAnalisi(); bkRenderRischio(); }
 
     // ===== 1 · Panoramica =====
+    // ===== Grafici: assi con importi, punti toccabili =====
+    function uv(v) { return B.imp.vista === "unita" ? v / (B.imp.valoreUnita > 0 ? B.imp.valoreUnita : 1) : v; }
+    function suf() { return B.imp.vista === "unita" ? " u" : " €"; }
+    function assi(mn, mx, n) {
+        if (!(mx > mn)) mx = mn + 1;
+        const raw = (mx - mn) / n, m = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / m, st = (f <= 1 ? 1 : (f <= 2 ? 2 : (f <= 5 ? 5 : 10))) * m;
+        const a = Math.floor(mn / st + 1e-9), z = Math.ceil(mx / st - 1e-9), t = [];
+        for (let k = a; k <= z; k++) t.push(+(k * st).toFixed(6));
+        return { t, st };
+    }
+    function etAsse(v, st, segno) { const dec = st >= 1 ? 0 : (st >= 0.1 ? 1 : 2), t = Math.abs(v).toFixed(dec).replace(".", ","); return (v < -1e-9 ? "−" : (segno && v > 1e-9 ? "+" : "")) + t + suf(); }
+    function disponiEtichette(arr, minD) { arr.sort((a, b) => a.y - b.y); for (let i = 1; i < arr.length; i++) if (arr[i].y - arr[i - 1].y < minD) arr[i].y = arr[i - 1].y + minD; return arr; }
+    function bkInfoPunto(id, k) { const e = document.getElementById(id + "_info"); if (e && B.grafDati[id]) e.innerHTML = B.grafDati[id][k]; }
+    function puntiCum(arr) { let c = 0; return arr.map(x => { c += x.profitto; return { v: c, r: x.profitto, giorno: x.giorno, x }; }); }
+    B.grafDati = {};
+
+    // Curva a sequenza (Panoramica e Rischio): una giocata chiusa = un punto
     function grafico(punti, id, dida, vuoto) {
+        id = id || "bkGrafico";
         if (punti.length < 2) return `<div class="small muted">${vuoto || "La curva compare con almeno 2 giocate chiuse (con puntata e quota)."}</div>`;
-        const W = 300, H = 120, p = 6; let mn = Math.min(0, ...punti.map(x => x.v)), mx = Math.max(0, ...punti.map(x => x.v)); if (mx === mn) mx = mn + 1;
-        const X = i => p + (W - 2 * p) * i / (punti.length - 1), Y = v => H - p - (H - 2 * p) * (v - mn) / (mx - mn);
-        const pl = punti.map((x, i) => X(i).toFixed(1) + "," + Y(x.v).toFixed(1)).join(" ");
-        const fin = punti[punti.length - 1].v;
-        return `<svg id="${id || "bkGrafico"}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Andamento del saldo"><rect x="0" y="0" width="${W}" height="${H}" fill="#0b1220" rx="8"/><line x1="${p}" x2="${W - p}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" stroke="#475569" stroke-dasharray="3 3"/><polyline points="${pl}" fill="none" stroke="${fin >= 0 ? "#34d399" : "#fb7185"}" stroke-width="2"/></svg><div class="tiny">${dida || "Saldo cumulato dopo ogni giocata chiusa (linea tratteggiata = 0)."} Ultimo: ${soldi(fin, true)}</div>`;
+        const W = 320, H = 200, L = 44, R = 60, T = 12, Bm = 28, n = punti.length;
+        const val = punti.map(p => uv(p.v)), ax = assi(Math.min(0, ...val), Math.max(0, ...val), 4), tk = ax.t, mn = tk[0], mx = tk[tk.length - 1];
+        const X = i => L + (W - L - R) * i / n, Y = v => H - Bm - (H - Bm - T) * (v - mn) / (mx - mn);
+        const col = r => r > 0.005 ? "#34d399" : (r < -0.005 ? "#fb7185" : "#94a3b8");
+        let g = `<rect x="0" y="0" width="${W}" height="${H}" fill="#0b1220" rx="8"/>`;
+        tk.forEach(v => { g += `<line x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="${Math.abs(v) < 1e-9 ? "#64748b" : "#1e293b"}"${Math.abs(v) < 1e-9 ? ` stroke-dasharray="3 3"` : ""}/><text x="${L - 4}" y="${(Y(v) + 3.5).toFixed(1)}" text-anchor="end" font-size="10.5" fill="#94a3b8">${etAsse(v, ax.st, true)}</text>`; });
+        const step = Math.max(1, Math.ceil(n / 6));
+        for (let i = 0; i <= n; i++) if (i === 0 || i === n || (i % step === 0 && n - i >= step / 2)) g += `<text x="${X(i).toFixed(1)}" y="${H - Bm + 14}" text-anchor="middle" font-size="10.5" fill="#94a3b8">${i === 0 ? "inizio" : "#" + i}</text>`;
+        const pl = [`${X(0).toFixed(1)},${Y(0).toFixed(1)}`].concat(val.map((v, i) => `${X(i + 1).toFixed(1)},${Y(v).toFixed(1)}`)).join(" ");
+        const fin = punti[n - 1].v;
+        g += `<polyline points="${pl}" fill="none" stroke="${fin >= 0 ? "#34d399" : "#fb7185"}" stroke-width="2"/>`;
+        B.grafDati[id] = {};
+        if (n <= 60) punti.forEach((p, i) => {
+            const k = i + 1; g += `<circle cx="${X(k).toFixed(1)}" cy="${Y(val[i]).toFixed(1)}" r="${n <= 25 ? 4 : 3}" fill="${col(p.r)}" stroke="#0b1220" stroke-width="1.5"/><circle cx="${X(k).toFixed(1)}" cy="${Y(val[i]).toFixed(1)}" r="12" fill="transparent" style="cursor:pointer" onclick="bkInfoPunto('${id}',${k})"/>`;
+            B.grafDati[id][k] = `<b>Giocata #${k}</b> · ${p.giorno ? esc(fmtG(p.giorno)) : "—"} · ${descGiocata(p.x)}<br>Risultato: <b class="${cls(p.r)}">${soldi(p.r, true)}</b> · Saldo cumulato dopo: <b class="${cls(p.v)}">${soldi(p.v, true)}</b>`;
+        });
+        g += `<text x="${(X(n) + 7).toFixed(1)}" y="${(Y(val[n - 1]) + 3.5).toFixed(1)}" font-size="11" font-weight="700" fill="${fin >= 0 ? "#34d399" : "#fb7185"}">${num(val[n - 1], 2, true)}${suf()}</text>`;
+        return `<svg id="${id}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Andamento del saldo">${g}</svg><div class="ginfo" id="${id}_info">${n <= 60 ? "Tocca un punto per vedere la giocata." : "Con più di 60 giocate i punti non sono toccabili."}</div><div class="tiny">${dida || "Asse orizzontale: numero della giocata chiusa, in ordine di data. Asse verticale: saldo cumulato. Verde = vinta, rosso = persa (o cashout in perdita). Linea tratteggiata = 0."}</div>`;
+    }
+
+    // Curva del wallet: linee a gradini, saldo contro soldi messi da te, scala dei tempi
+    function graficoWallet(inGioco, nGioco) {
+        const id = "bkGrafWallet", DAY = 86400000, ev = [];
+        B.mov.forEach(m => { const t = Date.parse((m.data || "") + "T00:00:00"); ev.push({ ts: isNaN(t) ? (m.creatoIlTs || 0) : t, o: m.creatoIlTs || 0, dv: (m.segno === "prelievo" ? -1 : 1) * m.importo, mess: (m.segno === "prelievo" ? -1 : 1) * m.importo, tipo: m.segno === "prelievo" ? "pre" : "dep", testo: (m.segno === "prelievo" ? "Prelievo " : "Deposito ") + soldi(m.importo) + " · " + esc(String(m.bookmaker || "SISAL").toUpperCase()) + (m.nota ? " · " + esc(m.nota) : "") }); });
+        B.g.forEach(x => { if (x.chiusa && !x.dop) ev.push({ ts: x.ts, o: 0, dv: x.profitto, mess: 0, tipo: x.profitto > 0.005 ? "win" : (x.profitto < -0.005 ? "loss" : "pari"), testo: "Giocata " + esc(x.stato) + ": " + descGiocata(x) + " · <b class=\"" + cls(x.profitto) + "\">" + soldi(x.profitto, true) + "</b>" }); });
+        if (ev.length < 2) return `<div class="small muted">La curva compare con almeno 2 eventi (depositi, prelievi o giocate chiuse).</div>`;
+        ev.sort((a, b) => a.ts - b.ts || a.o - b.o);
+        let w = 0, me = 0; ev.forEach(e => { w += e.dv; me += e.mess; e.w = w; e.m = me; });
+        const d0 = new Date(ev[0].ts); d0.setHours(0, 0, 0, 0); const t0 = d0.getTime(), span = Math.max(ev[ev.length - 1].ts - t0, DAY), tEnd = t0 + span * 1.1;
+        const wFin = w, mFin = me, wGio = wFin - (inGioco || 0);
+        const vals = [0, wFin, mFin].concat(ev.map(e => e.w), ev.map(e => e.m)); if (inGioco > 0) vals.push(wGio);
+        const dv = vals.map(uv), ax = assi(Math.min(...dv), Math.max(...dv), 4), tk = ax.t, mn = tk[0], mx = tk[tk.length - 1];
+        const W = 320, H = 220, L = 44, R = 60, T = 12, Bm = 28, X = t => L + (W - L - R) * (t - t0) / (tEnd - t0), Y = v => H - Bm - (H - Bm - T) * (uv(v) - mn) / (mx - mn);
+        const f1 = v => v.toFixed(1);
+        let g = `<rect x="0" y="0" width="${W}" height="${H}" fill="#0b1220" rx="8"/>`;
+        tk.forEach(v => { const y = H - Bm - (H - Bm - T) * (v - mn) / (mx - mn); g += `<line x1="${L}" x2="${W - R}" y1="${f1(y)}" y2="${f1(y)}" stroke="${Math.abs(v) < 1e-9 ? "#64748b" : "#1e293b"}"${Math.abs(v) < 1e-9 ? ` stroke-dasharray="3 3"` : ""}/><text x="${L - 4}" y="${f1(y + 3.5)}" text-anchor="end" font-size="10.5" fill="#94a3b8">${etAsse(v, ax.st, false)}</text>`; });
+        const nDays = Math.ceil((tEnd - t0) / DAY), stepD = Math.max(1, Math.ceil(nDays / 4));
+        for (let k = 0; t0 + k * stepD * DAY <= tEnd; k++) { const t = t0 + k * stepD * DAY; g += `<line x1="${f1(X(t))}" x2="${f1(X(t))}" y1="${H - Bm}" y2="${H - Bm + 3}" stroke="#475569"/><text x="${f1(X(t))}" y="${H - Bm + 15}" text-anchor="middle" font-size="10.5" fill="#94a3b8">${esc(fmtG(giornoLocale(t + 3 * 3600000)).slice(0, 5))}</text>`; }
+        // fascia tra le due linee: verde = guadagno, rosa = perdita
+        let pw = 0, pm = 0, pt = t0;
+        const fascia = (ta, tb, ww, mm) => { if (tb > ta && Math.abs(ww - mm) > 1e-9) g += `<rect x="${f1(X(ta))}" y="${f1(Math.min(Y(ww), Y(mm)))}" width="${f1(X(tb) - X(ta))}" height="${f1(Math.abs(Y(ww) - Y(mm)))}" fill="${ww >= mm ? "rgba(52,211,153,.28)" : "rgba(251,113,133,.28)"}"/>`; };
+        ev.forEach(e => { fascia(pt, e.ts, pw, pm); pt = e.ts; pw = e.w; pm = e.m; }); fascia(pt, tEnd, pw, pm);
+        const passi = k => { let pts = [[t0, 0]], prev = 0; ev.forEach(e => { pts.push([e.ts, prev]); pts.push([e.ts, e[k]]); prev = e[k]; }); pts.push([tEnd, prev]); return pts.map(p => f1(X(p[0])) + "," + f1(Y(p[1]))).join(" "); };
+        g += `<polyline points="${passi("m")}" fill="none" stroke="#60a5fa" stroke-width="1.8" stroke-dasharray="5 3"/><polyline points="${passi("w")}" fill="none" stroke="${wFin >= mFin ? "#34d399" : "#fb7185"}" stroke-width="2.2"/>`;
+        const colT = { dep: "#38bdf8", pre: "#a78bfa", win: "#34d399", loss: "#fb7185", pari: "#94a3b8" }, usati = {};
+        B.grafDati[id] = {};
+        ev.forEach((e, i) => { usati[e.tipo] = 1; g += `<circle cx="${f1(X(e.ts))}" cy="${f1(Y(e.w))}" r="4" fill="${colT[e.tipo]}" stroke="#0b1220" stroke-width="1.5"/><circle cx="${f1(X(e.ts))}" cy="${f1(Y(e.w))}" r="12" fill="transparent" style="cursor:pointer" onclick="bkInfoPunto('${id}',${i})"/>`;
+            B.grafDati[id][i] = `<b>${esc(fmtG(giornoLocale(e.ts + (e.tipo === "dep" || e.tipo === "pre" ? 3 * 3600000 : 0))))}</b> · ${e.testo}<br>Saldo del wallet dopo: <b class="${cls(e.w)}">${soldi(e.w, true)}</b> · Soldi messi da te: <b>${soldi(e.m)}</b>`; });
+        if (inGioco > 0) { const xe = X(tEnd); g += `<line x1="${f1(xe)}" x2="${f1(xe)}" y1="${f1(Y(wFin))}" y2="${f1(Y(wGio))}" stroke="#facc15" stroke-width="2" stroke-dasharray="3 2"/><circle cx="${f1(xe)}" cy="${f1(Y(wGio))}" r="4" fill="#facc15" stroke="#0b1220" stroke-width="1.5"/><circle cx="${f1(xe)}" cy="${f1(Y(wGio))}" r="12" fill="transparent" style="cursor:pointer" onclick="bkInfoPunto('${id}','g')"/>`;
+            B.grafDati[id].g = `<b>In gioco</b> · ${nGioco} ${nGioco === 1 ? "giocata" : "giocate"} per <b class="iv">${soldi(inGioco)}</b> ancora aperte.<br>Saldo virtuale togliendo le puntate in gioco: <b class="${cls(wGio)}">${soldi(wGio, true)}</b>`; }
+        const et = [{ y: Y(wFin), txt: num(uv(wFin), 2) + suf(), c: wFin >= mFin ? "#34d399" : "#fb7185" }]; if (inGioco > 0) et.push({ y: Y(wGio), txt: num(uv(wGio), 2) + suf(), c: "#facc15" }); et.push({ y: Y(mFin), txt: num(uv(mFin), 2) + suf(), c: "#60a5fa" });
+        disponiEtichette(et, 12).forEach(o => { g += `<text x="${f1(X(tEnd) + 8)}" y="${f1(o.y + 3.5)}" font-size="10.5" font-weight="700" fill="${o.c}">${esc(o.txt)}</text>`; });
+        const lg = [`<span><i style="background:${wFin >= mFin ? "#34d399" : "#fb7185"}"></i>Saldo del wallet</span>`, `<span><i style="background:#60a5fa"></i>Soldi messi da te (depositi − prelievi)</span>`];
+        [["dep", "deposito"], ["pre", "prelievo"], ["win", "giocata vinta"], ["loss", "giocata persa"], ["pari", "giocata pari"]].forEach(a => { if (usati[a[0]]) lg.push(`<span><i style="background:${colT[a[0]]}"></i>${a[1]}</span>`); }); if (inGioco > 0) lg.push(`<span><i style="background:#facc15"></i>in gioco</span>`);
+        return `<div class="leg">${lg.join("")}</div><svg id="${id}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Curva del wallet">${g}</svg><div class="ginfo" id="${id}_info">Tocca un punto per vedere l'evento.</div><div class="tiny">Linee a gradini: il saldo resta uguale tra un evento e l'altro. La fascia verde tra le due linee è il guadagno delle giocate chiuse, quella rosa una perdita. Il tratto giallo toglie le puntate ancora in gioco. Asse orizzontale: date.</div>`;
     }
     function bkRenderPanoramica() {
         const GP = bkGP(), G = GP.filter(x => !x.dop && !x.rimb), nRimb = GP.filter(x => x.rimb).length, chiuse = G.filter(x => x.chiusa), sCh = chiuse.slice().sort((a, b) => a.ts - b.ts);
@@ -316,7 +386,7 @@
         const qs = chiuse.filter(x => x.quotaEff).map(x => x.quotaEff), qMed = qs.length ? qs.reduce((a, b) => a + b, 0) / qs.length : null;
         const gain = chiuse.reduce((a, x) => a + (x.profitto > 0 ? x.profitto : 0), 0), loss = chiuse.reduce((a, x) => a + (x.profitto < 0 ? -x.profitto : 0), 0), pf = loss > 0 ? gain / loss : null;
         const serie = serieInCorso(sCh);
-        let cum = 0; const punti = sCh.map(x => { cum += x.profitto; return { v: cum }; });
+        const punti = puntiCum(sCh);
         // budget del mese corrente
         const mCorr = giornoLocale(Date.now()).slice(0, 7), sMese = B.g.filter(x => x.chiusa && !x.dop && x.mese === mCorr).reduce((s, x) => s + x.profitto, 0), inGiocoTot = B.g.filter(x => x.inGioco).reduce((s, x) => s + x.puntata, 0);
         const perd = Math.max(0, -sMese), bud = B.imp.budgetMensile > 0 ? B.imp.budgetMensile : null, sogl = B.imp.sogliaAvviso > 0 ? B.imp.sogliaAvviso : 80;
@@ -479,7 +549,7 @@
             <tr><td>Giocata migliore / peggiore</td><td class="n">${soldi(best, true)} / ${soldi(worst, true)}</td></tr>
             <tr><td>Mese migliore</td><td class="n ${cls(mesi[migliore])}">${esc(mesiNome(migliore))}: ${soldi(mesi[migliore], true)}</td></tr>
             <tr><td>Mese peggiore</td><td class="n ${cls(mesi[peggio])}">${esc(mesiNome(peggio))}: ${soldi(mesi[peggio], true)}</td></tr></tbody></table>
-            <h3>Curva del saldo</h3>${grafico(ch.map((x, i) => ({ v: ch.slice(0, i + 1).reduce((a, y) => a + y.profitto, 0) })), "bkGrafRischio")}`;
+            <h3>Curva del saldo</h3>${grafico(puntiCum(ch), "bkGrafRischio")}`;
         if (n < 50) h += `<div class="avv giallo" id="bkRiPochi"><b>Pochi dati:</b> ${n} giocate chiuse. Con meno di 50 giocate drawdown, serie e oscillazione cambiano molto da una giocata all'altra e non permettono di giudicare.</div>`;
         h += `<div class="avv blu">Come si legge: se la serie di perse più lunga e il drawdown sono vicini al tuo budget mensile, il saldo regge poco una brutta serie. Le serie lunghe di perse sono normali anche con una percentuale di successo alta, soprattutto nelle multiple.</div></div>`;
         document.getElementById("bkP_r").innerHTML = h;
@@ -495,9 +565,6 @@
         const wDepM = B.mov.filter(m => m.segno !== "prelievo"), wDep = wDepM.reduce((a, m) => a + m.importo, 0), wPre = B.mov.filter(m => m.segno === "prelievo").reduce((a, m) => a + m.importo, 0);
         const wRis = B.g.filter(x => x.chiusa && !x.dop).reduce((a, x) => a + x.profitto, 0), wGio = B.g.filter(x => x.inGioco).reduce((a, x) => a + x.puntata, 0);
         const wPrimo = wDepM.slice().sort((a, b) => String(a.data).localeCompare(String(b.data)) || (a.creatoIlTs || 0) - (b.creatoIlTs || 0))[0] || null;
-        const wEv = []; B.mov.forEach(m => { const t = Date.parse((m.data || "") + "T00:00:00"); wEv.push({ ts: isNaN(t) ? (m.creatoIlTs || 0) : t, v: (m.segno === "prelievo" ? -1 : 1) * m.importo }); });
-        B.g.forEach(x => { if (x.chiusa && !x.dop) wEv.push({ ts: x.ts, v: x.profitto }); });
-        wEv.sort((a, b) => a.ts - b.ts); let wC = 0; const wPunti = wEv.map(e => { wC += e.v; return { v: wC }; });
         const wSv = wDep - wPre + wRis - wGio;
         let h = `<div class="card"><h2>Wallet per bookmaker</h2><div class="small muted">Annota i depositi e i prelievi che fai. Il saldo virtuale è: depositi − prelievi + risultato delle giocate chiuse − puntate in gioco. Le giocate registrate in questa pagina sono tutte su SISAL.</div>
             <table style="margin-top:8px"><thead><tr><th>Bookmaker</th><th class="n">Depositi</th><th class="n">Prelievi</th><th class="n">Giocate</th><th class="n">Saldo virtuale</th></tr></thead><tbody id="bkWTab">`;
@@ -510,7 +577,7 @@
             <tr><td>Profitti/perdite delle giocate chiuse</td><td class="n ${cls(wRis)}">${soldi(wRis, true)}</td></tr>
             <tr><td class="${wGio > 0 ? "iv" : ""}">Puntate ancora in gioco</td><td class="n ${wGio > 0 ? "iv" : ""}">${soldi(wGio)}</td></tr>
             <tr><td><b>Saldo virtuale</b></td><td class="n ${cls(wSv)}"><b>${soldi(wSv, true)}</b></td></tr></tbody></table>
-            <h3>Curva del wallet</h3>${grafico(wPunti, "bkGrafWallet", "Depositi, prelievi e risultati delle giocate chiuse in ordine di data (linea tratteggiata = 0). Le puntate ancora in gioco non sono sottratte.", "La curva compare con almeno 2 eventi (depositi, prelievi o giocate chiuse).")}
+            <h3>Curva del wallet</h3>${graficoWallet(wGio, B.g.filter(x => x.inGioco).length)}
             <h3>Nuovo movimento</h3><div class="row2"><label class="f">Bookmaker<input id="mvBook" type="text" value="SISAL"></label><label class="f">Tipo<select id="mvTipo"><option value="deposito">Deposito</option><option value="prelievo">Prelievo</option></select></label></div>
             <div class="row2"><label class="f">Importo (€)<input id="mvImp" type="text" inputmode="decimal" placeholder="es. 50"></label><label class="f">Data<input id="mvData" type="date" value="${oggi}"></label></div>
             <label class="f">Nota (facoltativa)<input id="mvNota" type="text" placeholder="es. ricarica di dicembre"></label>
