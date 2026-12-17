@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SoccerStats ML — Routine di gioco</title>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        html, body { max-width: 100%; overflow-x: hidden; margin: 0; }
+        body { background: #020617; color: #cbd5e1; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 13px; line-height: 1.45; }
+        .wrap { max-width: 672px; margin: 0 auto; padding: 14px 12px 40px; word-break: break-word; }
+        a { color: #34d399; }
+        h1 { margin: 0; font-size: 14px; letter-spacing: .12em; text-transform: uppercase; color: #fcd34d; }
+        h2 { margin: 14px 2px 4px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #fdba74; }
+        .nbar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-top: 10px; }
+        .nbar a { box-sizing: border-box; display: flex; align-items: center; justify-content: center; min-height: 34px; padding: 4px 2px; font-size: 11px; font-weight: 700; line-height: 1.2; white-space: nowrap; border-radius: 12px; background: #0f172a; border: 1px solid #334155; color: #94a3b8; text-decoration: none; }
+        .nbar a.on { background: #92400e; border-color: #f59e0b; color: #fff; }
+        .card { background: rgba(15,23,42,.65); border: 1px solid rgba(51,65,85,.8); border-radius: 22px; padding: 14px; margin-top: 12px; }
+        .muted { color: #94a3b8; } .small { font-size: 11px; } .tiny { font-size: 10px; color: #64748b; }
+        .gold { background: rgba(120,53,15,.35); border: 1px solid rgba(180,83,9,.7); color: #fde68a; border-radius: 16px; padding: 10px 12px; margin-top: 12px; }
+        .gold b { color: #fff; }
+        .gold ul { margin: 6px 0 0; padding-left: 18px; }
+        .gold li { margin: 3px 0; }
+        .bar { height: 8px; background: #0f172a; border: 1px solid #334155; border-radius: 99px; overflow: hidden; margin-top: 6px; }
+        .bar > i { display: block; height: 100%; background: linear-gradient(90deg, #059669, #34d399); width: 0; transition: width .25s; }
+        details.acc { background: rgba(15,23,42,.65); border: 1px solid rgba(51,65,85,.8); border-radius: 18px; margin-top: 8px; }
+        details.acc > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 11px 12px; }
+        details.acc > summary::-webkit-details-marker { display: none; }
+        details.acc > summary .ti { flex: 1; min-width: 0; font-weight: 700; color: #f1f5f9; font-size: 12.5px; }
+        details.acc > summary .ti small { display: block; font-weight: 400; color: #94a3b8; font-size: 10.5px; margin-top: 1px; }
+        details.acc > summary .ch { color: #94a3b8; transition: transform .2s; }
+        details.acc[open] > summary .ch { transform: rotate(180deg); }
+        details.acc[open] { border-color: #475569; }
+        .num { flex: none; width: 22px; height: 22px; border-radius: 50%; background: #1e293b; color: #e2e8f0; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+        .done .num { background: #059669; color: #fff; }
+        .st { flex: none; font-size: 9.5px; font-weight: 700; border-radius: 99px; padding: 3px 8px; border: 1px solid; white-space: nowrap; }
+        .st.prova { color: #fcd34d; border-color: #92400e; background: rgba(120,53,15,.35); }
+        .st.conf { color: #93c5fd; border-color: #1d4ed8; background: rgba(30,58,138,.35); }
+        .st.funz { color: #6ee7b7; border-color: #047857; background: rgba(6,78,59,.4); }
+        .st.scart { color: #fda4af; border-color: #9f1239; background: rgba(136,19,55,.35); }
+        .bd { padding: 0 12px 12px; }
+        .dove { font-size: 11px; color: #94a3b8; margin-bottom: 6px; }
+        .dove b { color: #e2e8f0; }
+        ol.pas { margin: 6px 0 8px; padding-left: 20px; }
+        ol.pas li { margin: 4px 0; color: #e2e8f0; }
+        ol.pas li b { color: #fff; }
+        .evi { background: #0b1220; border: 1px solid #1e293b; border-left: 3px solid #f59e0b; border-radius: 12px; padding: 8px 10px; font-size: 11.5px; color: #cbd5e1; margin: 8px 0; white-space: pre-wrap; }
+        .evi .l { display: block; font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; color: #fbbf24; margin-bottom: 3px; }
+        .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+        .btn { background: #0f172a; border: 1px solid #334155; color: #e2e8f0; border-radius: 12px; padding: 8px 11px; font-size: 11.5px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; }
+        .btn.go { background: linear-gradient(90deg, #059669, #0d9488); border-color: transparent; color: #fff; }
+        .btn.save { background: linear-gradient(90deg, #d97706, #ea580c); border-color: transparent; color: #fff; }
+        .btn.red { color: #fda4af; border-color: #9f1239; }
+        .chk { display: flex; align-items: center; gap: 7px; margin-top: 10px; padding: 8px 10px; background: #0b1220; border: 1px solid #1e293b; border-radius: 12px; cursor: pointer; font-size: 12px; color: #e2e8f0; }
+        .chk input { width: 18px; height: 18px; accent-color: #10b981; }
+        label.f { display: block; font-size: 10.5px; color: #94a3b8; margin-top: 8px; }
+        textarea, select, input[type=text] { width: 100%; background: #020617; color: #e2e8f0; border: 1px solid #334155; border-radius: 12px; padding: 8px 10px; font-size: 12.5px; font-family: inherit; }
+        textarea { min-height: 120px; resize: vertical; }
+        .avv { border-radius: 12px; padding: 8px 10px; font-size: 11px; margin-top: 10px; }
+        .avv.r { background: rgba(136,19,55,.3); border: 1px solid #9f1239; color: #fecdd3; }
+        .avv.g { background: rgba(120,53,15,.35); border: 1px solid #b45309; color: #fde68a; }
+        .avv.v { background: rgba(6,78,59,.35); border: 1px solid #047857; color: #a7f3d0; }
+        .log { font-size: 11px; border-top: 1px solid #1e293b; padding: 6px 0; }
+        .log:first-child { border-top: 0; }
+        .log b { color: #e2e8f0; }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <h1>📋 Routine di gioco</h1>
+    <div class="small muted" style="margin-top:3px">Passo dopo passo, per preparare le schedine da giocare su SISAL e SNAI.</div>
+    <div class="nbar"><a href="index.html">1Sept</a><a href="studio.html">Studio</a><a href="schedine.html">Schedine</a><a href="top25.html">TOP2.5</a><a href="bankroll.html">Bankroll</a></div>
+
+    <div class="card" id="rtTesta">
+        <div class="small muted" id="rtAgg">Caricamento…</div>
+        <div style="font-size:12px;margin-top:6px"><b id="rtProg">0 di 0</b> <span class="muted">passi spuntati oggi</span></div>
+        <div class="bar"><i id="rtBarra"></i></div>
+        <div class="tiny" style="margin-top:6px">Le spunte si azzerano da sole ogni giorno. Tocca un passo per aprirlo; «Modifica» cambia il testo, lo stato e lascia traccia nel registro in fondo.</div>
+        <div id="rtAvviso"></div>
+    </div>
+
+    <div class="gold" id="rtRegole"></div>
+
+    <h2>A · Prima di giocare</h2>
+    <div id="rtA"></div>
+
+    <h2>B · I sei metodi per preparare le schedine</h2>
+    <div class="small muted" style="margin:0 2px 4px">Non serve usarli tutti: scegli quelli che vuoi provare oggi. Lo «Stato del metodo» dice a che punto siamo.</div>
+    <div id="rtB"></div>
+
+    <h2>C · Dopo aver scelto: registrare in Bankroll</h2>
+    <div id="rtC"></div>
+
+    <h2>D · Dopo le partite</h2>
+    <div id="rtD"></div>
+
+    <h2>Registro delle modifiche della routine</h2>
+    <details class="acc" id="rtLogBox"><summary><span class="ti">Cosa è stato cambiato e perché<small id="rtLogN"></small></span><span class="ch">▾</span></summary><div class="bd" id="rtLog"></div></details>
+
+    <p class="tiny" style="text-align:center;margin-top:16px">Routine di gioco · versione 1.0 · Studio</p>
+</div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyDvZ6My0UlFyzAIMvKvWdNneQPajryjvsw",
+        authDomain: "betting-pro-db.firebaseapp.com",
+        projectId: "betting-pro-db",
+        storageBucket: "betting-pro-db.firebasestorage.app",
+        messagingSenderId: "157886609369",
+        appId: "1:157886609369:web:565f3a44ec8d1dba3c8bc8"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    // Unica raccolta usata da questa pagina (nuova, solo di Studio): non tocca nessun dato di 1Sept, Studio, Schedine, TOP2.5 o Bankroll.
+    const RT_COLL = "studio_routine", RT_DOC = "principale";
+    const RT_LS = "routine_gioco_locale";
+
+    // ===== Testi iniziali. Ogni riga dei «passi» è un passo; **testo** = grassetto. Si possono cambiare dalla pagina con «Modifica». =====
+    const RT_REGOLE_BASE = {
+        titolo: "Regole d'oro",
+        passi: [
+            "**Nessuna schedina è sicura.** I metodi qui sotto non hanno ancora dimostrato di battere in modo chiaro il livello banale (dire sempre l'esito più frequente).",
+            "Gioca **solo somme piccole**, che puoi permetterti di perdere del tutto.",
+            "**Decidi prima** quante giocate fare oggi e non superarle: non rincorrere le perdite.",
+            "Giudica un metodo solo dopo **almeno 50 partite concluse** (e 50 partite diverse): prima di allora le differenze sono rumore.",
+            "Se il gioco diventa un problema: **Telefono Verde Nazionale sul Gioco d'Azzardo 800 558 822**."
+        ].join("\n")
+    };
+    const RT_PASSI = [
+        // ---- A. Prima di giocare ----
+        { id: "a1", sez: "A", titolo: "Palinsesto aggiornato", sub: "1Sept · Palins.", link: ["index.html", "Apri 1Sept"], metodo: false,
+          passi: ["In **1Sept**, tocca **Palins.** (in basso a sinistra).",
+                  "Controlla che compaiano le partite dei prossimi giorni. Se mancano o sono vecchie, tocca **Estrai Partite e Sincronizza Cloud** e aspetta che finisca.",
+                  "Per le quote tocca **Aggiorna Quote Bookmaker** (sempre dopo l'estrazione, mai prima). Dove le quote non ci sono, le proposte usano una quota stimata e la segnalano."].join("\n"), evidenza: "" },
+        { id: "a2", sez: "A", titolo: "Risultati validati e Archivio aggiornato", sub: "1Sept · Valida", link: ["index.html", "Apri 1Sept"], metodo: false,
+          passi: ["In **1Sept**, tocca **Valida**.",
+                  "Se ci sono partite concluse senza risultato, tocca **Valida e Risolvi Palinsesto**: i risultati entrano nell'Archivio e tutte le percentuali si basano su dati più recenti.",
+                  "Se non c'è niente da validare, passa oltre."].join("\n"), evidenza: "" },
+        { id: "a3", sez: "A", titolo: "TOP2.5 aggiornata", sub: "TOP2.5 · Aggiorna i dati", link: ["top25.html", "Apri TOP2.5"], metodo: false,
+          passi: ["Apri la pagina **TOP2.5** e tocca **Aggiorna i dati** in alto a destra.",
+                  "Aspetta che i conteggi (accanto ai titoli delle schede) siano comparsi."].join("\n"), evidenza: "" },
+        // ---- B. Metodi ----
+        { id: "m1", sez: "B", titolo: "Metodo 1 · TOP2.5 — proposte in base alla Classe", sub: "TOP2.5 · Partite · Classi delle partite e schedine", link: ["top25.html", "Apri TOP2.5"], metodo: true, stato: "prova",
+          passi: ["In **TOP2.5**, scheda **Partite**, apri **Classi delle partite e schedine**.",
+                  "Leggi prima l'**avviso arancione**: è un'informazione, non un invito a giocare.",
+                  "Ogni partita ha una **classe** con la percentuale con cui TOP2.5 ha azzeccato in passato le partite della stessa classe: guarda quelle con la percentuale più alta.",
+                  "Componi singole o multiple dal carrello, controlla **quota** e **probabilità stimata**, poi salva.",
+                  "Per giocarla: tocca **☐ Giocata su SISAL: no** nella pagina Schedine (vedi sezione C)."].join("\n"),
+          evidenza: "TOP2.5 ha azzeccato il 58,0% su 671 partite provate in avanti, contro il 56,9% di chi dicesse sempre l'esito più frequente: +1,1 punti, dentro l'incertezza di circa ±3,7. Per ora non si distingue dal caso (dati del 17/12)." },
+        { id: "m2", sez: "B", titolo: "Metodo 2 · TOP2.5 — Partite adatte all'Over per Livello", sub: "TOP2.5 · Adatte all'Over", link: ["top25.html", "Apri TOP2.5"], metodo: true, stato: "prova",
+          passi: ["In **TOP2.5**, apri la scheda **Adatte all'Over**.",
+                  "In **Partite del Palinsesto**, scegli il livello minimo (il **2** è il consigliato): il livello è quante delle 5 regole soddisfa la partita.",
+                  "In **Schedine Over 2.5 con le partite adatte** scegli **Selezioni** (2, 3 o 4), **Quante** schedine e in quante schedine al massimo può stare la **stessa partita**.",
+                  "Tocca **Proponi le schedine**, controlla quote e probabilità, poi **Salva queste schedine** (le trovi anche nella pagina Schedine)."].join("\n"),
+          evidenza: "Le 5 regole sono state scelte su partite dell'Archivio e controllate su altre non usate per sceglierle. Come per il metodo 1, il vantaggio sul livello banale è piccolo e ancora non dimostrato." },
+        { id: "m3", sez: "B", titolo: "Metodo 3 · 1Sept — Proposte per affidabilità percentuali", sub: "1Sept · Bet · scheda 4", link: ["index.html", "Apri 1Sept"], metodo: true, stato: "prova",
+          passi: ["In **1Sept**, tocca **Bet** (in basso a destra) e apri la scheda **4 · Proposte per affidabilità percentuali**.",
+                  "Ogni pronostico ha l'etichetta **AFFIDABILE**, **NEUTRO** o **DA EVITARE**: parti dagli AFFIDABILI.",
+                  "Usa i filtri: campionato, mercato, giorno, **quota minima** (le quote molto basse non valgono la pena) e «solo con quota del bookmaker».",
+                  "Spunta i pronostici e tocca **Salva come multipla** (2–10 partite diverse) o **Salva come singole**.",
+                  "Le trovi nella scheda **5 · Liste Salvate**: lì tocca **Giocata su SISAL** (vedi sezione C)."].join("\n"),
+          evidenza: "Etichette calcolate sulle 921 partite dell'Archivio del 17/12. Dove il modello è più sicuro: 1X2 61,1% (livello banale 45,3%); Goal/No Goal 48,1% (livello banale 56,9%: peggio). Metodo nuovo, ancora da verificare in avanti: nessun risultato giocato." },
+        { id: "m4", sez: "B", titolo: "Metodo 4 · 1Sept — Proposte singole e multiple (automatiche, senza filtri)", sub: "1Sept · Bet · scheda 1", link: ["index.html", "Apri 1Sept"], metodo: true, stato: "prova",
+          passi: ["In **1Sept**, tocca **Bet** e apri la scheda **1 · Proposte — singole e multiple più affidabili**.",
+                  "Tocca il pulsante verde **Genera Proposte** e aspetta il risultato.",
+                  "Leggi per ogni selezione probabilità corretta e quota (segnalata se stimata). Salva le proposte che vuoi tenere.",
+                  "Le trovi nella scheda **5 · Liste Salvate**: lì tocca **Giocata su SISAL** (vedi sezione C)."].join("\n"),
+          evidenza: "Usa solo selezioni con probabilità corretta almeno 60% (singole) o 65% (multiple) e quota minima. In generale 1Sept azzecca il 48,3% sull'1X2 contro il 45,3% del livello banale (+3,0). Le proposte non sono ancora state verificate in avanti." },
+        { id: "m5", sez: "B", titolo: "Metodo 5 · Schedine — Filtri di seconda generazione", sub: "Schedine · Schedine con filtri (seconda generazione)", link: ["schedine.html", "Apri Schedine"], metodo: true, stato: "prova",
+          passi: ["Nella pagina **Schedine**, apri **Schedine con filtri (seconda generazione)**.",
+                  "Imposta i filtri: **accuratezza minima** del mercato e del campionato, **quota minima**, quante schedine, selezioni per schedina e i **mercati** da considerare.",
+                  "Tocca **Carica i dati e aggiorna il contatore** per vedere quante selezioni passano i filtri.",
+                  "Tocca **Proponi le schedine con filtri**, controlla probabilità e quota totale, poi **Salva queste schedine nel registro dello Studio**."].join("\n"),
+          evidenza: "Non ancora misurato in avanti. Per valutarlo: pagina Schedine → «Valuta le schedine salvate», confrontando i generatori solo dopo almeno 50 partite concluse e 50 partite diverse." },
+        { id: "m6", sez: "B", titolo: "Metodo 6 · Schedine — proposte dallo Studio", sub: "Schedine · Schedine proposte dallo Studio", link: ["schedine.html", "Apri Schedine"], metodo: true, stato: "prova",
+          passi: ["Nella pagina **Schedine**, apri **Schedine proposte dallo Studio**.",
+                  "Scegli il mercato (1X2, Over/Under 2.5 o entrambi), il peso modello/mercato (Automatico va bene) e la probabilità minima.",
+                  "Tocca **Proponi le schedine**, controlla quote e probabilità, poi **Salva queste schedine nel registro dello Studio**."].join("\n"),
+          evidenza: "Non ancora misurato in avanti: stessa verifica del metodo 5 («Valuta le schedine salvate», almeno 50 partite concluse e 50 diverse)." },
+        // ---- C. Registrare ----
+        { id: "c1", sez: "C", titolo: "Registrare le giocate in Bankroll", sub: "Bankroll · Giocate", link: ["bankroll.html", "Apri Bankroll"], metodo: false,
+          passi: ["Per le schedine di **Schedine** o **TOP2.5**: nella pagina **Schedine**, in «Schedine salvate», tocca **☐ Giocata su SISAL: no** sulla schedina che hai davvero giocato, così diventa **✔ Giocata su SISAL**. Vale anche se l'hai giocata su SNAI: serve solo a farla comparire in Bankroll.",
+                  "Per le liste di **1Sept** (schede 1 e 4 di Bet): nella scheda **5 · Liste Salvate** tocca **Giocata su SISAL** sulla lista giocata.",
+                  "Apri **Bankroll**, scheda **Giocate**, trova la schedina (le più recenti sono in alto).",
+                  "Scegli il **Bookmaker** (**SISAL** è sempre quello iniziale: cambialo in **SNAI** se hai giocato lì), scrivi **Puntata** e, se serve, **Quota giocata** e le quote mancanti. Tocca **Salva**: la puntata viene tolta subito dal saldo.",
+                  "Se la quota di una partita manca, scrivila nel campo «Quota manuale per questa partita»."].join("\n"), evidenza: "" },
+        // ---- D. Dopo le partite ----
+        { id: "d1", sez: "D", titolo: "Chiudere il giro dopo le partite", sub: "1Sept · TOP2.5 · Schedine · Bankroll", link: ["index.html", "Apri 1Sept"], metodo: false,
+          passi: ["In **1Sept**, tocca **Valida** e poi **Valida e Risolvi Palinsesto**.",
+                  "In **TOP2.5** tocca **Aggiorna i dati**.",
+                  "In **Schedine** tocca **Valuta le schedine salvate**.",
+                  "In **Bankroll**, scheda **Giocate**: per le schedine vinte scrivi la **Vincita incassata** (l'importo pagato dal bookmaker) così il saldo è esatto al centesimo.",
+                  "Una volta al mese guarda in Bankroll **Analisi → Per origine** per vedere quale metodo ha reso meglio, e aggiorna qui lo **Stato del metodo**."].join("\n"), evidenza: "" }
+    ];
+    const RT_STATI = [["prova", "In prova"], ["conf", "Da confermare"], ["funz", "Funziona"], ["scart", "Scartato"]];
+
+    // ===== Stato in memoria =====
+    let RT = { contenuti: {}, spunte: { giorno: "", ids: {} }, registro: [] };
+    let rtOk = true;           // false se il database non risponde: si lavora solo su questo dispositivo
+    let rtInModifica = null;   // id della scheda in modifica
+
+    function esc(s) { return String(s === null || s === undefined ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+    function ricco(s) { return esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>"); }
+    function oggi() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+    function fmtDataOra(ts) { return new Date(ts).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }); }
+    function lsLeggi() { try { const t = localStorage.getItem(RT_LS); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
+    function lsScrivi() { try { localStorage.setItem(RT_LS, JSON.stringify(RT)); } catch (e) { /* storage non disponibile: nessun problema */ } }
+    function avviso(t, cl) { document.getElementById("rtAvviso").innerHTML = t ? `<div class="avv ${cl}">${t}</div>` : ""; }
+
+    // Contenuto corrente di una scheda: quello salvato dall'utente, altrimenti quello iniziale.
+    function corrente(p) {
+        const c = RT.contenuti[p.id] || {};
+        return {
+            passi: typeof c.passi === "string" ? c.passi : p.passi,
+            evidenza: typeof c.evidenza === "string" ? c.evidenza : (p.evidenza || ""),
+            stato: c.stato || p.stato || "",
+            aggiornatoIl: c.aggiornatoIl || 0,
+            modificato: !!(c.passi !== undefined || c.evidenza !== undefined || c.stato !== undefined)
+        };
+    }
+    function listaPassi(t) { return String(t || "").split(/\r?\n/).map(x => x.trim()).filter(Boolean); }
+
+    // ===== Lettura e salvataggio =====
+    async function rtCarica() {
+        let dati = null;
+        try {
+            const d = await db.collection(RT_COLL).doc(RT_DOC).get();
+            dati = d.exists ? d.data() : {};
+            rtOk = true;
+        } catch (err) {
+            console.error(err);
+            rtOk = false;
+            dati = lsLeggi() || {};
+            avviso("Non riesco a leggere il database: la pagina funziona lo stesso, ma le modifiche e le spunte restano solo su questo dispositivo.", "g");
+        }
+        RT.contenuti = (dati && dati.contenuti) || {};
+        RT.registro = Array.isArray(dati && dati.registro) ? dati.registro : [];
+        const sp = (dati && dati.spunte) || {};
+        RT.spunte = (sp.giorno === oggi()) ? { giorno: sp.giorno, ids: sp.ids || {} } : { giorno: oggi(), ids: {} };
+        rtDisegna();
+    }
+
+    async function rtScrivi(parziale, extra) {
+        lsScrivi();
+        if (!rtOk) return false;
+        try {
+            await db.collection(RT_COLL).doc(RT_DOC).set(parziale, { merge: true });
+            if (extra) await extra();
+            return true;
+        } catch (err) {
+            console.error(err);
+            rtOk = false;
+            avviso("Salvataggio nel database non riuscito: la modifica resta su questo dispositivo. Riprova più tardi.", "r");
+            return false;
+        }
+    }
+
+    async function rtSpunta(id, on) {
+        if (RT.spunte.giorno !== oggi()) RT.spunte = { giorno: oggi(), ids: {} };
+        if (on) RT.spunte.ids[id] = true; else delete RT.spunte.ids[id];
+        rtProgresso(); rtMarca();
+        const ids = {}; Object.keys(RT.spunte.ids).forEach(k => { ids[k] = true; });
+        lsScrivi();
+        if (rtOk) {
+            try { await db.collection(RT_COLL).doc(RT_DOC).set({ spunte: { giorno: RT.spunte.giorno, ids: ids } }, { mergeFields: ["spunte"] }); }
+            catch (err) { console.error(err); rtOk = false; avviso("Non riesco a salvare la spunta nel database: resta su questo dispositivo.", "g"); }
+        }
+    }
+
+    // ===== Disegno =====
+    function schedaHtml(p) {
+        const c = corrente(p), aperta = rtInModifica === p.id;
+        const stLab = (RT_STATI.find(s => s[0] === c.stato) || [])[1];
+        const chip = p.metodo && stLab ? `<span class="st ${c.stato}" id="st_${p.id}">${esc(stLab)}</span>` : "";
+        const fatto = !!RT.spunte.ids[p.id];
+        let h = `<details class="acc${fatto ? " done" : ""}" id="sc_${p.id}"${aperta ? " open" : ""}><summary><span class="num">${p.sez === "B" ? p.id.replace("m", "") : (p.sez + (p.id.slice(1)))}</span><span class="ti">${esc(p.titolo.replace(/^Metodo \d · /, ""))}<small>${esc(p.sub)}</small></span>${chip}<span class="ch">▾</span></summary><div class="bd">`;
+        if (!aperta) {
+            h += `<div class="dove">Dove: <b>${esc(p.sub)}</b></div>`;
+            h += `<ol class="pas">${listaPassi(c.passi).map(x => `<li>${ricco(x)}</li>`).join("")}</ol>`;
+            if (c.evidenza) h += `<div class="evi"><span class="l">Cosa abbiamo misurato finora</span>${esc(c.evidenza)}</div>`;
+            h += `<div class="row"><a class="btn go" href="${p.link[0]}">${esc(p.link[1])} ↗</a><button type="button" class="btn" onclick="rtModifica('${p.id}')">✏️ Modifica</button></div>`;
+            h += `<label class="chk"><input type="checkbox" id="ck_${p.id}" ${fatto ? "checked" : ""} onchange="rtSpunta('${p.id}', this.checked)"> Fatto oggi</label>`;
+            if (c.aggiornatoIl) h += `<div class="tiny" style="margin-top:6px">Testo modificato il ${esc(fmtDataOra(c.aggiornatoIl))}.</div>`;
+        } else {
+            h += `<label class="f">Passi (uno per riga; **così** per il grassetto)<textarea id="ed_passi">${esc(c.passi)}</textarea></label>`;
+            if (p.metodo || c.evidenza) h += `<label class="f">Cosa abbiamo misurato finora<textarea id="ed_evi" style="min-height:90px">${esc(c.evidenza)}</textarea></label>`;
+            if (p.metodo) h += `<label class="f">Stato del metodo<select id="ed_stato">${RT_STATI.map(s => `<option value="${s[0]}" ${c.stato === s[0] ? "selected" : ""}>${s[1]}</option>`).join("")}</select></label>`;
+            h += `<label class="f">Perché lo cambi? (resta nel registro)<input type="text" id="ed_motivo" placeholder="es. dopo 60 partite concluse funziona meglio"></label>`;
+            h += `<div class="row"><button type="button" class="btn save" onclick="rtSalva('${p.id}')">Salva</button><button type="button" class="btn" onclick="rtAnnulla()">Annulla</button>${c.modificato ? `<button type="button" class="btn red" onclick="rtRipristina('${p.id}')">Torna al testo iniziale</button>` : ""}</div>`;
+        }
+        return h + `</div></details>`;
+    }
+
+    function rtRegole() {
+        const c = (RT.contenuti.regole && typeof RT.contenuti.regole.passi === "string") ? RT.contenuti.regole.passi : RT_REGOLE_BASE.passi;
+        const aperta = rtInModifica === "regole";
+        let h = `<b>⚠️ ${esc(RT_REGOLE_BASE.titolo)}</b>`;
+        if (!aperta) {
+            h += `<ul>${listaPassi(c).map(x => `<li>${ricco(x)}</li>`).join("")}</ul><div class="row"><button type="button" class="btn" onclick="rtModifica('regole')">✏️ Modifica</button></div>`;
+        } else {
+            h += `<label class="f" style="color:#fde68a">Regole (una per riga)<textarea id="ed_passi">${esc(c)}</textarea></label>
+                <label class="f" style="color:#fde68a">Perché lo cambi?<input type="text" id="ed_motivo" placeholder="motivo della modifica"></label>
+                <div class="row"><button type="button" class="btn save" onclick="rtSalva('regole')">Salva</button><button type="button" class="btn" onclick="rtAnnulla()">Annulla</button>${RT.contenuti.regole ? `<button type="button" class="btn red" onclick="rtRipristina('regole')">Torna al testo iniziale</button>` : ""}</div>`;
+        }
+        document.getElementById("rtRegole").innerHTML = h;
+    }
+
+    function rtDisegna() {
+        const apertiPrima = Array.from(document.querySelectorAll("details.acc[open]")).map(e => e.id);
+        rtRegole();
+        ["A", "B", "C", "D"].forEach(s => { document.getElementById("rt" + s).innerHTML = RT_PASSI.filter(p => p.sez === s).map(schedaHtml).join(""); });
+        let ultimo = 0; Object.keys(RT.contenuti).forEach(k => { const t = RT.contenuti[k] && RT.contenuti[k].aggiornatoIl; if (t > ultimo) ultimo = t; });
+        document.getElementById("rtAgg").textContent = ultimo ? "Ultimo aggiornamento della routine: " + fmtDataOra(ultimo) : "Routine nella versione iniziale: nessuna modifica fatta finora.";
+        apertiPrima.forEach(id => { const e = document.getElementById(id); if (e && id !== "rtLogBox") e.open = true; else if (e) e.open = true; });
+        if (rtInModifica && rtInModifica !== "regole") { const e = document.getElementById("sc_" + rtInModifica); if (e) e.open = true; }
+        rtProgresso();
+        const lg = RT.registro.slice().sort((a, b) => b.ts - a.ts);
+        document.getElementById("rtLogN").textContent = lg.length ? lg.length + " modifiche registrate" : "Nessuna modifica registrata";
+        document.getElementById("rtLog").innerHTML = lg.length ? lg.slice(0, 50).map(x => `<div class="log"><b>${esc(fmtDataOra(x.ts))}</b> · ${esc(x.titolo)}${x.stato ? " · stato: " + esc(x.stato) : ""}<br><span class="muted">${esc(x.motivo || "senza motivo scritto")}</span></div>`).join("") : `<div class="small muted">Quando cambi un testo o lo stato di un metodo, qui resta scritto cosa, quando e perché.</div>`;
+    }
+
+    function rtProgresso() {
+        const tot = RT_PASSI.length, fatti = RT_PASSI.filter(p => RT.spunte.ids[p.id]).length;
+        document.getElementById("rtProg").textContent = fatti + " di " + tot;
+        document.getElementById("rtBarra").style.width = (tot ? Math.round(fatti / tot * 100) : 0) + "%";
+    }
+    function rtMarca() { RT_PASSI.forEach(p => { const e = document.getElementById("sc_" + p.id); if (e) e.classList.toggle("done", !!RT.spunte.ids[p.id]); }); }
+
+    // ===== Modifica =====
+    function rtModifica(id) { rtInModifica = id; rtDisegna(); const e = document.getElementById(id === "regole" ? "rtRegole" : "sc_" + id); if (e) e.scrollIntoView({ block: "start" }); }
+    function rtAnnulla() { rtInModifica = null; rtDisegna(); }
+
+    async function rtSalva(id) {
+        const passi = document.getElementById("ed_passi").value.trim();
+        if (!passi) { alert("Il testo dei passi non può essere vuoto. Per tornare al testo di partenza usa «Torna al testo iniziale»."); return; }
+        const motivo = (document.getElementById("ed_motivo").value || "").trim();
+        const p = RT_PASSI.find(x => x.id === id);
+        const ora = Date.now();
+        const nuovo = { passi: passi, aggiornatoIl: ora };
+        if (p) {
+            const ev = document.getElementById("ed_evi"); if (ev) nuovo.evidenza = ev.value.trim();
+            const st = document.getElementById("ed_stato"); if (st) nuovo.stato = st.value;
+        }
+        const titolo = p ? p.titolo : RT_REGOLE_BASE.titolo;
+        const voce = { ts: ora, id: id, titolo: titolo, motivo: motivo };
+        if (nuovo.stato) voce.stato = (RT_STATI.find(s => s[0] === nuovo.stato) || [])[1] || nuovo.stato;
+        RT.contenuti[id] = nuovo;
+        RT.registro.push(voce);
+        rtInModifica = null;
+        rtDisegna();
+        const ok = await rtScrivi({ contenuti: { [id]: nuovo }, registro: RT.registro });
+        if (ok) avviso("Modifica salvata e annotata nel registro.", "v");
+    }
+
+    async function rtRipristina(id) {
+        if (!confirm("Tornare al testo iniziale? Il testo che hai modificato andrà perso (resta però la voce nel registro).")) return;
+        const p = RT_PASSI.find(x => x.id === id);
+        delete RT.contenuti[id];
+        RT.registro.push({ ts: Date.now(), id: id, titolo: (p ? p.titolo : RT_REGOLE_BASE.titolo), motivo: "Ripristinato il testo iniziale" });
+        rtInModifica = null;
+        rtDisegna();
+        const ok = await rtScrivi({ contenuti: { [id]: firebase.firestore.FieldValue.delete() }, registro: RT.registro });
+        if (ok) avviso("Testo iniziale ripristinato.", "v");
+    }
+
+    rtCarica();
+</script>
+</body>
+</html>
