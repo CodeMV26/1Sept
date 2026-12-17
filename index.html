@@ -376,9 +376,14 @@
 
         <section id="sec-bet" class="hidden space-y-6">
             <div class="bg-slate-900/60 border border-slate-800/80 p-4 sm:p-5 rounded-3xl shadow-2xl backdrop-blur-xl max-w-2xl mx-auto">
-                <h2 class="text-xs font-bold tracking-widest text-emerald-400 uppercase mb-2">
-                    🎯 PROPOSTE — SINGOLE E MULTIPLE PIÙ AFFIDABILI
-                </h2>
+                <button type="button" id="betTesta1" onclick="betToggle(1)" aria-expanded="false" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
+                    <span class="flex items-center gap-2 min-w-0">
+                        <span class="shrink-0 w-5 h-5 rounded-full bg-slate-800 text-slate-300 text-[10px] font-bold flex items-center justify-center">1</span>
+                        <span class="block text-xs font-bold tracking-widest text-emerald-400 uppercase">🎯 PROPOSTE — SINGOLE E MULTIPLE PIÙ AFFIDABILI</span>
+                    </span>
+                    <span id="betFreccia1" class="shrink-0 text-slate-400 text-base leading-none" style="display:inline-block;transition:transform .2s">▾</span>
+                </button>
+                <div id="betCorpo1" class="hidden mt-3">
                 <p class="text-xs text-slate-400 mb-3">
                     Sceglie tra le partite non ancora iniziate del Palinsesto le selezioni su cui il modello è più affidabile, correggendo le sue probabilità con quante volte ha davvero avuto ragione in Archivio. Niente quote troppo basse: singole con probabilità almeno 60% e quota almeno 1,40; selezioni nelle multiple con probabilità almeno 65% e quota almeno 1,20, quota totale almeno 1,80. Dove manca la quota del bookmaker la quota è stimata (0,95 diviso la probabilità) e segnata come tale. Fino a 30 singole, fino a 20 multiple (da 2 a 4 partite diverse) e una multipla a lunga quota per fascia.
                 </p>
@@ -407,12 +412,18 @@
 
                     <div id="propCalibrazione"></div>
                 </div>
+                </div>
             </div>
 
             <div class="bg-slate-900/60 border border-slate-800/80 p-4 sm:p-5 rounded-3xl shadow-2xl backdrop-blur-xl max-w-2xl mx-auto">
-                <h2 class="text-xs font-bold tracking-widest text-blue-400 uppercase mb-2">
-                    🎲 BET — SELEZIONE SCOMMESSE DAL PALINSESTO
-                </h2>
+                <button type="button" id="betTesta2" onclick="betToggle(2)" aria-expanded="false" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
+                    <span class="flex items-center gap-2 min-w-0">
+                        <span class="shrink-0 w-5 h-5 rounded-full bg-slate-800 text-slate-300 text-[10px] font-bold flex items-center justify-center">2</span>
+                        <span class="block text-xs font-bold tracking-widest text-blue-400 uppercase">🎲 BET — SELEZIONE SCOMMESSE DAL PALINSESTO</span>
+                    </span>
+                    <span id="betFreccia2" class="shrink-0 text-slate-400 text-base leading-none" style="display:inline-block;transition:transform .2s">▾</span>
+                </button>
+                <div id="betCorpo2" class="hidden mt-3">
                 <p class="text-xs text-slate-400 mb-4">
                     Filtra il Palinsesto Attivo per uno o più campionati e per UN mercato alla volta. Ottieni una lista con pronostico e quota (se disponibile per quel mercato), che puoi ripulire riga per riga prima di salvarla. Una volta salvata, pronostico e quota restano congelati per sempre, come nell'Archivio Storico.
                 </p>
@@ -437,12 +448,20 @@
                 </button>
 
                 <div id="statoBet" class="hidden mt-4 p-3 rounded-xl text-xs text-center border"></div>
+
+                <div id="listaBetGenerata" class="mt-4"></div>
+                </div>
             </div>
 
             <div class="bg-slate-900/60 border border-violet-800/60 p-4 sm:p-5 rounded-3xl shadow-2xl backdrop-blur-xl max-w-2xl mx-auto">
-                <h2 class="text-xs font-bold tracking-widest text-violet-400 uppercase mb-2">
-                    📝 CALCOLO MANUALE — PARTITA SINGOLA FUORI CAMPIONATI
-                </h2>
+                <button type="button" id="betTesta3" onclick="betToggle(3)" aria-expanded="false" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
+                    <span class="flex items-center gap-2 min-w-0">
+                        <span class="shrink-0 w-5 h-5 rounded-full bg-slate-800 text-slate-300 text-[10px] font-bold flex items-center justify-center">3</span>
+                        <span class="block text-xs font-bold tracking-widest text-violet-400 uppercase">📝 CALCOLO MANUALE — PARTITA SINGOLA FUORI CAMPIONATI</span>
+                    </span>
+                    <span id="betFreccia3" class="shrink-0 text-slate-400 text-base leading-none" style="display:inline-block;transition:transform .2s">▾</span>
+                </button>
+                <div id="betCorpo3" class="hidden mt-3">
                 <p class="text-xs text-slate-400 mb-3">
                     Calcola un pronostico isolato per una partita che non appartiene ai 12 campionati coperti dall'app, usando lo stesso algoritmo Dixon-Coles e gli stessi parametri (ρ, k, w) confermati in ML Engine — incluso il peso dato alla forma recente delle due squadre. <strong class="text-violet-300">Il risultato non viene salvato da nessuna parte</strong>: non entra nel Palinsesto, nell'Archivio Storico, nell'ML Engine, in Analisi o nei Value Bets — è un calcolo "usa e getta" da leggere qui.
                 </p>
@@ -547,17 +566,96 @@
                 </div>
 
                 <div id="risultatoManuale"></div>
+                </div>
             </div>
 
-            <div id="listaBetGenerata" class="max-w-2xl mx-auto"></div>
+            <!-- BET: SCHEDA 4 PROPOSTE PER AFFIDABILITA' PERCENTUALI (inizio) -->
+            <div class="bg-slate-900/60 border border-teal-800/60 p-4 sm:p-5 rounded-3xl shadow-2xl backdrop-blur-xl max-w-2xl mx-auto">
+                <button type="button" id="betTesta4" onclick="betToggle(4)" aria-expanded="false" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
+                    <span class="flex items-center gap-2 min-w-0">
+                        <span class="shrink-0 w-5 h-5 rounded-full bg-slate-800 text-slate-300 text-[10px] font-bold flex items-center justify-center">4</span>
+                        <span class="block text-xs font-bold tracking-widest text-teal-300 uppercase">📐 PROPOSTE PER AFFIDABILITÀ PERCENTUALI</span>
+                    </span>
+                    <span id="betFreccia4" class="shrink-0 text-slate-400 text-base leading-none" style="display:inline-block;transition:transform .2s">▾</span>
+                </button>
+                <div id="betCorpo4" class="hidden mt-3">
+                    <p class="text-xs text-slate-400 mb-2 leading-relaxed">
+                        Tutte le partite del Palinsesto non ancora iniziate, mercato per mercato. A ogni pronostico è assegnata la percentuale che il modello ha davvero azzeccato in Archivio e, in base a questa, l'etichetta AFFIDABILE, NEUTRO o DA EVITARE. Filtra, spunta i pronostici e salva singole o una multipla in Liste Salvate.
+                    </p>
+                    <details class="mb-3 text-[11px] text-slate-400 leading-relaxed">
+                        <summary class="cursor-pointer text-slate-300">Come si legge</summary>
+                        <div class="mt-1 space-y-1">
+                            <div><b class="text-slate-300">Dichiar.:</b> la probabilità che il modello dichiara per quel pronostico.</div>
+                            <div><b class="text-slate-300">Reale:</b> la percentuale azzeccata in Archivio. Se la dichiarata è nel quarto più alto del mercato (zona "più sicura", vedi pannello in Analisi) conta la % azzeccata lì; altrimenti conta la % azzeccata nelle altre partite di quel mercato.</div>
+                            <div><b class="text-slate-300">Banale:</b> la % che si avrebbe dicendo sempre l'esito più frequente del mercato.</div>
+                            <div><b class="text-emerald-400">AFFIDABILE</b> = Reale almeno 3 punti sopra il banale. <b class="text-slate-300">NEUTRO</b> = entro 3 punti. <b class="text-rose-400">DA EVITARE</b> = almeno 3 punti sotto.</div>
+                            <div>Non è una garanzia: sono percentuali passate (±6 punti circa per mercato). La quota, quando manca quella del bookmaker, è stimata come 0,95 diviso la probabilità reale e segnata come tale.</div>
+                        </div>
+                    </details>
 
-            <div class="max-w-2xl mx-auto">
-                <h3 class="text-xs font-bold tracking-widest text-indigo-400 uppercase mb-3 px-1">📋 Liste Salvate</h3>
+                    <div id="afStato" class="text-[11px] text-slate-400 mb-2"></div>
+
+                    <div id="afFiltri" class="hidden">
+                        <div class="grid grid-cols-2 gap-2 mb-2">
+                            <select id="afFCamp" onchange="afRidisegna(true)" class="min-w-0 w-full bg-slate-950 border border-slate-800 text-slate-200 text-[11px] rounded-xl p-2"></select>
+                            <select id="afFMerc" onchange="afRidisegna(true)" class="min-w-0 w-full bg-slate-950 border border-slate-800 text-slate-200 text-[11px] rounded-xl p-2"></select>
+                            <select id="afFQuando" onchange="afRidisegna(true)" class="min-w-0 w-full bg-slate-950 border border-slate-800 text-slate-200 text-[11px] rounded-xl p-2">
+                                <option value="tutte">Tutte le date</option>
+                                <option value="oggi">Solo oggi</option>
+                                <option value="domani">Solo domani</option>
+                                <option value="3g">Prossimi 3 giorni</option>
+                            </select>
+                            <select id="afFOrd" onchange="afRidisegna(true)" class="min-w-0 w-full bg-slate-950 border border-slate-800 text-slate-200 text-[11px] rounded-xl p-2">
+                                <option value="reale">Ordina: Reale più alta</option>
+                                <option value="dich">Ordina: Dichiarata più alta</option>
+                                <option value="data">Ordina: Data partita</option>
+                                <option value="quota">Ordina: Quota più alta</option>
+                            </select>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5 mb-2 text-[11px]">
+                            <label class="flex items-center gap-1 bg-slate-950/70 border border-slate-800 rounded-full px-2 py-1 cursor-pointer"><input type="checkbox" id="afCAff" checked onchange="afRidisegna(true)" class="rounded border-slate-700 bg-slate-950"><span class="text-emerald-400 font-semibold">Affidabile</span></label>
+                            <label class="flex items-center gap-1 bg-slate-950/70 border border-slate-800 rounded-full px-2 py-1 cursor-pointer"><input type="checkbox" id="afCNeu" onchange="afRidisegna(true)" class="rounded border-slate-700 bg-slate-950"><span class="text-slate-300 font-semibold">Neutro</span></label>
+                            <label class="flex items-center gap-1 bg-slate-950/70 border border-slate-800 rounded-full px-2 py-1 cursor-pointer"><input type="checkbox" id="afCEvi" onchange="afRidisegna(true)" class="rounded border-slate-700 bg-slate-950"><span class="text-rose-400 font-semibold">Da evitare</span></label>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 mb-3 text-[11px] text-slate-400">
+                            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" id="afSoloQuota" onchange="afRidisegna(true)" class="rounded border-slate-700 bg-slate-950">Solo con quota del bookmaker</label>
+                            <label class="flex items-center gap-1">Quota min. <input type="number" step="0.05" min="1" id="afQuotaMin" oninput="afRidisegna(true)" placeholder="es. 1.40" class="w-16 bg-slate-950 border border-slate-800 text-slate-200 rounded-lg p-1 text-[11px]"></label>
+                        </div>
+
+                        <div id="afPannelloSel" class="sticky top-1 z-30 mb-3 p-2.5 rounded-2xl bg-slate-950/95 border border-teal-800/60 text-[11px] text-slate-300 shadow-xl">
+                            <div id="afRiepSel"></div>
+                            <div class="flex flex-wrap gap-1.5 mt-2">
+                                <button type="button" onclick="afSalva('multipla')" class="flex-1 min-w-[110px] bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-semibold py-2 rounded-xl text-[11px] cursor-pointer">Salva come multipla</button>
+                                <button type="button" onclick="afSalva('singole')" class="flex-1 min-w-[110px] bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-semibold py-2 rounded-xl text-[11px] cursor-pointer">Salva come singole</button>
+                                <button type="button" onclick="afSvuotaSel()" class="bg-slate-800 text-slate-300 font-semibold py-2 px-3 rounded-xl text-[11px] cursor-pointer">Svuota</button>
+                            </div>
+                        </div>
+
+                        <div id="afContaRisultati" class="text-[11px] text-slate-500 mb-2"></div>
+                        <div id="afLista" class="space-y-1.5"></div>
+                        <button type="button" id="afAltri" onclick="afMostraAltri()" class="hidden w-full mt-2 bg-slate-800 text-slate-300 text-[11px] font-semibold py-2 rounded-xl cursor-pointer">Mostra altri</button>
+                    </div>
+                    <button type="button" id="afBtnRicalcola" onclick="afCarica(true)" class="hidden w-full mt-3 bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-semibold py-2 rounded-xl cursor-pointer">Ricalcola dall'Archivio</button>
+                </div>
+            </div>
+            <!-- BET: SCHEDA 4 (fine) -->
+
+            <div class="bg-slate-900/60 border border-indigo-800/50 p-4 sm:p-5 rounded-3xl shadow-2xl backdrop-blur-xl max-w-2xl mx-auto">
+                <button type="button" id="betTesta5" onclick="betToggle(5)" aria-expanded="false" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
+                    <span class="flex items-center gap-2 min-w-0">
+                        <span class="shrink-0 w-5 h-5 rounded-full bg-slate-800 text-slate-300 text-[10px] font-bold flex items-center justify-center">5</span>
+                        <span class="block text-xs font-bold tracking-widest text-indigo-400 uppercase">📋 LISTE SALVATE</span>
+                    </span>
+                    <span id="betFreccia5" class="shrink-0 text-slate-400 text-base leading-none" style="display:inline-block;transition:transform .2s">▾</span>
+                </button>
+                <div id="betCorpo5" class="hidden mt-3">
+                <p class="text-[11px] text-slate-500 mb-3">Qui ci sono tutte le liste e schedine salvate dalle schede 1, 2 e 4.</p>
                 <button id="btnValutaListe" type="button" onclick="valutaListeSalvate()" class="w-full mb-2 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold py-3 rounded-xl shadow-lg transition duration-200 text-sm cursor-pointer disabled:opacity-60">
                     Valuta le liste salvate
                 </button>
                 <div id="statoValutaListe" class="text-[11px] text-slate-400 mb-3 px-1"></div>
                 <div id="listeSalvateContainer" class="space-y-3"></div>
+                </div>
             </div>
         </section>
 
@@ -5085,6 +5183,320 @@
             }
         }
         // ===== PROPOSTE BET: FINE =====
+
+
+        // ===== BET: SCHEDE A TENDINA E SCHEDA 4 "PROPOSTE PER AFFIDABILITA' PERCENTUALI": INIZIO =====
+        // Le schede 1, 2, 3 e 5 sono quelle di prima (stesso contenuto, stesse funzioni): qui si apre/chiude soltanto.
+        function betToggle(n) {
+            const corpo = document.getElementById("betCorpo" + n);
+            const testa = document.getElementById("betTesta" + n);
+            const fr = document.getElementById("betFreccia" + n);
+            if (!corpo) return;
+            const apri = corpo.classList.contains("hidden");
+            corpo.classList.toggle("hidden", !apri);
+            if (testa) testa.setAttribute("aria-expanded", apri ? "true" : "false");
+            if (fr) fr.style.transform = apri ? "rotate(180deg)" : "rotate(0deg)";
+            if (apri && n === 4) { try { afApri(); } catch (e) { console.error(e); } }
+        }
+
+        // Stato della scheda 4 (solo in memoria: niente viene scritto finche' non premi "Salva").
+        let afStat = null;          // risultato di calcolaAffidabilita (cache dell'Archivio letto)
+        let afStatN = 0;            // partite usate
+        let afItems = [];           // un elemento per partita non iniziata e per mercato
+        let afSel = new Set();      // chiavi selezionate
+        let afVisibili = 60;
+        let afRisultanti = [];
+        let afCaricamento = false;
+        const AF_MARGINE = 3;       // punti sopra/sotto il banale per AFFIDABILE / DA EVITARE
+        const AF_MAX_MULTIPLA = 10;
+
+        function afClasse(reale, banale) {
+            if (banale === null || banale === undefined || !isFinite(banale)) return "NEUTRO";
+            const d = reale - banale;
+            if (d >= AF_MARGINE) return "AFFIDABILE";
+            if (d <= -AF_MARGINE) return "DA EVITARE";
+            return "NEUTRO";
+        }
+
+        function afStatoMsg(t, errore) {
+            const el = document.getElementById("afStato");
+            if (!el) return;
+            el.textContent = t;
+            el.className = "text-[11px] mb-2 " + (errore ? "text-rose-300" : "text-slate-400");
+        }
+
+        async function afApri() {
+            if (afStat) { afCostruisci(); return; }
+            await afCarica(false);
+        }
+
+        async function afCarica(forza) {
+            if (afCaricamento) return;
+            afCaricamento = true;
+            try {
+                afStatoMsg("Lettura dell'Archivio e calcolo delle percentuali…");
+                const arch = [];
+                const snap = await db.collection("archivio_storico").get();
+                snap.forEach(d => arch.push(d.data()));
+                const ris = calcolaAffidabilita(arch);
+                afStatN = ris.usabili;
+                if (ris.usabili < 30) {
+                    afStat = null;
+                    afStatoMsg(`Servono almeno 30 partite validate con pronostici: ora ce ne sono ${ris.usabili}.`, true);
+                    document.getElementById("afFiltri").classList.add("hidden");
+                    return;
+                }
+                afStat = {};
+                ris.righe.forEach(r => { if (!r.vuota) afStat[r.chiave] = r; });
+                afCostruisci();
+            } catch (err) {
+                console.error(err);
+                afStatoMsg("Errore nella lettura dell'Archivio: " + (err && err.message ? err.message : err), true);
+            } finally {
+                afCaricamento = false;
+            }
+        }
+
+        // Costruisce l'elenco partita x mercato dal Palinsesto corrente (non iniziate) e le etichette.
+        function afCostruisci() {
+            const palinsesto = cachePartiteFirestore || [];
+            const ora = new Date();
+            const items = [];
+            let partite = 0;
+            palinsesto.forEach(p => {
+                if (["TIMED", "SCHEDULED"].indexOf(p.stato) === -1) return;
+                const d = new Date(p.dataOraUTC || p.utcDate);
+                if (isNaN(d.getTime()) || d <= ora) return;
+                if (!p.pronostici) return;
+                let usata = false;
+                MERCATI_LISTA.forEach(mm => {
+                    const st = afStat[mm.chiave];
+                    if (!st) return;
+                    const pr = p.pronostici[mm.chiave];
+                    if (!pr) return;
+                    let pm = null;
+                    try { pm = propProbScelta(mm.chiave, p.pronostici); } catch (e) { pm = null; }
+                    if (pm === null) return;
+                    const dich = pm * 100;
+                    const inZona = dich >= st.soglia;
+                    let reale = st.azz;
+                    if (!inZona) {
+                        const nRest = st.n - st.ng;
+                        reale = nRest > 0 ? (st.tutte * st.n - st.azz * st.ng) / nRest : st.tutte;
+                    }
+                    const classe = afClasse(reale, st.banale);
+                    let quota = null, stimata = false;
+                    try { quota = ottieniQuotaPerMercato(p, mm.chiave); } catch (e) { quota = null; }
+                    if (!(quota && quota > 0)) {
+                        quota = reale > 0 ? Math.round(PROP_CFG.fattoreQuotaStimata / (reale / 100) * 100) / 100 : null;
+                        stimata = true;
+                    }
+                    items.push({
+                        i: items.length,
+                        key: String(p.matchId || p.id) + "|" + mm.chiave,
+                        matchId: p.matchId || p.id,
+                        campionato: p.campionato, campionatoCode: p.campionatoCode,
+                        squadraCasa: p.squadraCasa, squadraOspite: p.squadraOspite,
+                        dataOraUTC: p.dataOraUTC || p.utcDate, ts: d.getTime(),
+                        chiave: mm.chiave, nomeMercato: mm.nome,
+                        pronostico: pr.pronostico,
+                        dich: dich, reale: reale, banale: st.banale, inZona: inZona, soglia: st.soglia,
+                        classe: classe, quota: quota, quotaStimata: stimata,
+                        nCampione: inZona ? st.ng : (st.n - st.ng)
+                    });
+                    usata = true;
+                });
+                if (usata) partite++;
+            });
+            afItems = items;
+            // tengo solo le selezioni ancora presenti
+            const chiavi = new Set(items.map(x => x.key));
+            afSel = new Set(Array.from(afSel).filter(k => chiavi.has(k)));
+            // filtri: campionati e mercati
+            const campi = {};
+            items.forEach(x => { campi[x.campionatoCode || x.campionato] = x.campionato; });
+            const selC = document.getElementById("afFCamp"), selM = document.getElementById("afFMerc");
+            const vC = selC.value, vM = selM.value;
+            selC.innerHTML = `<option value="">Tutti i campionati</option>` + Object.keys(campi).sort((a, b) => String(campi[a]).localeCompare(String(campi[b]))).map(k => `<option value="${propEsc(k)}">${propEsc(campi[k])}</option>`).join("");
+            selM.innerHTML = `<option value="">Tutti i mercati</option>` + MERCATI_LISTA.map(m => `<option value="${m.chiave}">${propEsc(m.nome)}</option>`).join("");
+            selC.value = vC; selM.value = vM;
+            document.getElementById("afFiltri").classList.remove("hidden");
+            document.getElementById("afBtnRicalcola").classList.remove("hidden");
+            if (!items.length) {
+                afStatoMsg(`Nessuna partita non ancora iniziata nel Palinsesto con pronostici (percentuali calcolate su ${afStatN} partite dell'Archivio).`);
+            } else {
+                afStatoMsg(`${partite} partite non ancora iniziate, ${items.length} pronostici. Percentuali calcolate su ${afStatN} partite dell'Archivio.`);
+            }
+            afRidisegna(true);
+        }
+
+        function afGiornoLocale(ts) {
+            const d = new Date(ts);
+            return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+        }
+
+        function afFiltrati() {
+            const camp = document.getElementById("afFCamp").value;
+            const merc = document.getElementById("afFMerc").value;
+            const quando = document.getElementById("afFQuando").value;
+            const ord = document.getElementById("afFOrd").value;
+            const cl = {
+                "AFFIDABILE": document.getElementById("afCAff").checked,
+                "NEUTRO": document.getElementById("afCNeu").checked,
+                "DA EVITARE": document.getElementById("afCEvi").checked
+            };
+            const soloQ = document.getElementById("afSoloQuota").checked;
+            const qMin = parseFloat(document.getElementById("afQuotaMin").value);
+            const oggi = new Date();
+            const g0 = afGiornoLocale(oggi.getTime());
+            const g1 = afGiornoLocale(oggi.getTime() + 86400000);
+            const g3 = afGiornoLocale(oggi.getTime() + 3 * 86400000);
+            let out = afItems.filter(x => {
+                if (!cl[x.classe]) return false;
+                if (camp && (x.campionatoCode || x.campionato) !== camp) return false;
+                if (merc && x.chiave !== merc) return false;
+                if (soloQ && x.quotaStimata) return false;
+                if (!isNaN(qMin) && !(x.quota !== null && x.quota >= qMin)) return false;
+                const g = afGiornoLocale(x.ts);
+                if (quando === "oggi" && g !== g0) return false;
+                if (quando === "domani" && g !== g1) return false;
+                if (quando === "3g" && g > g3) return false;
+                return true;
+            });
+            if (ord === "data") out.sort((a, b) => a.ts - b.ts || b.reale - a.reale);
+            else if (ord === "dich") out.sort((a, b) => b.dich - a.dich || b.reale - a.reale);
+            else if (ord === "quota") out.sort((a, b) => (b.quota || 0) - (a.quota || 0));
+            else out.sort((a, b) => b.reale - a.reale || b.dich - a.dich);
+            return out;
+        }
+
+        function afBadge(c) {
+            if (c === "AFFIDABILE") return `<span class="px-1.5 py-0.5 rounded-full bg-emerald-900/50 border border-emerald-700/60 text-emerald-300 font-bold text-[9px]">AFFIDABILE</span>`;
+            if (c === "DA EVITARE") return `<span class="px-1.5 py-0.5 rounded-full bg-rose-900/50 border border-rose-700/60 text-rose-300 font-bold text-[9px]">DA EVITARE</span>`;
+            return `<span class="px-1.5 py-0.5 rounded-full bg-slate-800 border border-slate-600/60 text-slate-300 font-bold text-[9px]">NEUTRO</span>`;
+        }
+
+        function afRidisegna(reset) {
+            if (reset) afVisibili = 60;
+            const lista = document.getElementById("afLista");
+            if (!lista) return;
+            afRisultanti = afFiltrati();
+            const mostra = afRisultanti.slice(0, afVisibili);
+            const dt = ts => new Date(ts).toLocaleString("it-IT", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+            lista.innerHTML = mostra.map(x => `
+                <label class="flex items-start gap-2 p-2 rounded-xl border ${afSel.has(x.key) ? "border-teal-500/70 bg-teal-950/30" : "border-slate-800/70 bg-slate-950/50"} cursor-pointer">
+                    <input type="checkbox" ${afSel.has(x.key) ? "checked" : ""} onchange="afSelez(${x.i}, this.checked)" class="mt-1 shrink-0 rounded border-slate-700 bg-slate-950">
+                    <div class="min-w-0 flex-1 text-[11px]">
+                        <div class="text-[9px] text-slate-500 uppercase truncate">${propEsc(x.campionato)} · ${propEsc(dt(x.ts))}</div>
+                        <div class="font-semibold text-slate-200 truncate">${propEsc(x.squadraCasa)} vs ${propEsc(x.squadraOspite)}</div>
+                        <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
+                            <span class="text-slate-400">${propEsc(x.nomeMercato)}</span>
+                            <b class="text-emerald-400">${propEsc(x.pronostico)}</b>
+                            <span class="text-slate-400">quota ${x.quota !== null ? x.quota.toFixed(2) : "N/D"}${x.quotaStimata ? " <i class='text-amber-400/80'>(stimata)</i>" : ""}</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1">
+                            ${afBadge(x.classe)}
+                            <span class="text-slate-400">Dichiar. <b class="text-slate-300">${x.dich.toFixed(1)}%</b></span>
+                            <span class="text-slate-400">Reale <b class="text-slate-100">${x.reale.toFixed(1)}%</b></span>
+                            <span class="text-slate-500">banale ${x.banale !== null ? x.banale.toFixed(1) + "%" : "—"}</span>
+                            ${x.nCampione < 50 ? `<span class="text-amber-400">pochi dati (${x.nCampione})</span>` : ""}
+                        </div>
+                        <div class="text-[9px] text-slate-600 mt-0.5">${x.inZona ? "in zona più sicura (dichiarata ≥" + x.soglia + "%)" : "fuori dalla zona più sicura (dichiarata <" + x.soglia + "%)"}</div>
+                    </div>
+                </label>`).join("") || `<div class="text-center text-slate-500 text-xs py-4 bg-slate-950/40 rounded-2xl border border-slate-800">Nessun pronostico con questi filtri.</div>`;
+            document.getElementById("afContaRisultati").textContent = afRisultanti.length ? `${afRisultanti.length} pronostici${afRisultanti.length > mostra.length ? " (ne mostro " + mostra.length + ")" : ""}` : "";
+            const altri = document.getElementById("afAltri");
+            altri.classList.toggle("hidden", afRisultanti.length <= mostra.length);
+            afAggiornaSel();
+        }
+
+        function afMostraAltri() { afVisibili += 60; afRidisegna(false); }
+
+        function afSelez(i, on) {
+            const x = afItems[i];
+            if (!x) return;
+            if (on) afSel.add(x.key); else afSel.delete(x.key);
+            afRidisegna(false);
+        }
+
+        function afSelezionati() { return afItems.filter(x => afSel.has(x.key)); }
+
+        function afSvuotaSel() { afSel = new Set(); afRidisegna(false); }
+
+        function afAggiornaSel() {
+            const el = document.getElementById("afRiepSel");
+            if (!el) return;
+            const sel = afSelezionati();
+            if (!sel.length) { el.innerHTML = `Nessun pronostico selezionato. Spunta quelli che vuoi.`; return; }
+            const quoteOk = sel.every(x => x.quota !== null);
+            const qTot = quoteOk ? sel.reduce((a, x) => a * x.quota, 1) : null;
+            const prob = sel.reduce((a, x) => a * (x.reale / 100), 1);
+            const stim = sel.some(x => x.quotaStimata);
+            const partiteDiv = new Set(sel.map(x => String(x.matchId))).size;
+            el.innerHTML = `<b class="text-slate-100">${sel.length}</b> selezionati (${partiteDiv} partite)` +
+                (qTot !== null ? ` · quota totale <b class="text-slate-100">${qTot.toFixed(2)}</b>${stim ? " <i class='text-amber-400/80'>(include quote stimate)</i>" : ""}` : "") +
+                ` · prob. complessiva se multipla ≈ <b class="text-slate-100">${(prob * 100).toFixed(1)}%</b>`;
+        }
+
+        function afRiga(x) {
+            return {
+                matchId: x.matchId, campionato: x.campionato, campionatoCode: x.campionatoCode,
+                squadraCasa: x.squadraCasa, squadraOspite: x.squadraOspite, dataOraUTC: x.dataOraUTC,
+                chiaveMercato: x.chiave, nomeMercato: x.nomeMercato, pronostico: x.pronostico,
+                quota: x.quota, quotaStimata: !!x.quotaStimata,
+                probabilitaMercato: null,
+                probabilitaCalibrata: +x.reale.toFixed(1),
+                probabilitaModello: +x.dich.toFixed(1),
+                affidabilita: x.classe
+            };
+        }
+
+        async function afSalva(modo) {
+            const sel = afSelezionati();
+            if (!sel.length) { alert("Seleziona almeno un pronostico."); return; }
+            const adesso = new Date().toLocaleString("it-IT");
+            try {
+                if (modo === "multipla") {
+                    if (sel.length < 2) { alert("Una multipla ha almeno 2 selezioni."); return; }
+                    if (sel.length > AF_MAX_MULTIPLA) { alert(`Una multipla può avere al massimo ${AF_MAX_MULTIPLA} selezioni.`); return; }
+                    if (new Set(sel.map(x => String(x.matchId))).size !== sel.length) { alert("In una multipla ogni selezione deve essere di una partita diversa. Togli le selezioni della stessa partita."); return; }
+                    const prob = sel.reduce((a, x) => a * (x.reale / 100), 1);
+                    await db.collection("liste_selezioni").add({
+                        nome: `Multipla da ${sel.length} — ${adesso}`,
+                        tipo: "proposta-multipla",
+                        tipoEtichetta: `Da affidabilità percentuali — multipla da ${sel.length}`,
+                        origine: "affidabilita-percentuali",
+                        probabilitaComplessiva: +(prob * 100).toFixed(3),
+                        righe: sel.map(afRiga),
+                        creataIl: adesso,
+                        creataIlTimestamp: Date.now()
+                    });
+                    alert(`Multipla da ${sel.length} salvata in "Liste Salvate" (valori congelati).`);
+                } else {
+                    let t = Date.now();
+                    for (const x of sel) {
+                        await db.collection("liste_selezioni").add({
+                            nome: `Singola — ${x.squadraCasa} vs ${x.squadraOspite} (${x.nomeMercato} ${x.pronostico})`,
+                            tipo: "proposta-singola",
+                            tipoEtichetta: "Da affidabilità percentuali — singola",
+                            origine: "affidabilita-percentuali",
+                            probabilitaComplessiva: +x.reale.toFixed(3),
+                            righe: [afRiga(x)],
+                            creataIl: adesso,
+                            creataIlTimestamp: t++
+                        });
+                    }
+                    alert(`${sel.length} singole salvate in "Liste Salvate" (valori congelati).`);
+                }
+                afSel = new Set();
+                afRidisegna(false);
+                caricaListeSalvate();
+            } catch (err) {
+                console.error(err);
+                alert("Errore durante il salvataggio: " + (err && err.message ? err.message : err));
+            }
+        }
+        // ===== BET: SCHEDE A TENDINA E SCHEDA 4: FINE =====
 
 
         async function mostraBet() {
