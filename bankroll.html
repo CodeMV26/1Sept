@@ -112,7 +112,7 @@
     <section class="panel" id="bkP_i"><div class="card"><div class="muted small">Caricamento…</div></div></section>
 
     <div class="small" id="bkLegenda" style="margin-top:16px"><span class="chip iv">giallo</span> = giocata in gioco (puntata inserita, partite non ancora finite). Il numero giallo sulla scheda «Giocate» dice quante sono.</div>
-    <p class="tiny" style="text-align:center;margin-top:12px">Bankroll management · versione 2.10 · Studio</p>
+    <p class="tiny" style="text-align:center;margin-top:12px">Bankroll management · versione 2.11 · Studio</p>
 </div>
 
 <script>
@@ -452,10 +452,12 @@
     async function bkVista(v) { B.imp.vista = v; await bkSalvaImp(); bkRender(); }
 
     // ===== 2 · Giocate =====
+    // Elenco «Giocate»: dalla più recente (per momento di creazione della schedina) alla più vecchia
+    function tCreazioneG(x) { const d = x.d || {}; return Number(d.creataIlTs) || Date.parse(d.creataIl) || 0; }
     function bkRenderGiocate() {
         const mesi = Array.from(new Set(B.g.map(x => x.mese).filter(Boolean))).sort().reverse();
         if (B.filtroMese !== "tutti" && mesi.indexOf(B.filtroMese) < 0) B.filtroMese = "tutti";
-        const G = B.g.filter(x => (B.filtroG === "tutte" || x.src === B.filtroG) && (B.filtroStato === "tutti" || x.stato === B.filtroStato) && (B.filtroMese === "tutti" || x.mese === B.filtroMese)); let h = `<div class="card"><h2>Giocate</h2>
+        const G = B.g.filter(x => (B.filtroG === "tutte" || x.src === B.filtroG) && (B.filtroStato === "tutti" || x.stato === B.filtroStato) && (B.filtroMese === "tutti" || x.mese === B.filtroMese)).sort((a, b) => tCreazioneG(b) - tCreazioneG(a) || b.ts - a.ts); let h = `<div class="card"><h2>Giocate</h2>
             <div class="small muted">Inserisci per ogni schedina la <b>puntata</b>. Scegli il <b>bookmaker</b> su cui l\'hai giocata (SISAL, se non cambi niente): la puntata viene scalata dal suo saldo nel momento in cui premi «Salva», quindi salvala subito dopo averla giocata. La <b>quota giocata</b> è la quota totale che hai davvero preso sul bookmaker: se la lasci vuota uso le quote vere salvate. Se una partita non ha quota vera puoi scriverla a mano (viene segnata «manuale»); nessuna quota viene inventata. Il <b>cashout</b> è l'importo che hai incassato prima della fine, se lo hai fatto.</div>`;
         h += `<label class="f">Mostra<select id="gFiltro" onchange="B.filtroG=this.value;bkRenderGiocate()"><option value="tutte" ${B.filtroG === "tutte" ? "selected" : ""}>Tutte le giocate</option><option value="studio" ${B.filtroG === "studio" ? "selected" : ""}>Solo Studio</option><option value="1sept" ${B.filtroG === "1sept" ? "selected" : ""}>Solo 1Sept</option></select></label>
             <div class="row2"><label class="f">Stato<select id="gFiltroStato" onchange="B.filtroStato=this.value;bkRenderGiocate()">${[["tutti", "Tutti"], ["in attesa", "In attesa"], ["vinta", "Vinte"], ["persa", "Perse"], ["cashout", "Con cashout"], ["rimborsata", "Rimborsate"]].map(o => `<option value="${o[0]}" ${B.filtroStato === o[0] ? "selected" : ""}>${o[1]}</option>`).join("")}</select></label>
