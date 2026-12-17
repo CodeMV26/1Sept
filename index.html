@@ -315,6 +315,33 @@
                 <div id="statoArchivioAnalisi" class="text-xs text-slate-400"></div>
             </div>
 
+            <!-- ANALISI: AFFIDABILITA' DELLE PERCENTUALI (sola lettura): INIZIO -->
+            <div id="cardAffidabilita" class="bg-slate-900/60 border border-slate-800/80 rounded-3xl shadow-2xl backdrop-blur-xl max-w-3xl mx-auto p-3 sm:p-5">
+                <h2 class="text-sm font-bold text-blue-400 uppercase tracking-wider mb-2">📐 Affidabilità delle percentuali</h2>
+                <p class="text-[11px] text-slate-400 mb-2 leading-relaxed">
+                    Quanto si può credere alla percentuale che il modello dichiara per ogni mercato. Per ciascuno si guarda il quarto di partite in cui il modello è più sicuro: quante ne azzecca davvero e quanto dichiarava.
+                </p>
+                <div id="affidabilitaStato" class="text-[11px] text-slate-400 mb-2"></div>
+                <div id="affidabilitaRiepilogo" class="text-[11px] text-slate-200 mb-2 leading-relaxed"></div>
+                <table class="w-full table-fixed border-collapse text-[10px]">
+                    <thead id="affidabilitaHead"></thead>
+                    <tbody id="affidabilitaBody"></tbody>
+                </table>
+                <details class="mt-3 text-[10px] text-slate-400 leading-relaxed">
+                    <summary class="cursor-pointer text-slate-300 text-[11px]">Come si legge</summary>
+                    <div class="mt-1 space-y-1">
+                        <div><b class="text-slate-300">Su tutte:</b> % di partite azzeccate sull'intero Archivio per quel mercato.</div>
+                        <div><b class="text-slate-300">Soglia:</b> il quarto di partite in cui il modello è più sicuro, cioè quelle in cui la probabilità dichiarata per il pronostico scelto è almeno pari a questa soglia.</div>
+                        <div><b class="text-slate-300">Partite:</b> quante sono. In giallo se sono meno di 50.</div>
+                        <div><b class="text-slate-300">Azzecc.:</b> quante ne ha azzeccate davvero. In verde se pari o sopra il livello banale.</div>
+                        <div><b class="text-slate-300">Dichiar.:</b> la probabilità media che il modello dichiarava in quelle partite. In arancione se supera di 10 punti o più quella reale: vuol dire che la percentuale mostrata per quel mercato è gonfiata.</div>
+                        <div><b class="text-slate-300">Banale:</b> cosa si otterrebbe dicendo sempre l'esito più frequente.</div>
+                        <div>Il pannello si ricalcola da solo ogni volta che apri Analisi, con l'Archivio com'è in quel momento. Non salva nulla e non cambia i pronostici.</div>
+                    </div>
+                </details>
+            </div>
+            <!-- ANALISI: AFFIDABILITA' DELLE PERCENTUALI (sola lettura): FINE -->
+
             <div class="bg-slate-900/60 border border-slate-800/80 rounded-3xl shadow-2xl backdrop-blur-xl max-w-full mx-auto p-4 sm:p-5 overflow-x-auto">
                 <table class="text-xs border-collapse">
                     <thead id="tabellaAnalisiHead"></thead>
@@ -3176,6 +3203,115 @@
             }).join("");
         }
 
+        // ===== ANALISI: AFFIDABILITA' DELLE PERCENTUALI (sola lettura): INIZIO =====
+        // Probabilita' (0-1) che il modello dichiarava per il pronostico scelto in un mercato.
+        function affidProbScelta(pr, chiave) {
+            const m = pr ? pr[chiave] : null;
+            if (!m) return null;
+            const pron = m.pronostico, pb = m.probabilita;
+            let v = null;
+            if (chiave === "mercato1X2" || chiave === "doppiaChance" || chiave === "multigolCasa" || chiave === "multigolTrasferta") v = (pb && typeof pb === "object") ? pb[pron] : null;
+            else if (chiave.indexOf("over") === 0) v = (pb && typeof pb === "object") ? pb[String(pron).toLowerCase()] : null;
+            else if (chiave === "goalNoGoal") v = (pb && typeof pb === "object") ? pb[pron === "Goal" ? "goal" : "noGoal"] : null;
+            else v = pb;
+            if (typeof v !== "number" || !isFinite(v)) return null;
+            return v / 100;
+        }
+
+        // Per ogni mercato: % su tutte le partite, e sul quarto di partite con probabilita' dichiarata piu' alta.
+        function calcolaAffidabilita(archivio) {
+            const usabili = (archivio || []).filter(p => p && p.pronostici && banaleParsaRisultato(p));
+            const banale = usabili.length ? calcolaLivelloBanale(usabili, usabili) : {};
+            const righe = MERCATI_LISTA.map(m => {
+                const punti = [];
+                usabili.forEach(p => {
+                    try {
+                        const r = banaleParsaRisultato(p);
+                        const comp = estraiPronosticiCompatti(p.pronostici);
+                        if (!comp) return;
+                        const prob = affidProbScelta(p.pronostici, m.chiave);
+                        if (prob === null) return;
+                        punti.push({ p: prob, hit: !!verificaAzzeccati(comp, r.gc, r.go)[m.chiave] });
+                    } catch (e) { /* partita incompleta: ignorata solo per questo mercato */ }
+                });
+                const n = punti.length;
+                if (n < 30) return { chiave: m.chiave, nome: m.nome, n: n, vuota: true };
+                const ordinate = punti.map(x => x.p).sort((a, b) => a - b);
+                const soglia = Math.floor(ordinate[Math.floor(0.75 * (n - 1))] * 100 + 1e-9);
+                const gruppo = punti.filter(x => x.p * 100 >= soglia);
+                const ng = gruppo.length;
+                const sumHit = (arr) => arr.reduce((a, x) => a + (x.hit ? 1 : 0), 0);
+                const b = banale[m.chiave];
+                return {
+                    chiave: m.chiave, nome: m.nome, n: n,
+                    tutte: sumHit(punti) / n * 100,
+                    soglia: soglia, ng: ng,
+                    azz: sumHit(gruppo) / ng * 100,
+                    dich: gruppo.reduce((a, x) => a + x.p, 0) / ng * 100,
+                    banale: b ? b.acc : null
+                };
+            });
+            return { usabili: usabili.length, righe: righe };
+        }
+
+        function disegnaAffidabilita(archivio) {
+            const elStato = document.getElementById("affidabilitaStato");
+            const elRiep = document.getElementById("affidabilitaRiepilogo");
+            const elHead = document.getElementById("affidabilitaHead");
+            const elBody = document.getElementById("affidabilitaBody");
+            if (!elStato || !elRiep || !elHead || !elBody) return;
+            try {
+                const ris = calcolaAffidabilita(archivio);
+                const f1 = x => (x === null || x === undefined || !isFinite(x)) ? "—" : x.toFixed(1) + "%";
+                if (ris.usabili < 30) {
+                    elStato.textContent = `Servono almeno 30 partite validate con pronostici: ora ce ne sono ${ris.usabili}.`;
+                    elRiep.innerHTML = ""; elHead.innerHTML = ""; elBody.innerHTML = "";
+                    return;
+                }
+                elStato.textContent = `Calcolato su ${ris.usabili} partite dell'Archivio con risultato e pronostici.`;
+                const valide = ris.righe.filter(r => !r.vuota);
+                if (valide.length) {
+                    const mD = valide.reduce((a, r) => a + r.dich, 0) / valide.length;
+                    const mA = valide.reduce((a, r) => a + r.azz, 0) / valide.length;
+                    elRiep.innerHTML = `Nel quarto di partite in cui il modello è più sicuro, sui ${valide.length} mercati dichiara in media il <b class="text-amber-400">${mD.toFixed(1)}%</b> e ne azzecca il <b class="text-emerald-400">${mA.toFixed(1)}%</b>.`;
+                } else { elRiep.innerHTML = ""; }
+                const th = "text-center py-1 px-0.5 font-semibold";
+                elHead.innerHTML = `<tr class="text-slate-500 uppercase text-[8px]">
+                        <th style="width:27%"></th><th style="width:11%"></th>
+                        <th colspan="4" class="text-center pb-0.5 border-b border-slate-700 normal-case text-[9px] text-slate-400">Dove il modello è più sicuro</th>
+                        <th style="width:14%"></th>
+                    </tr>
+                    <tr class="text-slate-400 uppercase text-[8px] border-b border-slate-800 leading-tight">
+                        <th class="text-left py-1 pr-1 font-semibold" style="width:27%">Mercato</th>
+                        <th class="${th}" style="width:11%">Su tutte</th>
+                        <th class="${th}" style="width:12%">Soglia</th>
+                        <th class="${th}" style="width:9%">Partite</th>
+                        <th class="${th}" style="width:13%">Azzecc.</th>
+                        <th class="${th}" style="width:14%">Dichiar.</th>
+                        <th class="${th}" style="width:14%">Banale</th>
+                    </tr>`;
+                elBody.innerHTML = ris.righe.map(r => {
+                    if (r.vuota) return `<tr class="border-t border-slate-800/60"><td class="py-1.5 pr-1 text-slate-300 font-medium leading-tight" style="word-break:break-word">${r.nome}</td><td colspan="6" class="text-center text-slate-600">dati insufficienti (${r.n})</td></tr>`;
+                    const gonfia = (r.dich - r.azz) >= 10;
+                    const sopra = r.banale !== null && r.azz >= r.banale;
+                    return `<tr class="border-t border-slate-800/60">
+                        <td class="py-1.5 pr-1 text-slate-300 font-medium leading-tight" style="word-break:break-word">${r.nome}</td>
+                        <td class="text-center py-1.5 px-0.5 text-slate-200">${f1(r.tutte)}</td>
+                        <td class="text-center py-1.5 px-0.5 text-slate-400">≥${r.soglia}%</td>
+                        <td class="text-center py-1.5 px-0.5 ${r.ng < 50 ? 'text-amber-400' : 'text-slate-400'}">${r.ng}</td>
+                        <td class="text-center py-1.5 px-0.5 font-semibold ${sopra ? 'text-emerald-400' : 'text-slate-200'}">${f1(r.azz)}</td>
+                        <td class="text-center py-1.5 px-0.5 ${gonfia ? 'text-orange-400 font-semibold' : 'text-slate-400'}">${f1(r.dich)}</td>
+                        <td class="text-center py-1.5 px-0.5 text-slate-400">${f1(r.banale)}</td>
+                    </tr>`;
+                }).join("");
+            } catch (err) {
+                console.error(err);
+                elStato.textContent = "Pannello non disponibile in questo momento: il resto dell'app non è toccato.";
+                elRiep.innerHTML = ""; elHead.innerHTML = ""; elBody.innerHTML = "";
+            }
+        }
+        // ===== ANALISI: AFFIDABILITA' DELLE PERCENTUALI (sola lettura): FINE =====
+
         async function mostraAnalisi() {
             let archivio = [];
             try {
@@ -3186,6 +3322,7 @@
             }
 
             document.getElementById("statoArchivioAnalisi").textContent = `${archivio.length} partite in archivio (totale, tutti i campionati)`;
+            disegnaAffidabilita(archivio);
             disegnaTabellaAnalisiCampionati(archivio);
         }
 
