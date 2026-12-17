@@ -112,7 +112,7 @@
     <section class="panel" id="bkP_i"><div class="card"><div class="muted small">Caricamento…</div></div></section>
 
     <div class="small" id="bkLegenda" style="margin-top:16px"><span class="chip iv">giallo</span> = giocata in gioco (puntata inserita, partite non ancora finite). Il numero giallo sulla scheda «Giocate» dice quante sono.</div>
-    <p class="tiny" style="text-align:center;margin-top:12px">Bankroll management · versione 2.9 · Studio</p>
+    <p class="tiny" style="text-align:center;margin-top:12px">Bankroll management · versione 2.10 · Studio</p>
 </div>
 
 <script>
@@ -344,48 +344,60 @@
     }
 
     // Curva del wallet: linee a gradini, saldo contro soldi messi da te, scala dei tempi
+    function bkWZoom(m) { B.wZoom = m; const e = document.getElementById("bkWGraf"); if (e) e.innerHTML = graficoWallet(B.g.filter(x => x.inGioco).reduce((a, x) => a + x.puntata, 0)); }
     function graficoWallet(inGioco) {
-        const id = "bkGrafWallet", DAY = 86400000, ev = [], aperte = B.g.filter(x => x.inGioco), nGioco = aperte.length;
+        const id = "bkGrafWallet", DAY = 86400000, ev = [], aperte = B.g.filter(x => x.inGioco), nGioco = aperte.length, zoom = B.wZoom !== "zero";
         let tMov = Infinity; B.mov.forEach(m => { const t = Date.parse((m.data || "") + "T00:00:00"); if (!isNaN(t) && t < tMov) tMov = t; });
         B.mov.forEach(m => { const t = Date.parse((m.data || "") + "T00:00:00"); ev.push({ ts: isNaN(t) ? (m.creatoIlTs || 0) : t, o: (m.creatoIlTs || 0) - 1e15, dv: (m.segno === "prelievo" ? -1 : 1) * m.importo, mess: (m.segno === "prelievo" ? -1 : 1) * m.importo, tipo: m.segno === "prelievo" ? "pre" : "dep", testo: (m.segno === "prelievo" ? "Prelievo " : "Deposito ") + soldi(m.importo) + " · " + esc(nomeBk(m.bookmaker)) + (m.nota ? " · " + esc(m.nota) : "") }); });
         B.g.forEach(x => {
             if (x.dop || x.rimb || !x.puntata) return;
-            ev.push({ ts: isFinite(tMov) ? Math.max(x.tPunt, tMov) : x.tPunt, o: 0, dv: -x.puntata, mess: 0, tipo: "punt", testo: "Puntata giocata su " + esc(x.bk) + ": " + descGiocata(x) + " · <b class=\"iv\">" + soldi(-x.puntata, true) + "</b> scalati dal conto" });
-            if (x.chiusa) ev.push({ ts: Math.max(x.ts, isFinite(tMov) ? Math.max(x.tPunt, tMov) : x.tPunt), o: 1, dv: x.incassoLordo, mess: 0, tipo: x.profitto > 0.005 ? "win" : (x.profitto < -0.005 ? "loss" : "pari"), testo: "Giocata " + esc(x.stato) + " su " + esc(x.bk) + ": " + descGiocata(x) + " · incasso lordo <b>" + soldi(x.incassoLordo) + "</b> · risultato netto <b class=\"" + cls(x.profitto) + "\">" + soldi(x.profitto, true) + "</b>" });
+            const tp = isFinite(tMov) ? Math.max(x.tPunt, tMov) : x.tPunt;
+            ev.push({ ts: tp, o: 0, dv: -x.puntata, mess: 0, tipo: "punt", testo: "Puntata giocata su " + esc(x.bk) + ": " + descGiocata(x) + " · <b class=\"iv\">" + soldi(-x.puntata, true) + "</b> scalati dal conto" });
+            if (x.chiusa) ev.push({ ts: Math.max(x.ts, tp), o: 1, dv: x.incassoLordo, mess: 0, tipo: x.profitto > 0.005 ? "win" : (x.profitto < -0.005 ? "loss" : "pari"), testo: "Giocata " + esc(x.stato) + " su " + esc(x.bk) + ": " + descGiocata(x) + " · incasso lordo <b>" + soldi(x.incassoLordo) + "</b> · risultato netto <b class=\"" + cls(x.profitto) + "\">" + soldi(x.profitto, true) + "</b>" });
         });
         if (ev.length < 2) return `<div class="small muted">La curva compare con almeno 2 eventi (depositi, prelievi o giocate).</div>`;
         ev.sort((a, b) => a.ts - b.ts || a.o - b.o);
         let w = 0, me = 0; ev.forEach(e => { w += e.dv; me += e.mess; e.w = w; e.m = me; });
-        const d0 = new Date(ev[0].ts); d0.setHours(0, 0, 0, 0); const t0 = d0.getTime(), span = Math.max(ev[ev.length - 1].ts - t0, DAY), tEnd = t0 + span * 1.1;
+        // con lo zoom il grafico parte dal saldo dopo i depositi del primo giorno (niente salita da zero)
+        let k0 = 0; if (zoom) { while (k0 + 1 < ev.length && ev[k0 + 1].ts === ev[0].ts && (ev[k0 + 1].tipo === "dep" || ev[k0 + 1].tipo === "pre")) k0++; }
+        const d0 = new Date(ev[0].ts); d0.setHours(0, 0, 0, 0); const t0 = d0.getTime(), span = Math.max(ev[ev.length - 1].ts - t0, DAY), tEnd = t0 + span * 1.08;
         const wFin = w, mFin = me, wTop = wFin + (inGioco || 0);
-        const vals = [0, wFin, mFin].concat(ev.map(e => e.w), ev.map(e => e.m)); if (inGioco > 0) vals.push(wTop);
-        const dv = vals.map(uv), ax = assi(Math.min(...dv), Math.max(...dv), 4), tk = ax.t, mn = tk[0], mx = tk[tk.length - 1];
-        const W = 320, H = 220, L = 44, R = 60, T = 12, Bm = 28, X = t => L + (W - L - R) * (t - t0) / (tEnd - t0), Y = v => H - Bm - (H - Bm - T) * (uv(v) - mn) / (mx - mn);
-        const f1 = v => v.toFixed(1);
-        let g = `<rect x="0" y="0" width="${W}" height="${H}" fill="#0b1220" rx="8"/>`;
-        tk.forEach(v => { const y = H - Bm - (H - Bm - T) * (v - mn) / (mx - mn); g += `<line x1="${L}" x2="${W - R}" y1="${f1(y)}" y2="${f1(y)}" stroke="${Math.abs(v) < 1e-9 ? "#64748b" : "#1e293b"}"${Math.abs(v) < 1e-9 ? ` stroke-dasharray="3 3"` : ""}/><text x="${L - 4}" y="${f1(y + 3.5)}" text-anchor="end" font-size="10.5" fill="#94a3b8">${etAsse(v, ax.st, false)}</text>`; });
-        const nDays = Math.ceil((tEnd - t0) / DAY), stepD = Math.max(1, Math.ceil(nDays / 4));
-        for (let k = 0; t0 + k * stepD * DAY <= tEnd; k++) { const t = t0 + k * stepD * DAY; g += `<line x1="${f1(X(t))}" x2="${f1(X(t))}" y1="${H - Bm}" y2="${H - Bm + 3}" stroke="#475569"/><text x="${f1(X(t))}" y="${H - Bm + 15}" text-anchor="middle" font-size="10.5" fill="#94a3b8">${esc(fmtG(giornoLocale(t + 3 * 3600000)).slice(0, 5))}</text>`; }
-        // fascia tra le due linee: verde = saldo sopra i soldi messi, rosa = sotto
-        let pw = 0, pm = 0, pt = t0;
-        const fascia = (ta, tb, ww, mm) => { if (tb > ta && Math.abs(ww - mm) > 1e-9) g += `<rect x="${f1(X(ta))}" y="${f1(Math.min(Y(ww), Y(mm)))}" width="${f1(X(tb) - X(ta))}" height="${f1(Math.abs(Y(ww) - Y(mm)))}" fill="${ww >= mm ? "rgba(52,211,153,.28)" : "rgba(251,113,133,.28)"}"/>`; };
-        ev.forEach(e => { fascia(pt, e.ts, pw, pm); pt = e.ts; pw = e.w; pm = e.m; }); fascia(pt, tEnd, pw, pm);
-        const passi = k => { let pts = [[t0, 0]], prev = 0; ev.forEach(e => { pts.push([e.ts, prev]); pts.push([e.ts, e[k]]); prev = e[k]; }); pts.push([tEnd, prev]); return pts.map(p => f1(X(p[0])) + "," + f1(Y(p[1]))).join(" "); };
-        g += `<polyline points="${passi("m")}" fill="none" stroke="#60a5fa" stroke-width="1.8" stroke-dasharray="5 3"/><polyline points="${passi("w")}" fill="none" stroke="${wFin >= mFin ? "#34d399" : "#fb7185"}" stroke-width="2.2"/>`;
+        const vals = ev.slice(k0).map(e => e.w).concat(ev.slice(k0).map(e => e.m), [wFin, mFin]); if (inGioco > 0) vals.push(wTop); if (!zoom) vals.push(0);
+        let vmn = Math.min(...vals.map(uv)), vmx = Math.max(...vals.map(uv)); if (zoom) { const pad = Math.max((vmx - vmn) * 0.18, 1); vmn -= pad; vmx += pad; }
+        const ax = assi(vmn, vmx, 4), tk = ax.t, mn = tk[0], mx = tk[tk.length - 1];
+        const W = 320, H = 250, L = 44, R = 78, T = 14, Bm = 30, X = t => L + (W - L - R) * (t - t0) / (tEnd - t0), Y = v => H - Bm - (H - Bm - T) * (uv(v) - mn) / (mx - mn);
+        const f1 = v => v.toFixed(1), cW = wFin >= mFin ? "#34d399" : "#fb7185";
+        let g = `<defs><linearGradient id="gfW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${cW}" stop-opacity=".30"/><stop offset="1" stop-color="${cW}" stop-opacity="0"/></linearGradient><linearGradient id="gfBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101a2e"/><stop offset="1" stop-color="#0a1120"/></linearGradient><filter id="gfGlow" x="-5%" y="-30%" width="110%" height="160%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect x="0" y="0" width="${W}" height="${H}" fill="url(#gfBg)" rx="12"/>`;
+        tk.forEach(v => { const y = H - Bm - (H - Bm - T) * (v - mn) / (mx - mn); g += `<line x1="${L}" x2="${W - R + 6}" y1="${f1(y)}" y2="${f1(y)}" stroke="${Math.abs(v) < 1e-9 ? "#64748b" : "#1e293b"}" stroke-dasharray="${Math.abs(v) < 1e-9 ? "3 3" : "1 4"}"/><text x="${L - 6}" y="${f1(y + 3.5)}" text-anchor="end" font-size="10" fill="#94a3b8">${etAsse(v, ax.st, false)}</text>`; });
+        const nDays = Math.ceil((tEnd - t0) / DAY), stepD = Math.max(1, Math.ceil(nDays / 5));
+        for (let k = 0; t0 + k * stepD * DAY <= tEnd; k++) { const t = t0 + k * stepD * DAY; g += `<line x1="${f1(X(t))}" x2="${f1(X(t))}" y1="${H - Bm}" y2="${H - Bm + 4}" stroke="#475569"/><text x="${f1(X(t))}" y="${H - Bm + 16}" text-anchor="middle" font-size="10" fill="#94a3b8">${esc(fmtG(giornoLocale(t + 3 * 3600000)).slice(0, 5))}</text>`; }
+        let pw = ev[k0].w, pm = ev[k0].m, pt = t0;
+        const fascia = (ta, tb, ww, mm) => { if (tb > ta && Math.abs(ww - mm) > 1e-9) g += `<rect x="${f1(X(ta))}" y="${f1(Math.min(Y(ww), Y(mm)))}" width="${f1(X(tb) - X(ta))}" height="${f1(Math.abs(Y(ww) - Y(mm)))}" fill="${ww >= mm ? "rgba(52,211,153,.22)" : "rgba(251,113,133,.22)"}"/>`; };
+        ev.slice(k0 + 1).forEach(e => { fascia(pt, e.ts, pw, pm); pt = e.ts; pw = e.w; pm = e.m; }); fascia(pt, tEnd, pw, pm);
+        const passi = k => { let prev = zoom ? ev[k0][k] : 0, pts = [[t0, prev]]; ev.slice(zoom ? k0 + 1 : 0).forEach(e => { pts.push([e.ts, prev]); pts.push([e.ts, e[k]]); prev = e[k]; }); pts.push([tEnd, prev]); return pts.map(p => f1(X(p[0])) + "," + f1(Y(p[1]))).join(" "); };
+        const pW = passi("w"), base = H - Bm;
+        g += `<polygon points="${pW} ${f1(X(tEnd))},${base} ${f1(X(t0))},${base}" fill="url(#gfW)"/>`;
+        g += `<polyline points="${passi("m")}" fill="none" stroke="#60a5fa" stroke-width="1.6" stroke-dasharray="5 4" stroke-linecap="round" opacity=".95"/><polyline points="${pW}" fill="none" stroke="${cW}" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" filter="url(#gfGlow)"/>`;
         const colT = { dep: "#38bdf8", pre: "#a78bfa", win: "#34d399", loss: "#fb7185", pari: "#94a3b8", punt: "#facc15" }, usati = {};
         B.grafDati[id] = {};
-        ev.forEach((e, i) => { usati[e.tipo] = 1; const r = e.tipo === "punt" ? 3 : 4; g += `<circle cx="${f1(X(e.ts))}" cy="${f1(Y(e.w))}" r="${r}" fill="${colT[e.tipo]}" stroke="#0b1220" stroke-width="1.5"/><circle cx="${f1(X(e.ts))}" cy="${f1(Y(e.w))}" r="12" fill="transparent" style="cursor:pointer" onclick="bkInfoPunto('${id}',${i})"/>`;
-            B.grafDati[id][i] = `<b>${esc(fmtG(giornoLocale(e.ts + (e.tipo === "dep" || e.tipo === "pre" ? 3 * 3600000 : 0))))}</b> · ${e.testo}<br>Saldo del conto dopo: <b class="${cls(e.w)}">${soldi(e.w, true)}</b> · Soldi messi da te: <b>${soldi(e.m)}</b>`; });
-        // proposta A: tratto giallo = solo l'importo ancora in gioco (già scalato dal saldo)
-        if (inGioco > 0) { const xe = X(tEnd); g += `<line x1="${f1(xe)}" x2="${f1(xe)}" y1="${f1(Y(wFin))}" y2="${f1(Y(wTop))}" stroke="#facc15" stroke-width="2.5" stroke-dasharray="3 2"/><circle cx="${f1(xe)}" cy="${f1(Y(wTop))}" r="3.5" fill="#facc15" stroke="#0b1220" stroke-width="1.5"/><circle cx="${f1(xe)}" cy="${f1(Y(wTop))}" r="12" fill="transparent" style="cursor:pointer" onclick="bkInfoPunto('${id}','g')"/>`;
+        ev.forEach((e, i) => {
+            if (i < k0) return; usati[e.tipo] = 1; const cx = f1(X(e.ts)), cy = f1(Y(e.w));
+            if (e.tipo === "punt") g += `<circle cx="${cx}" cy="${cy}" r="3.2" fill="#0b1220" stroke="#facc15" stroke-width="1.7"/>`;
+            else g += `<circle cx="${cx}" cy="${cy}" r="${e.tipo === "win" || e.tipo === "loss" ? 5 : 4.6}" fill="${colT[e.tipo]}" stroke="#0b1220" stroke-width="2"/>`;
+            g += `<circle cx="${cx}" cy="${cy}" r="12" fill="transparent" style="cursor:pointer" onclick="bkInfoPunto('${id}',${i})"/>`;
+            const testo = i === k0 && k0 > 0 ? ev.slice(0, k0 + 1).map(z => z.testo).join("<br>") : e.testo;
+            B.grafDati[id][i] = `<b>${esc(fmtG(giornoLocale(e.ts + (e.tipo === "dep" || e.tipo === "pre" ? 3 * 3600000 : 0))))}</b> · ${testo}<br>Saldo del conto dopo: <b class="${cls(e.w)}">${soldi(e.w, true)}</b> · Soldi messi da te: <b>${soldi(e.m)}</b>`; });
+        if (inGioco > 0) { const xe = X(tEnd); g += `<line x1="${f1(xe)}" x2="${f1(xe)}" y1="${f1(Y(wFin))}" y2="${f1(Y(wTop))}" stroke="#facc15" stroke-width="3" stroke-linecap="round"/><circle cx="${f1(xe)}" cy="${f1(Y(wTop))}" r="4.5" fill="#facc15" stroke="#0b1220" stroke-width="2"><animate attributeName="r" values="4.5;6.5;4.5" dur="2.4s" repeatCount="indefinite"/></circle><circle cx="${f1(xe)}" cy="${f1(Y(wTop))}" r="12" fill="transparent" style="cursor:pointer" onclick="bkInfoPunto('${id}','g')"/>`;
             B.grafDati[id].g = `<b>In gioco</b> · ${nGioco} ${nGioco === 1 ? "giocata" : "giocate"} per <b class="iv">${soldi(inGioco)}</b>, già scalati dal saldo del conto.` + aperte.map(x => `<br>• ${descGiocata(x)} · ${esc(x.bk)} · puntata ${soldi(x.puntata)}${x.quotaEff ? " · se vince incassi " + soldi(x.puntata * x.quotaEff) + " lordi" : ""}`).join("") + `<br>Se perdono il saldo resta <b class="${cls(wFin)}">${soldi(wFin, true)}</b>; ogni giocata che vince aggiunge il suo incasso lordo.`; }
-        const et = [{ y: Y(wFin), h: 12, l: [num(uv(wFin), 2) + suf()], c: wFin >= mFin ? "#34d399" : "#fb7185" }, { y: Y(mFin), h: 12, l: [num(uv(mFin), 2) + suf()], c: "#60a5fa" }];
-        if (inGioco > 0) et.push({ y: Y(wTop), h: 22, l: ["in gioco", num(uv(inGioco), 2) + suf()], c: "#facc15" });
-        et.sort((a, b) => a.y - b.y); for (let i = 1; i < et.length; i++) { const mn2 = (et[i - 1].h + et[i].h) / 2; if (et[i].y - et[i - 1].y < mn2) et[i].y = et[i - 1].y + mn2; }
-        et.forEach(o => { const x0 = f1(X(tEnd) + 8); if (o.l.length === 1) g += `<text x="${x0}" y="${f1(o.y + 3.5)}" font-size="10.5" font-weight="700" fill="${o.c}">${esc(o.l[0])}</text>`; else g += `<text x="${x0}" y="${f1(o.y - 2.5)}" font-size="8.5" font-weight="600" fill="${o.c}">${esc(o.l[0])}</text><text x="${x0}" y="${f1(o.y + 8.5)}" font-size="10.5" font-weight="700" fill="${o.c}">${esc(o.l[1])}</text>`; });
-        const lg = [`<span><i style="background:${wFin >= mFin ? "#34d399" : "#fb7185"}"></i>Saldo del conto</span>`, `<span><i style="background:#60a5fa"></i>Soldi messi da te (depositi − prelievi)</span>`];
-        [["dep", "deposito"], ["pre", "prelievo"], ["win", "giocata vinta"], ["loss", "giocata persa"], ["pari", "giocata pari"], ["punt", "puntata giocata"]].forEach(a => { if (usati[a[0]]) lg.push(`<span><i style="background:${colT[a[0]]}"></i>${a[1]}</span>`); }); if (inGioco > 0) lg.push(`<span><i style="background:#facc15"></i>in gioco</span>`);
-        return `<div class="leg">${lg.join("")}</div><svg id="${id}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Curva del wallet">${g}</svg><div class="ginfo" id="${id}_info">Tocca un punto per vedere l'evento.</div><div class="tiny">Linee a gradini: il saldo scende quando giochi (puntata scalata, pallino giallo) e sale quando la giocata incassa (incasso lordo). La fascia tra le due linee è la differenza tra il saldo e i soldi messi da te: verde sopra, rosa sotto (anche mentre le puntate sono in gioco, perché quei soldi sono già fuori dal conto). Il tratto giallo a destra è solo l'importo ancora in gioco, già tolto dal saldo. Asse orizzontale: date.</div>`;
+        // etichette a pillola sulla destra
+        const et = [{ y: Y(wFin), h: 17, t: num(uv(wFin), 2) + suf(), c: cW }, { y: Y(mFin), h: 17, t: num(uv(mFin), 2) + suf(), c: "#60a5fa" }];
+        if (inGioco > 0) et.push({ y: Y(wTop), h: 26, t: num(uv(inGioco), 2) + suf(), c: "#facc15", tag: "in gioco" });
+        et.sort((a, b) => a.y - b.y); for (let i = 1; i < et.length; i++) { const m2 = (et[i - 1].h + et[i].h) / 2 + 1; if (et[i].y - et[i - 1].y < m2) et[i].y = et[i - 1].y + m2; }
+        et.forEach(o => { const x0 = X(tEnd) + 9, wd = Math.min(R - 12, o.t.length * 5.6 + 12); if (o.tag) g += `<text x="${f1(x0 + wd / 2)}" y="${f1(o.y - 9)}" text-anchor="middle" font-size="8.5" font-weight="600" fill="${o.c}">${o.tag}</text>`; const yy = o.tag ? o.y + 4 : o.y; g += `<rect x="${f1(x0)}" y="${f1(yy - 8)}" width="${f1(wd)}" height="16" rx="8" fill="${o.c}" fill-opacity=".16" stroke="${o.c}" stroke-opacity=".75"/><text x="${f1(x0 + wd / 2)}" y="${f1(yy + 3.6)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="${o.c}">${esc(o.t)}</text>`; });
+        const lg = [`<span><i style="background:${cW}"></i>Saldo del conto</span>`, `<span><i style="background:#60a5fa"></i>Soldi messi da te</span>`];
+        [["dep", "deposito"], ["pre", "prelievo"], ["win", "giocata vinta"], ["loss", "giocata persa"], ["pari", "giocata pari"]].forEach(a => { if (usati[a[0]]) lg.push(`<span><i style="background:${colT[a[0]]}"></i>${a[1]}</span>`); }); if (usati.punt) lg.push(`<span><i style="background:#0b1220;border:2px solid #facc15;width:7px;height:7px"></i>puntata giocata</span>`); if (inGioco > 0) lg.push(`<span><i style="background:#facc15"></i>in gioco</span>`);
+        const bt = (m, tx) => `<button type="button" class="b" style="width:auto;flex:1;max-width:120px;padding:5px 10px;font-size:11px;${(zoom ? "zoom" : "zero") === m ? "background:#1d4ed8;color:#fff" : "background:#0f172a;color:#94a3b8;border:1px solid #334155"}" onclick="bkWZoom('${m}')">${tx}</button>`;
+        return `<div style="display:flex;gap:6px;margin:4px 0 6px"><span class="tiny" style="align-self:center;white-space:nowrap">Scala:</span>${bt("zoom", "Ingrandita")}${bt("zero", "Da zero")}</div><div class="leg">${lg.join("")}</div><svg id="${id}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Curva del wallet">${g}</svg><div class="ginfo" id="${id}_info">Tocca un punto per vedere l'evento.</div><div class="tiny">${zoom ? "<b>Scala ingrandita: l'asse verticale non parte da zero</b>, così si vedono i movimenti piccoli. Per la scala completa tocca «Da zero». " : ""}Il saldo scende quando giochi (puntata scalata) e sale quando la giocata incassa (incasso lordo). La fascia colorata tra le due linee è la differenza tra saldo e soldi messi da te. Il tratto giallo a destra è l'importo ancora in gioco, già tolto dal saldo.</div>`;
     }
     function bkRenderPanoramica() {
         const GP = bkGP(), G = GP.filter(x => !x.dop && !x.rimb), nRimb = GP.filter(x => x.rimb).length, chiuse = G.filter(x => x.chiusa), sCh = chiuse.slice().sort((a, b) => a.ts - b.ts);
@@ -601,7 +613,7 @@
             <tr><td class="${wGio > 0 ? "iv" : ""}">Puntate ancora in gioco (già tolte dal saldo)</td><td class="n ${wGio > 0 ? "iv" : ""}">${wGio > 0 ? soldi(-wGio, true) : soldi(0)}</td></tr>
             ${wSosp > 0 ? `<tr><td class="neg">Puntate di giocate vinte senza vincita (già tolte dal saldo)</td><td class="n neg">${soldi(-wSosp, true)}</td></tr>` : ""}
             <tr><td><b>Saldo del conto</b></td><td class="n ${cls(wSv)}"><b>${soldi(wSv, true)}</b></td></tr></tbody></table>
-            <h3>Curva del wallet</h3>${graficoWallet(wGio)}
+            <h3>Curva del wallet</h3><div id="bkWGraf">${graficoWallet(wGio)}</div>
             <h3>Nuovo movimento</h3><div class="row2"><label class="f">Bookmaker<input id="mvBook" type="text" value="SISAL"></label><label class="f">Tipo<select id="mvTipo"><option value="deposito">Deposito</option><option value="prelievo">Prelievo</option></select></label></div>
             <div class="row2"><label class="f">Importo (€)<input id="mvImp" type="text" inputmode="decimal" placeholder="es. 50"></label><label class="f">Data<input id="mvData" type="date" value="${oggi}"></label></div>
             <label class="f">Nota (facoltativa)<input id="mvNota" type="text" placeholder="es. ricarica di dicembre"></label>
