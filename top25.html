@@ -7,7 +7,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
     <style>
-        .nbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:10px}
+        .nbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:10px}
         .nbar a{box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-height:34px;padding:4px 2px;font-size:11px;font-weight:700;line-height:1.2;white-space:nowrap;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;text-decoration:none}
         .tophead .nbar{margin:2px 0 8px}
                 html, body { max-width: 100%; overflow-x: hidden; }
@@ -142,7 +142,7 @@
 <body>
 <div class="tophead"><div class="wrap">
     <div class="r1"><div class="ti">🎯 TOP2.5<small>Over/Under 2.5 · Studio</small></div><button id="btnT25" type="button" onclick="top25Avvia()" class="btn pri">Aggiorna i dati</button></div>
-    <div class="nbar"><a href="index.html">1Sept</a><a href="studio.html">Studio</a><a href="schedine.html">Schedine</a><a href="bankroll.html">Bankroll</a></div>
+    <div class="nbar"><a href="index.html">1Sept</a><a href="studio.html">Studio</a><a href="schedine.html">Schedine</a><a href="bankroll.html">Bankroll</a><a href="routine.html">📋 Routine</a></div>
     <div class="tabs" id="t25Tabs">
         <button type="button" class="tab on" id="t25Tab_p" onclick="t25Tab('p')">Partite <span class="n" id="t25N_p"></span></button>
         <button type="button" class="tab" id="t25Tab_a" onclick="t25Tab('a')">Adatte all'Over <span class="n" id="t25N_a"></span></button>
