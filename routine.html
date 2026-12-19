@@ -65,6 +65,18 @@
         .log { font-size: 11px; border-top: 1px solid #1e293b; padding: 6px 0; }
         .log:first-child { border-top: 0; }
         .log b { color: #e2e8f0; }
+        /* STEP 1: fasi e esiti delle schedine (stessi nomi e colori in tutte le pagine) */
+        .fs{display:inline-block;font-size:9.5px;font-weight:800;letter-spacing:.05em;padding:2px 8px;border-radius:99px;border:1px solid;line-height:1.35;vertical-align:middle;white-space:nowrap}
+        .fs-prop{color:#bae6fd;background:rgba(12,74,110,.35);border-color:#0369a1}
+        .fs-salv{color:#c7d2fe;background:rgba(49,46,129,.35);border-color:#4f46e5}
+        .fs-gioc{color:#fde68a;background:rgba(120,53,15,.40);border-color:#d97706}
+        .fs-att{color:#cbd5e1;background:#1e293b;border-color:#475569}
+        .fs-vin{color:#bbf7d0;background:rgba(6,78,59,.55);border-color:#10b981}
+        .fs-per{color:#fecaca;background:rgba(127,29,29,.45);border-color:#ef4444}
+        details.fs-dove{margin-top:10px;background:rgba(12,26,46,.9);border:1px solid #1d4ed8;border-radius:12px;padding:9px 11px;font-size:11px;color:#cbd5e1;line-height:1.6}
+        details.fs-dove>summary{cursor:pointer;font-weight:700;color:#93c5fd}
+        details.fs-dove b{color:#fff}
+        details.fs-dove a{color:#7dd3fc;text-decoration:underline}
     </style>
 </head>
 <body>
@@ -72,6 +84,7 @@
     <h1>📋 Routine di gioco</h1>
     <div class="small muted" style="margin-top:3px">Passo dopo passo, per preparare le schedine da giocare su SISAL e SNAI.</div>
     <div class="nbar"><a href="index.html">1Sept</a><a href="studio.html">Studio</a><a href="schedine.html">Schedine</a><a href="top25.html">TOP2.5</a><a href="bankroll.html">Bankroll</a></div>
+    <details class="fs-dove" id="fsDove"><summary>🧭 Dove trovo le mie schedine</summary><span class="fs fs-prop">PROPOSTA</span> nella pagina dove la generi (non resta salvata)<br><span class="fs fs-salv">SALVATA</span> <a href="index.html">1Sept</a> › Bet › <i>Schedine salvate</i> · <a href="schedine.html">Schedine</a> › <i>Schedine salvate</i><br><span class="fs fs-gioc">GIOCATA</span> <a href="bankroll.html">Bankroll</a> › <i>Giocate</i> (esito: <span class="fs fs-att">IN ATTESA</span> <span class="fs fs-vin">VINTA</span> <span class="fs fs-per">PERSA</span>)</details>
 
     <div class="card" id="rtTesta">
         <div class="small muted" id="rtAgg">Caricamento…</div>
@@ -160,13 +173,13 @@
                   "Ogni pronostico ha l'etichetta **AFFIDABILE**, **NEUTRO** o **DA EVITARE**: parti dagli AFFIDABILI.",
                   "Usa i filtri: campionato, mercato, giorno, **quota minima** (le quote molto basse non valgono la pena) e «solo con quota del bookmaker».",
                   "Spunta i pronostici e tocca **Salva come multipla** (2–10 partite diverse) o **Salva come singole**.",
-                  "Le trovi nella scheda **5 · Liste Salvate**: lì tocca **Giocata su SISAL** (vedi sezione C)."].join("\n"),
+                  "Le trovi nella scheda **5 · Schedine salvate**: lì tocca **Giocata su SISAL** (vedi sezione C)."].join("\n"),
           evidenza: "Etichette calcolate sulle 921 partite dell'Archivio del 17/12. Dove il modello è più sicuro: 1X2 61,1% (livello banale 45,3%); Goal/No Goal 48,1% (livello banale 56,9%: peggio). Metodo nuovo, ancora da verificare in avanti: nessun risultato giocato." },
         { id: "m4", sez: "B", titolo: "Metodo 4 · 1Sept — Proposte singole e multiple (automatiche, senza filtri)", sub: "1Sept · Bet · scheda 1", link: ["index.html", "Apri 1Sept"], metodo: true, stato: "prova",
           passi: ["In **1Sept**, tocca **Bet** e apri la scheda **1 · Proposte — singole e multiple più affidabili**.",
                   "Tocca il pulsante verde **Genera Proposte** e aspetta il risultato.",
                   "Leggi per ogni selezione probabilità corretta e quota (segnalata se stimata). Salva le proposte che vuoi tenere.",
-                  "Le trovi nella scheda **5 · Liste Salvate**: lì tocca **Giocata su SISAL** (vedi sezione C)."].join("\n"),
+                  "Le trovi nella scheda **5 · Schedine salvate**: lì tocca **Giocata su SISAL** (vedi sezione C)."].join("\n"),
           evidenza: "Usa solo selezioni con probabilità corretta almeno 60% (singole) o 65% (multiple) e quota minima. In generale 1Sept azzecca il 48,3% sull'1X2 contro il 45,3% del livello banale (+3,0). Le proposte non sono ancora state verificate in avanti." },
         { id: "m5", sez: "B", titolo: "Metodo 5 · Schedine — Filtri di seconda generazione", sub: "Schedine · Schedine con filtri (seconda generazione)", link: ["schedine.html", "Apri Schedine"], metodo: true, stato: "prova",
           passi: ["Nella pagina **Schedine**, apri **Schedine con filtri (seconda generazione)**.",
@@ -182,7 +195,7 @@
         // ---- C. Registrare ----
         { id: "c1", sez: "C", titolo: "Registrare le giocate in Bankroll", sub: "Bankroll · Giocate", link: ["bankroll.html", "Apri Bankroll"], metodo: false,
           passi: ["Per le schedine di **Schedine** o **TOP2.5**: nella pagina **Schedine**, in «Schedine salvate», tocca **☐ Giocata su SISAL: no** sulla schedina che hai davvero giocato, così diventa **✔ Giocata su SISAL**. Vale anche se l'hai giocata su SNAI: serve solo a farla comparire in Bankroll.",
-                  "Per le liste di **1Sept** (schede 1 e 4 di Bet): nella scheda **5 · Liste Salvate** tocca **Giocata su SISAL** sulla lista giocata.",
+                  "Per le schedine di **1Sept** (schede 1 e 4 di Bet): nella scheda **5 · Schedine salvate** tocca **Giocata su SISAL** sulla schedina giocata.",
                   "Apri **Bankroll**, scheda **Giocate**, trova la schedina (le più recenti sono in alto).",
                   "Scegli il **Bookmaker** (**SISAL** è sempre quello iniziale: cambialo in **SNAI** se hai giocato lì), scrivi **Puntata** e, se serve, **Quota giocata** e le quote mancanti. Tocca **Salva**: la puntata viene tolta subito dal saldo.",
                   "Se la quota di una partita manca, scrivila nel campo «Quota manuale per questa partita»."].join("\n"), evidenza: "" },
