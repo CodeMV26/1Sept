@@ -137,6 +137,18 @@
         .man .bd h4{margin:12px 0 2px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--or)}
         .mtab{width:100%;border-collapse:collapse;font-size:11.5px;margin:6px 0}.mtab th,.mtab td{border-top:1px solid var(--ln);padding:5px 3px;text-align:left}.mtab th{color:var(--dim);font-size:10px;text-transform:uppercase}
         .amb{color:var(--am);font-size:12px}.rosa{color:var(--ro);font-size:12px}.verde{color:var(--gr);font-size:12px}
+        /* STEP 1: fasi e esiti delle schedine (stessi nomi e colori in tutte le pagine) */
+        .fs{display:inline-block;font-size:9.5px;font-weight:800;letter-spacing:.05em;padding:2px 8px;border-radius:99px;border:1px solid;line-height:1.35;vertical-align:middle;white-space:nowrap}
+        .fs-prop{color:#bae6fd;background:rgba(12,74,110,.35);border-color:#0369a1}
+        .fs-salv{color:#c7d2fe;background:rgba(49,46,129,.35);border-color:#4f46e5}
+        .fs-gioc{color:#fde68a;background:rgba(120,53,15,.40);border-color:#d97706}
+        .fs-att{color:#cbd5e1;background:#1e293b;border-color:#475569}
+        .fs-vin{color:#bbf7d0;background:rgba(6,78,59,.55);border-color:#10b981}
+        .fs-per{color:#fecaca;background:rgba(127,29,29,.45);border-color:#ef4444}
+        details.fs-dove{margin-top:10px;background:rgba(12,26,46,.9);border:1px solid #1d4ed8;border-radius:12px;padding:9px 11px;font-size:11px;color:#cbd5e1;line-height:1.6}
+        details.fs-dove>summary{cursor:pointer;font-weight:700;color:#93c5fd}
+        details.fs-dove b{color:#fff}
+        details.fs-dove a{color:#7dd3fc;text-decoration:underline}
     </style>
 </head>
 <body>
@@ -155,6 +167,7 @@
 <div class="wrap page">
     <div id="t25Kpi" class="tiles"></div>
     <div id="t25Stato" class="stato">Lettura dell'Archivio in corso…</div>
+    <details class="fs-dove" id="fsDove"><summary>🧭 Dove trovo le mie schedine</summary><span class="fs fs-prop">PROPOSTA</span> nella pagina dove la generi (non resta salvata)<br><span class="fs fs-salv">SALVATA</span> <a href="index.html">1Sept</a> › Bet › <i>Schedine salvate</i> · <a href="schedine.html">Schedine</a> › <i>Schedine salvate</i><br><span class="fs fs-gioc">GIOCATA</span> <a href="bankroll.html">Bankroll</a> › <i>Giocate</i> (esito: <span class="fs fs-att">IN ATTESA</span> <span class="fs fs-vin">VINTA</span> <span class="fs fs-per">PERSA</span>)</details>
     <details class="gar"><summary>ⓘ Garanzia di separazione</summary><b>Garanzia di separazione.</b> Questa pagina <b>legge</b> l'Archivio storico e il Palinsesto di 1Sept. Scrive (solo quando premi "Salva") e cancella (solo con conferma) <b>unicamente</b> nelle raccolte dello Studio: <code>studio_top25</code> (registro delle partite salvate) e <code>studio_schedine</code> (le schedine, le stesse della pagina Schedine). Non cambia niente in 1Sept.</details>
 
     <!-- ===== PARTITE (ex sezione 5) ===== -->
@@ -960,7 +973,7 @@
             T25_AD.sched = scelte;
             let h = `<div class="sumline">Proposte: <b>${scelte.length}</b> schedine da ${k} selezioni, tutte Over 2.5, scelte tra le ${pool.length} partite adatte migliori.</div>`;
             scelte.forEach((s, i) => {
-                h += `<div class="tk"><div class="h">Schedina ${i + 1} · ${k} selezioni</div>
+                h += `<div class="tk"><div class="h"><span class="fs fs-prop">PROPOSTA</span> Schedina ${i + 1} · ${k} selezioni</div>
                     <div style="color:var(--tx)">Probabilità stimata che siano <b>tutte</b> giuste: <b style="color:var(--am)">${t25Pct(s.p, 0)}</b> · ${s.quotaStimata ? `<span class="amb">quota totale non calcolabile: manca la quota vera di alcune partite</span>` : `quota totale <b>${s.quota.toFixed(2).replace(".", ",")}</b>`}</div>`;
                 s.legs.forEach(l => {
                     h += `<div class="lg"><div style="color:#e2e8f0">${t25Esc(l.p.squadraCasa)} – ${t25Esc(l.p.squadraOspite)} <span class="rs" style="font-size:10px;color:var(--dim)">${t25Esc(t25Data(l.dt))}</span></div>
@@ -1094,7 +1107,7 @@
             const righe = T25_RDOCS.map(d => Object.assign({ d: d }, t25EsitoDoc(d)));
             righe.sort((a, b) => (new Date(b.d.dataOraUTC).getTime() || 0) - (new Date(a.d.dataOraUTC).getTime() || 0) || String(a.d.id).localeCompare(String(b.d.id)));
             const nA = righe.filter(r => r.stato === "azzeccata").length, nS = righe.filter(r => r.stato === "sbagliata").length, nW = righe.length - nA - nS;
-            let h = `<div class="card"><h3>Registro TOP2.5</h3><div class="sum"><span class="chip">Partite salvate <b>${righe.length}</b></span><span class="chip w">azzeccate ${nA}</span><span class="chip l">sbagliate ${nS}</span><span class="chip p">in attesa ${nW}</span></div>`;
+            let h = `<div class="card"><h3>Registro partite segnalate</h3><div class="note" style="margin:0 0 6px">Qui restano le <b>partite</b> con la previsione Over/Under 2,5, non le scommesse. Le <b>schedine</b> di TOP2.5 si salvano in «Schedine salvate» (pagina Schedine).</div><div class="sum"><span class="chip">Partite salvate <b>${righe.length}</b></span><span class="chip w">azzeccate ${nA}</span><span class="chip l">sbagliate ${nS}</span><span class="chip p">in attesa ${nW}</span></div>`;
             if (nA + nS) {
                 const w = t25Wilson(nA, nA + nS);
                 h += `<div style="color:var(--tx);font-size:13px">Accuratezza sulle concluse: <b style="color:var(--am);font-size:16px">${t25Pct(nA / (nA + nS), 0)}</b> <span class="rs ${(nA + nS) < 50 ? "few" : ""}" style="font-size:10px">(da ${t25Pct(w.lo, 0)} a ${t25Pct(w.hi, 0)} · n=${nA + nS}${(nA + nS) < 50 ? " · pochi dati" : ""})</span></div>`;
