@@ -18,7 +18,7 @@
         .card { background: rgba(15,23,42,.65); border: 1px solid rgba(51,65,85,.8); border-radius: 22px; padding: 14px; margin-top: 12px; }
         .sep { background: rgba(6,78,59,.35); border: 1px solid rgba(6,95,70,.6); color: #a7f3d0; border-radius: 14px; padding: 9px 11px; font-size: 11px; margin-top: 10px; }
         .muted { color: #94a3b8; } .small { font-size: 11px; } .tiny { font-size: 10px; color: #64748b; }
-        .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 12px; }
+        .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 12px; }
         .tab { background: #0f172a; border: 1px solid #334155; color: #94a3b8; border-radius: 12px; padding: 7px 2px; font-size: 10px; font-weight: 600; text-align: center; cursor: pointer; line-height: 1.25; }
         .tab span { display: block; font-size: 16px; }
         .tab.on { background: #92400e; border-color: #f59e0b; color: #fff; }
@@ -84,6 +84,11 @@
         .fs-vin{color:#bbf7d0;background:rgba(6,78,59,.55);border-color:#10b981}
         .fs-per{color:#fecaca;background:rgba(127,29,29,.45);border-color:#ef4444}
         details.fs-dove{margin-top:10px;background:rgba(12,26,46,.9);border:1px solid #1d4ed8;border-radius:12px;padding:9px 11px;font-size:11px;color:#cbd5e1;line-height:1.6}
+        .mt-tag{display:inline-block;font-size:10px;padding:2px 8px;border-radius:99px;background:#0b1220;border:1px solid #334155;color:#e2e8f0;vertical-align:middle}
+        details.tt{background:rgba(2,6,23,.6);border:1px solid #1e293b;border-left-width:4px;border-radius:14px;padding:9px 10px;margin-top:8px}
+        details.tt.vinta{border-left-color:#10b981} details.tt.persa{border-left-color:#ef4444} details.tt.cashout{border-left-color:#38bdf8}
+        details.tt>summary{cursor:pointer;list-style:none} details.tt>summary::-webkit-details-marker{display:none}
+        table.tmet{width:100%;border-collapse:collapse;font-size:11px} table.tmet th{font-size:9px;text-transform:uppercase;color:#64748b;text-align:right;padding:3px 2px;border-bottom:1px solid #334155} table.tmet td{padding:5px 2px;border-bottom:1px solid #1e293b;text-align:right} table.tmet th:first-child,table.tmet td:first-child{text-align:left}
         details.fs-dove>summary{cursor:pointer;font-weight:700;color:#93c5fd}
         details.fs-dove b{color:#fff}
         details.fs-dove a{color:#7dd3fc;text-decoration:underline}
@@ -107,6 +112,7 @@
     <nav class="tabs">
         <button type="button" class="tab on" id="bkTab_p" onclick="bkTab('p')"><span>📊</span>Panoramica</button>
         <button type="button" class="tab" id="bkTab_g" onclick="bkTab('g')"><span>🎟️</span>Giocate<i class="pal" id="bkPallino" style="display:none"></i></button>
+        <button type="button" class="tab" id="bkTab_t" onclick="bkTab('t')"><span>📚</span>Tutte le schedine</button>
         <button type="button" class="tab" id="bkTab_s" onclick="bkTab('s')"><span>🗂️</span>Storico</button>
         <button type="button" class="tab" id="bkTab_a" onclick="bkTab('a')"><span>🔎</span>Analisi</button>
         <button type="button" class="tab" id="bkTab_r" onclick="bkTab('r')"><span>⚠️</span>Rischio</button>
@@ -118,6 +124,7 @@
     <section class="card" id="bkPeriodo"></section>
     <section class="panel on" id="bkP_p"><div class="card"><div class="muted small">Caricamento…</div></div></section>
     <section class="panel" id="bkP_g"><div class="card"><div class="muted small">Caricamento…</div></div></section>
+    <section class="panel" id="bkP_t"><div class="card"><div class="muted small">Caricamento…</div></div></section>
     <section class="panel" id="bkP_s"><div class="card"><div class="muted small">Caricamento…</div></div></section>
     <section class="panel" id="bkP_a"><div class="card"><div class="muted small">Caricamento…</div></div></section>
     <section class="panel" id="bkP_r"><div class="card"><div class="muted small">Caricamento…</div></div></section>
@@ -149,7 +156,7 @@
 
     // ===== Stato in memoria =====
     const IMP_DEF = { tipo: "impostazioni", valoreUnita: 1, budgetMensile: null, sogliaAvviso: 80, vista: "euro" };
-    let B = { schedine: [], perId: {}, imp: Object.assign({}, IMP_DEF), gioc: {}, mov: [], g: [], calMese: null, caricato: false, filtroG: "tutte", filtroStato: "tutti", filtroMese: "tutti", nListe: 0, nListeSisal: 0, erroreListe: null, periodo: { tipo: "tutto", da: "", a: "" }, storicoVista: "mese", calGiorno: null };
+    let B = { schedine: [], perId: {}, imp: Object.assign({}, IMP_DEF), gioc: {}, mov: [], g: [], calMese: null, tutte: [], fT: { fase: "tutte", esito: "tutti", metodo: "tutti", bk: "tutti" }, caricato: false, filtroG: "tutte", filtroStato: "tutti", filtroMese: "tutti", nListe: 0, nListeSisal: 0, erroreListe: null, periodo: { tipo: "tutto", da: "", a: "" }, storicoVista: "mese", calGiorno: null };
 
     // ===== Utilità =====
     function esc(s) { return String(s === null || s === undefined ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
@@ -284,8 +291,8 @@
         try {
             const sc = []; (await db.collection(BK_LEGGE_SCHEDINE).get()).forEach(d => sc.push(Object.assign({ id: d.id }, d.data())));
             const perId = {}; (await db.collection(BK_LEGGE_ARCHIVIO).get()).forEach(d => { const r = d.data(); if (r && r.matchId !== undefined && r.risultatoReale) perId[String(r.matchId)] = r.risultatoReale; });
-            let liste = [], erroreListe = null, nListe = 0, nListeSisal = 0;
-            try { (await db.collection(BK_LEGGE_LISTE).get()).forEach(d => { const l = Object.assign({ id: d.id }, d.data()); nListe++; if (l.giocataSisal === true) { nListeSisal++; liste.push(normalizzaLista1Sept(l)); } }); }
+            let liste = [], listeTutte = [], erroreListe = null, nListe = 0, nListeSisal = 0;
+            try { (await db.collection(BK_LEGGE_LISTE).get()).forEach(d => { const l = Object.assign({ id: d.id }, d.data()); nListe++; const nl = normalizzaLista1Sept(l); listeTutte.push(nl); if (l.giocataSisal === true) { nListeSisal++; liste.push(nl); } }); }
             catch (e) { console.error(e); erroreListe = e && e.message ? e.message : String(e); }
             const gioc = {}, mov = []; let imp = Object.assign({}, IMP_DEF);
             (await db.collection(BK_RACCOLTA).get()).forEach(d => {
@@ -294,7 +301,7 @@
                 else if (x.tipo === "giocata" && x.schedinaId) gioc[x.schedinaId] = x;
                 else if (x.tipo === "movimento") mov.push(Object.assign({ id: d.id }, x));
             });
-            B.nListe = nListe; B.nListeSisal = nListeSisal; B.erroreListe = erroreListe; B.schedine = sc.concat(liste); B.perId = perId; B.gioc = gioc; B.mov = mov; B.imp = imp; B.caricato = true;
+            B.nListe = nListe; B.nListeSisal = nListeSisal; B.erroreListe = erroreListe; B.schedine = sc.concat(liste); B.tutte = sc.concat(listeTutte); B.perId = perId; B.gioc = gioc; B.mov = mov; B.imp = imp; B.caricato = true;
             const nS = sc.filter(d => d.giocataSisal === true).length;
             st.innerHTML = `Dati letti: <b>${sc.length}</b> schedine salvate dello Studio, di cui <b>${nS}</b> con «Giocata su SISAL»; <b>${nListe}</b> schedine salvate di 1Sept, di cui <b>${nListeSisal}</b> con «Giocata su SISAL».${erroreListe ? ` <span class="neg">Liste di 1Sept non lette: ${esc(erroreListe)}</span>` : ""}`;
             bkRender();
@@ -305,13 +312,13 @@
     }
 
     function bkTab(k) {
-        ["p", "g", "s", "a", "r", "w", "c", "i"].forEach(x => { document.getElementById("bkTab_" + x).classList.toggle("on", x === k); document.getElementById("bkP_" + x).classList.toggle("on", x === k); });
+        ["p", "g", "t", "s", "a", "r", "w", "c", "i"].forEach(x => { document.getElementById("bkTab_" + x).classList.toggle("on", x === k); document.getElementById("bkP_" + x).classList.toggle("on", x === k); });
         document.getElementById("bkPeriodo").style.display = ["p", "s", "a", "r"].indexOf(k) >= 0 ? "" : "none";
     }
     function bkRender() {
         B.g = calcolaGiocate(); bkAggiornaPallino();
         if (!B.calMese) B.calMese = giornoLocale(Date.now()).slice(0, 7);
-        bkRenderPeriodo(); bkRenderPanoramica(); bkRenderGiocate(); bkRenderStorico(); bkRenderAnalisi(); bkRenderRischio(); bkRenderWallet(); bkRenderCalendario(); bkRenderImpostazioni();
+        bkRenderPeriodo(); bkRenderPanoramica(); bkRenderGiocate(); bkRenderTutte(); bkRenderStorico(); bkRenderAnalisi(); bkRenderRischio(); bkRenderWallet(); bkRenderCalendario(); bkRenderImpostazioni();
     }
     function bkAggiornaPallino() { const n = B.g.filter(x => x.inGioco).length, e = document.getElementById("bkPallino"); e.style.display = n ? "" : "none"; e.textContent = n; e.setAttribute("aria-label", n + (n === 1 ? " giocata in gioco" : " giocate in gioco")); }
     function bkRenderPerPeriodo() { bkRenderPeriodo(); bkRenderPanoramica(); bkRenderStorico(); bkRenderAnalisi(); bkRenderRischio(); }
@@ -531,6 +538,70 @@
         try { await bkCancella("g_" + id); delete B.gioc[id]; bkRender(); } catch (err) { alert("Errore: " + (err && err.message ? err.message : err)); }
     }
 
+
+
+    // ===== STEP 2 · Tutte le schedine (sola lettura: elenco unico di 1Sept + Schedine + TOP2.5) =====
+    const METODI = [["m1", "1 · TOP2.5 classi"], ["m2", "2 · TOP2.5 adatte"], ["m3", "3 · Affidabilità %"], ["m4", "4 · 1Sept automatiche"], ["m5", "5 · Filtri 2ª gen."], ["m6", "6 · Proposte Studio"], ["mm", "Fatte a mano"]];
+    function metodoDi(d) {
+        if (d.src === "1sept") {
+            if (!d.tipo) return "mm";
+            return /^Da affidabilit/i.test(String(d.tipoEtichetta || "")) ? "m3" : "m4";
+        }
+        if (d.generatore === "filtri") return "m5";
+        if (d.generatore === "top25") return (d.creataDa === "manuale" || d.origine === "classi") ? "m1" : "m2";
+        return "m6";
+    }
+    function nomeMetodo(k) { const m = METODI.find(x => x[0] === k); return m ? m[1] : k; }
+    function badgeEsitoT(stato) {
+        return stato === "vinta" ? '<span class="fs fs-vin">VINTA</span>' : (stato === "persa" ? '<span class="fs fs-per">PERSA</span>' : (stato === "cashout" ? '<span class="fs fs-att">CASHOUT</span>' : (stato === "rimborsata" ? '<span class="fs fs-att">RIMBORSATA</span>' : '<span class="fs fs-att">IN ATTESA</span>')));
+    }
+    function tuttePreparate() {
+        const perG = {}; B.g.forEach(x => { perG[x.id] = x; });
+        return B.tutte.map(d => {
+            const st = statoSchedina(d, B.perId), gx = perG[d.id] || null, gioc = d.giocataSisal === true;
+            const stato = (gioc && gx && !gx.dop) ? gx.stato : st.stato;
+            const legs = d.legs || [], qs = legs.map(quotaLegVera);
+            const quota = (gioc && gx && gx.quotaEff) ? gx.quotaEff : (legs.length && qs.every(q => q) ? qs.reduce((a, b) => a * b, 1) : null);
+            const ts = Number(d.creataIlTs) || Date.parse(d.creataIl) || 0;
+            return { d, id: d.id, gioc, stato, esiti: st.esiti, metodo: metodoDi(d), quota, ts, bk: gioc ? ((gx && gx.bk) || "SISAL") : null, puntata: gioc && gx ? gx.puntata : null };
+        }).sort((a, b) => b.ts - a.ts);
+    }
+    function bkRenderTutte() {
+        const T = tuttePreparate(), F = B.fT;
+        const n = (f) => T.filter(f).length;
+        const bks = Array.from(new Set(T.map(x => x.bk).filter(Boolean))).sort();
+        if (F.bk !== "tutti" && bks.indexOf(F.bk) < 0) F.bk = "tutti";
+        const opt = (arr, cur) => arr.map(o => `<option value="${esc(o[0])}" ${cur === o[0] ? "selected" : ""}>${esc(o[1])}</option>`).join("");
+        const V = T.filter(x => (F.fase === "tutte" || (F.fase === "giocata" ? x.gioc : !x.gioc)) && (F.esito === "tutti" || x.stato === F.esito) && (F.metodo === "tutti" || x.metodo === F.metodo) && (F.bk === "tutti" || x.bk === F.bk));
+        let h = `<div class="card"><h2>Tutte le schedine</h2>
+            <div class="small" id="ttRiepilogo">Qui c'è tutto in un solo elenco: <b>${T.length}</b> schedine salvate (1Sept + Schedine + TOP2.5) · <span class="fs fs-gioc">GIOCATE ${n(x => x.gioc)}</span> · <span class="fs fs-att">IN ATTESA ${n(x => x.stato === "in attesa")}</span> <span class="fs fs-vin">VINTE ${n(x => x.stato === "vinta")}</span> <span class="fs fs-per">PERSE ${n(x => x.stato === "persa")}</span>${n(x => x.stato === "cashout" || x.stato === "rimborsata") ? ` <span class="fs fs-att">ALTRE ${n(x => x.stato === "cashout" || x.stato === "rimborsata")}</span>` : ""}</div>
+            <div class="tiny" style="margin-top:3px">Sola lettura: da qui non cambia, non salva e non elimina nulla. Per giocare o eliminare vai nella pagina dove l'hai salvata. Le proposte non salvate non compaiono: restano solo nella pagina che le genera.</div>
+            <div class="row2" style="margin-top:8px"><label class="f">Fase<select id="ttFase" onchange="B.fT.fase=this.value;bkRenderTutte()">${opt([["tutte", "Tutte"], ["salvata", "Solo SALVATE (non giocate)"], ["giocata", "Solo GIOCATE"]], F.fase)}</select></label>
+            <label class="f">Esito<select id="ttEsito" onchange="B.fT.esito=this.value;bkRenderTutte()">${opt([["tutti", "Tutti"], ["in attesa", "In attesa"], ["vinta", "Vinte"], ["persa", "Perse"], ["cashout", "Con cashout"], ["rimborsata", "Rimborsate"]], F.esito)}</select></label></div>
+            <div class="row2"><label class="f">Metodo<select id="ttMetodo" onchange="B.fT.metodo=this.value;bkRenderTutte()">${opt([["tutti", "Tutti"]].concat(METODI), F.metodo)}</select></label>
+            <label class="f">Bookmaker<select id="ttBk" onchange="B.fT.bk=this.value;bkRenderTutte()">${opt([["tutti", "Tutti"]].concat(bks.map(b => [b, b])), F.bk)}</select></label></div>
+            <div class="tiny" id="ttConta">Visibili ${V.length} schedine su ${T.length}. I filtri non cancellano niente: cambiano solo l'elenco.</div></div>`;
+        // tabella per metodo: selezioni DIVERSE (stessa partita e stesso pronostico contati una volta per metodo) con risultato noto
+        const per = {}; METODI.forEach(m => { per[m[0]] = { sched: 0, visti: {}, noti: 0, ok: 0 }; });
+        T.forEach(x => {
+            const o = per[x.metodo]; o.sched++;
+            (x.d.legs || []).forEach((l, j) => { const e = x.esiti[j]; if (e === null) return; const k = chiaveSel(l); if (o.visti[k]) return; o.visti[k] = 1; o.noti++; if (e) o.ok++; });
+        });
+        h += `<div class="card"><h3>Per metodo — selezioni azzeccate</h3><table class="tmet" id="ttMetodi"><thead><tr><th>Metodo</th><th>Sched.</th><th>Partite</th><th>Azzeccate</th></tr></thead><tbody>${METODI.map(m => { const o = per[m[0]]; return `<tr><td>${esc(m[1])}</td><td>${o.sched}</td><td>${o.noti}</td><td class="${o.noti && o.noti < 50 ? "iv" : ""}">${o.noti ? pct(o.ok / o.noti) : "—"}</td></tr>`; }).join("")}</tbody></table>
+            <div class="tiny" style="margin-top:5px">«Partite» = selezioni diverse con risultato noto (la stessa partita con lo stesso pronostico conta una volta per metodo). Sotto 50 partite concluse le differenze tra metodi sono rumore (regola della Routine): finché sono meno di 50 la percentuale è in giallo. Misura quante selezioni hai azzeccato, non quanto hai guadagnato; nessun metodo garantisce vincite.</div></div>`;
+        if (!V.length) h += `<div class="avv blu" id="ttVuoto">Nessuna schedina con questi filtri.</div>`;
+        V.forEach(x => {
+            const d = x.d, legs = d.legs || [], pen = x.esiti.filter(e => e === null).length;
+            const sub = x.gioc ? `${esc(x.bk)} · puntata ${x.puntata > 0 ? num(x.puntata, 2) + " €" : "—"} · ` : "non giocata · ";
+            h += `<details class="tt ${x.stato}" id="tt_${esc(x.id)}"><summary><div>${x.gioc ? '<span class="fs fs-gioc">GIOCATA</span>' : '<span class="fs fs-salv">SALVATA</span>'} ${badgeEsitoT(x.stato)} <span class="mt-tag">${esc(nomeMetodo(x.metodo))}</span></div>
+                <div style="font-weight:700;color:#f1f5f9;margin-top:3px">${legs.length === 1 ? "Singola" : "Schedina da " + legs.length} · salvata ${esc(formattaData(d.creataIl || d.creataIlTs))}${d.src === "1sept" ? " · 1Sept" : ""}</div>
+                <div class="small muted">${sub}${legs.length} ${legs.length === 1 ? "selezione" : "selezioni"}${x.quota ? " · quota " + num(x.quota, 2) : ""}${pen && x.stato === "in attesa" ? " · " + pen + " da giocare" : ""} · tocca per aprire ▾</div></summary>`;
+            legs.forEach((l, j) => { const e = x.esiti[j]; h += `<div class="small" style="border-top:1px solid #1e293b;margin-top:5px;padding-top:5px">${e === null ? "⏳" : (e ? "✅" : "❌")} ${esc(l.casa)} – ${esc(l.ospite)}: <b>${esc(etichettaEsito(l))}</b>${quotaLegVera(l) ? " · quota " + num(quotaLegVera(l), 2) : ""}</div>`; });
+            if (!x.gioc) h += `<div class="tiny" style="margin-top:6px">Per giocarla: ${d.src === "1sept" ? "1Sept › Bet › Schedine salvate" : "pagina Schedine › Schedine salvate"} › «Giocata su SISAL».</div>`;
+            h += `</details>`;
+        });
+        document.getElementById("bkP_t").innerHTML = h;
+    }
 
     // ===== 3 · Analisi =====
     function riga4(nome, n, h, extra) {
