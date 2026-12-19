@@ -12,6 +12,18 @@
         .nbar a{box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-height:34px;padding:4px 2px;font-size:11px;font-weight:700;line-height:1.2;white-space:nowrap;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;text-decoration:none}
                 html, body { max-width: 100%; overflow-x: hidden; }
         body { background: #020617; color: #cbd5e1; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+            /* STEP 1: fasi e esiti delle schedine (stessi nomi e colori in tutte le pagine) */
+        .fs{display:inline-block;font-size:9.5px;font-weight:800;letter-spacing:.05em;padding:2px 8px;border-radius:99px;border:1px solid;line-height:1.35;vertical-align:middle;white-space:nowrap}
+        .fs-prop{color:#bae6fd;background:rgba(12,74,110,.35);border-color:#0369a1}
+        .fs-salv{color:#c7d2fe;background:rgba(49,46,129,.35);border-color:#4f46e5}
+        .fs-gioc{color:#fde68a;background:rgba(120,53,15,.40);border-color:#d97706}
+        .fs-att{color:#cbd5e1;background:#1e293b;border-color:#475569}
+        .fs-vin{color:#bbf7d0;background:rgba(6,78,59,.55);border-color:#10b981}
+        .fs-per{color:#fecaca;background:rgba(127,29,29,.45);border-color:#ef4444}
+        details.fs-dove{margin-top:10px;background:rgba(12,26,46,.9);border:1px solid #1d4ed8;border-radius:12px;padding:9px 11px;font-size:11px;color:#cbd5e1;line-height:1.6}
+        details.fs-dove>summary{cursor:pointer;font-weight:700;color:#93c5fd}
+        details.fs-dove b{color:#fff}
+        details.fs-dove a{color:#7dd3fc;text-decoration:underline}
     </style>
 </head>
 <body class="min-h-screen">
@@ -21,6 +33,7 @@
         <h1 class="text-sm font-bold tracking-widest text-emerald-400 uppercase">🔬 Studio parallelo</h1>
         <p class="text-xs text-slate-400 mt-1">Mercati: <b class="text-slate-200">1X2</b> e <b class="text-slate-200">Over/Under 2.5</b>. Pagina separata da 1Sept.</p>
         <div class="nbar"><a href="index.html">1Sept</a><a href="schedine.html">Schedine</a><a href="top25.html">TOP2.5</a><a href="bankroll.html">Bankroll</a><a href="routine.html">📋 Routine</a></div>
+        <details class="fs-dove" id="fsDove"><summary>🧭 Dove trovo le mie schedine</summary><span class="fs fs-prop">PROPOSTA</span> nella pagina dove la generi (non resta salvata)<br><span class="fs fs-salv">SALVATA</span> <a href="index.html">1Sept</a> › Bet › <i>Schedine salvate</i> · <a href="schedine.html">Schedine</a> › <i>Schedine salvate</i><br><span class="fs fs-gioc">GIOCATA</span> <a href="bankroll.html">Bankroll</a> › <i>Giocate</i> (esito: <span class="fs fs-att">IN ATTESA</span> <span class="fs fs-vin">VINTA</span> <span class="fs fs-per">PERSA</span>)</details>
         <div class="mt-3 p-3 rounded-xl bg-emerald-950/40 border border-emerald-800/50 text-[11px] text-emerald-200 leading-relaxed">
             <b>Garanzia di separazione.</b> Questa pagina <b>legge soltanto</b> Archivio, Palinsesto e parametri dell'app. Scrive <b>solo</b> in raccolte il cui nome inizia per <code>studio_</code>. Non cambia il modello, i pronostici congelati, le proposte, le quote né i pesi dell'app.
         </div>
