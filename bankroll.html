@@ -83,7 +83,11 @@
         .fs-att{color:#cbd5e1;background:#1e293b;border-color:#475569}
         .fs-vin{color:#bbf7d0;background:rgba(6,78,59,.55);border-color:#10b981}
         .fs-per{color:#fecaca;background:rgba(127,29,29,.45);border-color:#ef4444}
+        .mlet{display:inline-block;min-width:18px;text-align:center;font-weight:800;font-size:10px;line-height:1.5;color:#fde68a;background:rgba(120,53,15,.45);border:1px solid #d97706;border-radius:6px;padding:0 5px;margin-right:4px;vertical-align:middle}
         details.fs-dove{margin-top:10px;background:rgba(12,26,46,.9);border:1px solid #1d4ed8;border-radius:12px;padding:9px 11px;font-size:11px;color:#cbd5e1;line-height:1.6}
+        button.mlbtn{cursor:pointer;font-family:inherit;margin-right:6px;min-width:26px;padding:2px 6px} button.mlbtn.on{background:#92400e;color:#fff}
+        tr.mbox td{padding:6px 4px;background:#0b1220;text-align:left} .mbx{border:1px solid #d97706;border-radius:12px;padding:8px} .mbx b{color:#fff}
+        .mbt{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px} a.mgo{display:block;background:#0f172a;border:1px solid #38bdf8;color:#e0f2fe;border-radius:10px;padding:7px 4px;text-align:center;font-weight:700;font-size:11px;text-decoration:none} a.mgo small{display:block;font-weight:400;color:#94a3b8;font-size:9.5px}
         .mt-tag{display:inline-block;font-size:10px;padding:2px 8px;border-radius:99px;background:#0b1220;border:1px solid #334155;color:#e2e8f0;vertical-align:middle}
         details.tt{background:rgba(2,6,23,.6);border:1px solid #1e293b;border-left-width:4px;border-radius:14px;padding:9px 10px;margin-top:8px}
         details.tt.vinta{border-left-color:#10b981} details.tt.persa{border-left-color:#ef4444} details.tt.cashout{border-left-color:#38bdf8}
@@ -102,7 +106,7 @@
         <p class="small muted" style="margin:6px 0 0">Pagina di Studio, separata da 1Sept.</p>
         <div class="nbar"><button type="button" id="bkBtnAgg" onclick="bkCarica()">Aggiorna i dati</button><a href="index.html">1Sept</a><a href="studio.html">Studio</a><a href="schedine.html">Schedine</a><a href="top25.html">TOP2.5</a><a href="routine.html">📋 Routine</a></div>
         <div id="bkStato" class="small muted" style="margin-top:8px">Lettura dei dati in corso…</div>
-        <details class="fs-dove" id="fsDove"><summary>🧭 Dove trovo le mie schedine</summary><span class="fs fs-prop">PROPOSTA</span> nella pagina dove la generi (non resta salvata)<br><span class="fs fs-salv">SALVATA</span> <a href="index.html">1Sept</a> › Bet › <i>Schedine salvate</i> · <a href="schedine.html">Schedine</a> › <i>Schedine salvate</i><br><span class="fs fs-gioc">GIOCATA</span> Bankroll › <i>Giocate</i> (esito: <span class="fs fs-att">IN ATTESA</span> <span class="fs fs-vin">VINTA</span> <span class="fs fs-per">PERSA</span>)</details>
+        <details class="fs-dove" id="fsDove"><summary>🧭 Dove trovo le mie schedine</summary><span class="fs fs-prop">PROPOSTA</span> nella pagina dove la generi (non resta salvata)<br><span class="fs fs-salv">SALVATA</span> <a href="index.html">1Sept</a> › Bet › <i>Schedine salvate</i> · <a href="schedine.html">Schedine</a> › <i>Schedine salvate</i><br><span class="fs fs-gioc">GIOCATA</span> Bankroll › <i>Giocate</i> (esito: <span class="fs fs-att">IN ATTESA</span> <span class="fs fs-vin">VINTA</span> <span class="fs fs-per">PERSA</span>)<br><b>Metodi (lettere):</b> <span class="mlet">A</span> TOP2.5 classi · <span class="mlet">B</span> TOP2.5 adatte all'Over · <span class="mlet">C</span> 1Sept affidabilità % · <span class="mlet">D</span> 1Sept automatiche · <span class="mlet">E</span> Schedine filtri 2ª gen. · <span class="mlet">F</span> Schedine proposte dallo Studio · <span class="mlet">H</span> 1Sept Handmade (fatte a mano)</details>
         <details class="info" id="bkInfoBox"><summary>ℹ️ Garanzia di separazione e regole della pagina</summary>
             <div class="sep"><b>Garanzia di separazione.</b> Questa pagina <b>legge soltanto</b> le schedine dello Studio (<code>studio_schedine</code>), le schedine salvate di 1Sept (<code>liste_selezioni</code>) e i risultati dell'Archivio di 1Sept. Scrive (e, solo con conferma, cancella) <b>solo</b> nella raccolta <code>studio_bankroll</code>. Non cambia nulla in 1Sept né nelle schedine salvate.</div>
             <div class="avv blu">Qui entrano <b>solo le giocate con «Giocata su SISAL» attivo</b>: le schedine dello Studio (pulsante nella pagina Schedine, in «Schedine salvate») e le schedine di 1Sept (pulsante in «Schedine salvate»). Se la stessa giocata è in entrambi, conta quella dello Studio. Il saldo mostra come stanno andando le giocate: non è una previsione e non garantisce guadagni.</div>
@@ -156,7 +160,7 @@
 
     // ===== Stato in memoria =====
     const IMP_DEF = { tipo: "impostazioni", valoreUnita: 1, budgetMensile: null, sogliaAvviso: 80, vista: "euro" };
-    let B = { schedine: [], perId: {}, imp: Object.assign({}, IMP_DEF), gioc: {}, mov: [], g: [], calMese: null, tutte: [], fT: { fase: "tutte", esito: "tutti", metodo: "tutti", bk: "tutti" }, caricato: false, filtroG: "tutte", filtroStato: "tutti", filtroMese: "tutti", nListe: 0, nListeSisal: 0, erroreListe: null, periodo: { tipo: "tutto", da: "", a: "" }, storicoVista: "mese", calGiorno: null };
+    let B = { schedine: [], perId: {}, imp: Object.assign({}, IMP_DEF), gioc: {}, mov: [], g: [], calMese: null, tutte: [], ttMet: null, fT: { fase: "tutte", esito: "tutti", metodo: "tutti", bk: "tutti" }, caricato: false, filtroG: "tutte", filtroStato: "tutti", filtroMese: "tutti", nListe: 0, nListeSisal: 0, erroreListe: null, periodo: { tipo: "tutto", da: "", a: "" }, storicoVista: "mese", calGiorno: null };
 
     // ===== Utilità =====
     function esc(s) { return String(s === null || s === undefined ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
@@ -209,7 +213,8 @@
         const stato = d.esito || (esiti.some(e => e === false) ? "persa" : ((esiti.length && esiti.every(e => e !== null)) ? "vinta" : "in attesa"));
         return { esiti, stato };
     }
-    function origineSchedina(d) {
+    function origineSchedina(d) { const L = letteraMetodo(metodoDi(d)); return L + " · " + origineSchedinaTesto(d); }
+    function origineSchedinaTesto(d) {
         if (d.src === "1sept") return "1Sept · " + (d.tipoEtichetta || "schedina salvata");
         if (d.generatore === "filtri") return "generatore con filtri";
         if (d.generatore === "top25") return (d.creataDa === "manuale" || d.origine === "classi") ? "TOP2.5 · classi" : "TOP2.5 · adatte all'Over";
@@ -541,7 +546,16 @@
 
 
     // ===== STEP 2 · Tutte le schedine (sola lettura: elenco unico di 1Sept + Schedine + TOP2.5) =====
-    const METODI = [["m1", "1 · TOP2.5 classi"], ["m2", "2 · TOP2.5 adatte"], ["m3", "3 · Affidabilità %"], ["m4", "4 · 1Sept automatiche"], ["m5", "5 · Filtri 2ª gen."], ["m6", "6 · Proposte Studio"], ["mm", "Fatte a mano"]];
+    const METODI = [["m1", "A", "TOP2.5 classi"], ["m2", "B", "TOP2.5 adatte"], ["m3", "C", "Affidabilità %"], ["m4", "D", "1Sept automatiche"], ["m5", "E", "Filtri 2ª gen."], ["m6", "F", "Proposte Studio"], ["mm", "H", "1Sept Handmade"]];
+    const MLINK = {
+        m1: { g: ["top25.html#classi", "TOP2.5 › Partite › Classi delle partite e schedine"], s: ["schedine.html#salvate", "Schedine › Schedine salvate (gruppo TOP2.5)"] },
+        m2: { g: ["top25.html#adatte", "TOP2.5 › Adatte all'Over"], s: ["schedine.html#salvate", "Schedine › Schedine salvate (gruppo TOP2.5)"] },
+        m3: { g: ["index.html#bet4", "1Sept › Bet › scheda 4"], s: ["index.html#bet5", "1Sept › Bet › scheda 5 Schedine salvate"] },
+        m4: { g: ["index.html#bet1", "1Sept › Bet › scheda 1"], s: ["index.html#bet5", "1Sept › Bet › scheda 5 Schedine salvate"] },
+        m5: { g: ["schedine.html#sezFiltri", "Schedine › Schedine con filtri"], s: ["schedine.html#salvate", "Schedine › Schedine salvate"] },
+        m6: { g: ["schedine.html#sezProposte", "Schedine › Schedine proposte dallo Studio"], s: ["schedine.html#salvate", "Schedine › Schedine salvate"] },
+        mm: { g: ["index.html#bet2", "1Sept › Bet › scheda 2"], s: ["index.html#bet5", "1Sept › Bet › scheda 5 Schedine salvate"] }
+    };
     function metodoDi(d) {
         if (d.src === "1sept") {
             if (!d.tipo) return "mm";
@@ -551,7 +565,9 @@
         if (d.generatore === "top25") return (d.creataDa === "manuale" || d.origine === "classi") ? "m1" : "m2";
         return "m6";
     }
-    function nomeMetodo(k) { const m = METODI.find(x => x[0] === k); return m ? m[1] : k; }
+    function nomeMetodo(k) { const m = METODI.find(x => x[0] === k); return m ? m[1] + " · " + m[2] : k; }
+    function letteraMetodo(k) { const m = METODI.find(x => x[0] === k); return m ? m[1] : ""; }
+    function ttMet(k) { B.ttMet = B.ttMet === k ? null : k; bkRenderTutte(); }
     function badgeEsitoT(stato) {
         return stato === "vinta" ? '<span class="fs fs-vin">VINTA</span>' : (stato === "persa" ? '<span class="fs fs-per">PERSA</span>' : (stato === "cashout" ? '<span class="fs fs-att">CASHOUT</span>' : (stato === "rimborsata" ? '<span class="fs fs-att">RIMBORSATA</span>' : '<span class="fs fs-att">IN ATTESA</span>')));
     }
@@ -578,7 +594,7 @@
             <div class="tiny" style="margin-top:3px">Sola lettura: da qui non cambia, non salva e non elimina nulla. Per giocare o eliminare vai nella pagina dove l'hai salvata. Le proposte non salvate non compaiono: restano solo nella pagina che le genera.</div>
             <div class="row2" style="margin-top:8px"><label class="f">Fase<select id="ttFase" onchange="B.fT.fase=this.value;bkRenderTutte()">${opt([["tutte", "Tutte"], ["salvata", "Solo SALVATE (non giocate)"], ["giocata", "Solo GIOCATE"]], F.fase)}</select></label>
             <label class="f">Esito<select id="ttEsito" onchange="B.fT.esito=this.value;bkRenderTutte()">${opt([["tutti", "Tutti"], ["in attesa", "In attesa"], ["vinta", "Vinte"], ["persa", "Perse"], ["cashout", "Con cashout"], ["rimborsata", "Rimborsate"]], F.esito)}</select></label></div>
-            <div class="row2"><label class="f">Metodo<select id="ttMetodo" onchange="B.fT.metodo=this.value;bkRenderTutte()">${opt([["tutti", "Tutti"]].concat(METODI), F.metodo)}</select></label>
+            <div class="row2"><label class="f">Metodo<select id="ttMetodo" onchange="B.fT.metodo=this.value;bkRenderTutte()">${opt([["tutti", "Tutti"]].concat(METODI.map(m => [m[0], m[1] + " · " + m[2]])), F.metodo)}</select></label>
             <label class="f">Bookmaker<select id="ttBk" onchange="B.fT.bk=this.value;bkRenderTutte()">${opt([["tutti", "Tutti"]].concat(bks.map(b => [b, b])), F.bk)}</select></label></div>
             <div class="tiny" id="ttConta">Visibili ${V.length} schedine su ${T.length}. I filtri non cancellano niente: cambiano solo l'elenco.</div></div>`;
         // tabella per metodo: selezioni DIVERSE (stessa partita e stesso pronostico contati una volta per metodo) con risultato noto
@@ -587,7 +603,10 @@
             const o = per[x.metodo]; o.sched++;
             (x.d.legs || []).forEach((l, j) => { const e = x.esiti[j]; if (e === null) return; const k = chiaveSel(l); if (o.visti[k]) return; o.visti[k] = 1; o.noti++; if (e) o.ok++; });
         });
-        h += `<div class="card"><h3>Per metodo — selezioni azzeccate</h3><table class="tmet" id="ttMetodi"><thead><tr><th>Metodo</th><th>Sched.</th><th>Partite</th><th>Azzeccate</th></tr></thead><tbody>${METODI.map(m => { const o = per[m[0]]; return `<tr><td>${esc(m[1])}</td><td>${o.sched}</td><td>${o.noti}</td><td class="${o.noti && o.noti < 50 ? "iv" : ""}">${o.noti ? pct(o.ok / o.noti) : "—"}</td></tr>`; }).join("")}</tbody></table>
+        h += `<div class="card"><h3>Per metodo — selezioni azzeccate</h3><table class="tmet" id="ttMetodi"><thead><tr><th>Metodo</th><th>Sched.</th><th>Partite</th><th>Azzeccate</th></tr></thead><tbody>${METODI.map(m => { const o = per[m[0]], aperto = B.ttMet === m[0], lk = MLINK[m[0]];
+            let r = `<tr><td><button type="button" class="mlet mlbtn${aperto ? " on" : ""}" id="ttL_${m[0]}" onclick="ttMet('${m[0]}')" aria-expanded="${aperto}">${m[1]}</button>${esc(m[2])} ${aperto ? "▴" : "▾"}</td><td>${o.sched}</td><td>${o.noti}</td><td class="${o.noti && o.noti < 50 ? "iv" : ""}">${o.noti ? pct(o.ok / o.noti) : "—"}</td></tr>`;
+            if (aperto) r += `<tr class="mbox" id="ttBox_${m[0]}"><td colspan="4"><div class="mbx"><b>${m[1]} · ${esc(m[2])}</b><div class="tiny">Tocca un pulsante per andare nel posto giusto.</div><div class="mbt"><a class="mgo" id="ttGen_${m[0]}" href="${lk.g[0]}">➕ Genera<small>${esc(lk.g[1])}</small></a><a class="mgo" id="ttSal_${m[0]}" href="${lk.s[0]}">📁 Salvate<small>${esc(lk.s[1])}</small></a></div></div></td></tr>`;
+            return r; }).join("")}</tbody></table>
             <div class="tiny" style="margin-top:5px">«Partite» = selezioni diverse con risultato noto (la stessa partita con lo stesso pronostico conta una volta per metodo). Sotto 50 partite concluse le differenze tra metodi sono rumore (regola della Routine): finché sono meno di 50 la percentuale è in giallo. Misura quante selezioni hai azzeccato, non quanto hai guadagnato; nessun metodo garantisce vincite.</div></div>`;
         if (!V.length) h += `<div class="avv blu" id="ttVuoto">Nessuna schedina con questi filtri.</div>`;
         V.forEach(x => {
