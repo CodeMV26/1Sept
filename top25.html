@@ -145,6 +145,7 @@
         .fs-att{color:#cbd5e1;background:#1e293b;border-color:#475569}
         .fs-vin{color:#bbf7d0;background:rgba(6,78,59,.55);border-color:#10b981}
         .fs-per{color:#fecaca;background:rgba(127,29,29,.45);border-color:#ef4444}
+        .mlet{display:inline-block;min-width:18px;text-align:center;font-weight:800;font-size:10px;line-height:1.5;color:#fde68a;background:rgba(120,53,15,.45);border:1px solid #d97706;border-radius:6px;padding:0 5px;margin-right:4px;vertical-align:middle}
         details.fs-dove{margin-top:10px;background:rgba(12,26,46,.9);border:1px solid #1d4ed8;border-radius:12px;padding:9px 11px;font-size:11px;color:#cbd5e1;line-height:1.6}
         details.fs-dove>summary{cursor:pointer;font-weight:700;color:#93c5fd}
         details.fs-dove b{color:#fff}
@@ -167,13 +168,13 @@
 <div class="wrap page">
     <div id="t25Kpi" class="tiles"></div>
     <div id="t25Stato" class="stato">Lettura dell'Archivio in corso…</div>
-    <details class="fs-dove" id="fsDove"><summary>🧭 Dove trovo le mie schedine</summary><span class="fs fs-prop">PROPOSTA</span> nella pagina dove la generi (non resta salvata)<br><span class="fs fs-salv">SALVATA</span> <a href="index.html">1Sept</a> › Bet › <i>Schedine salvate</i> · <a href="schedine.html">Schedine</a> › <i>Schedine salvate</i><br><span class="fs fs-gioc">GIOCATA</span> <a href="bankroll.html">Bankroll</a> › <i>Giocate</i> (esito: <span class="fs fs-att">IN ATTESA</span> <span class="fs fs-vin">VINTA</span> <span class="fs fs-per">PERSA</span>)</details>
+    <details class="fs-dove" id="fsDove"><summary>🧭 Dove trovo le mie schedine</summary><span class="fs fs-prop">PROPOSTA</span> nella pagina dove la generi (non resta salvata)<br><span class="fs fs-salv">SALVATA</span> <a href="index.html">1Sept</a> › Bet › <i>Schedine salvate</i> · <a href="schedine.html">Schedine</a> › <i>Schedine salvate</i><br><span class="fs fs-gioc">GIOCATA</span> <a href="bankroll.html">Bankroll</a> › <i>Giocate</i> (esito: <span class="fs fs-att">IN ATTESA</span> <span class="fs fs-vin">VINTA</span> <span class="fs fs-per">PERSA</span>)<br><b>Metodi (lettere):</b> <span class="mlet">A</span> TOP2.5 classi · <span class="mlet">B</span> TOP2.5 adatte all'Over · <span class="mlet">C</span> 1Sept affidabilità % · <span class="mlet">D</span> 1Sept automatiche · <span class="mlet">E</span> Schedine filtri 2ª gen. · <span class="mlet">F</span> Schedine proposte dallo Studio · <span class="mlet">H</span> 1Sept Handmade (fatte a mano)</details>
     <details class="gar"><summary>ⓘ Garanzia di separazione</summary><b>Garanzia di separazione.</b> Questa pagina <b>legge</b> l'Archivio storico e il Palinsesto di 1Sept. Scrive (solo quando premi "Salva") e cancella (solo con conferma) <b>unicamente</b> nelle raccolte dello Studio: <code>studio_top25</code> (registro delle partite salvate) e <code>studio_schedine</code> (le schedine, le stesse della pagina Schedine). Non cambia niente in 1Sept.</details>
 
     <!-- ===== PARTITE (ex sezione 5) ===== -->
     <div class="panel on" id="t25P_p">
         <details class="acc" id="t25Cs">
-            <summary><span>Classi delle partite e schedine</span><span class="k" id="t25CsN">—</span></summary>
+            <summary><span><span class="mlet">A</span>Classi delle partite e schedine</span><span class="k" id="t25CsN">—</span></summary>
             <div class="bd">
                 <div class="note" style="margin:0 0 6px">È solo un'<b>informazione</b>, non un invito a giocare. Ogni partita futura ha una <b>classe</b>, con la percentuale con cui TOP2.5 ha azzeccato in passato le partite della stessa classe. Qui puoi anche scegliere partite e creare schedine singole o multiple (caselle separate da quelle del Registro).</div>
                 <div id="t25CsInfo"></div>
@@ -199,7 +200,7 @@
 
     <!-- ===== ADATTE ALL'OVER + SCHEDINE (ex sezione 6) ===== -->
     <div class="panel" id="t25P_a">
-        <div class="card"><h3>Partite adatte all'Over 2.5</h3>
+        <div class="card"><h3><span class="mlet">B</span>Partite adatte all'Over 2.5</h3>
             <p>Ho cercato nell'Archivio le caratteristiche delle partite in cui l'Over 2.5 azzecca di più, e le ho controllate su partite che non avevo usato per sceglierle. Ne restano 5 regole. Il <b>livello</b> di una partita è quante delle 5 regole soddisfa (da 0 a 5): più è alto, più spesso è uscito Over. Per l'Under non ho trovato nessuna caratteristica affidabile (circa 50%, come lanciare una moneta), quindi le schedine sono solo Over 2.5.</p>
             <div id="t25AdTab"></div>
             <details class="hint" style="margin-top:6px"><summary>Le 5 regole</summary><div id="t25AdRegole"></div></details>
@@ -209,7 +210,7 @@
             <select id="t25LivMin" onchange="top25MostraAdatte()" class="fsel" style="width:100%"><option value="1">1 (almeno una regola)</option><option value="2" selected>2 (consigliato)</option><option value="3">3</option><option value="4">4</option><option value="5">5 (tutte e 5 le regole)</option></select>
             <div id="t25AdLista" style="margin-top:8px"></div>
         </div>
-        <div class="card"><h3>Schedine Over 2.5 con le partite adatte</h3>
+        <div class="card"><h3><span class="mlet">B</span>Schedine Over 2.5 con le partite adatte</h3>
             <div class="gen">
                 <div><label for="t25AdK">Selezioni</label><select id="t25AdK"><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option></select></div>
                 <div><label for="t25AdN">Quante</label><input id="t25AdN" type="number" inputmode="numeric" min="1" max="10" value="3"></div>
@@ -973,7 +974,7 @@
             T25_AD.sched = scelte;
             let h = `<div class="sumline">Proposte: <b>${scelte.length}</b> schedine da ${k} selezioni, tutte Over 2.5, scelte tra le ${pool.length} partite adatte migliori.</div>`;
             scelte.forEach((s, i) => {
-                h += `<div class="tk"><div class="h"><span class="fs fs-prop">PROPOSTA</span> Schedina ${i + 1} · ${k} selezioni</div>
+                h += `<div class="tk"><div class="h"><span class="fs fs-prop">PROPOSTA</span> <span class="mlet">B</span>Schedina ${i + 1} · ${k} selezioni</div>
                     <div style="color:var(--tx)">Probabilità stimata che siano <b>tutte</b> giuste: <b style="color:var(--am)">${t25Pct(s.p, 0)}</b> · ${s.quotaStimata ? `<span class="amb">quota totale non calcolabile: manca la quota vera di alcune partite</span>` : `quota totale <b>${s.quota.toFixed(2).replace(".", ",")}</b>`}</div>`;
                 s.legs.forEach(l => {
                     h += `<div class="lg"><div style="color:#e2e8f0">${t25Esc(l.p.squadraCasa)} – ${t25Esc(l.p.squadraOspite)} <span class="rs" style="font-size:10px;color:var(--dim)">${t25Esc(t25Data(l.dt))}</span></div>
@@ -1185,6 +1186,12 @@
             }
         }
         window.addEventListener("load", top25Avvia);
+    // Collegamenti dalla tabella «Per metodo» di Bankroll: #classi e #adatte
+    window.addEventListener("load", function () {
+        const h = location.hash;
+        if (h === "#adatte") t25Tab("a");
+        else if (h === "#classi") { t25Tab("p"); const e = document.getElementById("t25Cs"); if (e) { e.open = true; setTimeout(function () { e.scrollIntoView(); }, 60); } }
+    });
 </script>
 </body>
 </html>
