@@ -60,6 +60,11 @@
         .g-card.ing { border: 2px solid #facc15; } .kpi.ing { border-color: #facc15; } .cal .d.ing { border-color: #facc15; box-shadow: inset 0 0 0 1px #facc15; } details.sto.ing { border-color: #facc15; }
         .tab { position: relative; }
         .leg { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: 10.5px; color: #cbd5e1; margin: 6px 0; } .leg i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+        .wc-hero { display: flex; justify-content: space-between; align-items: flex-end; margin: 4px 0 8px; } .wc-k { font-size: 8.5px; letter-spacing: .12em; color: #7f8cab; font-weight: 600; text-transform: uppercase; }
+        .wc-v { font-size: 30px; font-weight: 700; color: #e8edf7; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.1; } .wc-r { text-align: right; } .wc-r .wc-k { letter-spacing: .06em; } .wc-m { font-size: 18px; font-weight: 700; color: #7ea8ea; font-variant-numeric: tabular-nums; }
+        .wc-trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 0 8px; } .wc-trio div { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07); border-radius: 10px; padding: 6px 7px; } .wc-trio .wc-k { display: block; font-size: 7.5px; letter-spacing: .05em; } .wc-trio b { display: block; font-size: 13px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+        .wc-seg { display: inline-flex; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); border-radius: 99px; padding: 2px; margin-bottom: 4px; } .wc-seg i { font-style: normal; font-size: 10.5px; padding: 5px 14px; border-radius: 99px; color: #7f8cab; font-weight: 600; cursor: pointer; } .wc-seg i.on { background: rgba(255,255,255,.12); color: #e8edf7; }
+        .wc-lg { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 4px 0 6px; font-size: 9.5px; color: #7f8cab; } .wc-lg span { display: inline-flex; align-items: center; gap: 4px; }
         .ginfo { min-height: 34px; margin-top: 6px; padding: 6px 8px; background: #0b1220; border: 1px solid #1e293b; border-radius: 10px; font-size: 11px; }
         .pal { position: absolute; top: 2px; right: 6px; min-width: 17px; height: 17px; border-radius: 9px; background: #facc15; color: #1c1917; font-size: 10px; font-weight: 800; font-style: normal; line-height: 17px; text-align: center; padding: 0 4px; }
         .ln { font-size: 11px; margin-top: 6px; padding-top: 6px; border-top: 1px solid #1e293b; }
@@ -371,6 +376,45 @@
 
     // Curva del wallet: linee a gradini, saldo contro soldi messi da te, scala dei tempi
     function bkWZoom(m) { B.wZoom = m; const e = document.getElementById("bkWGraf"); if (e) e.innerHTML = graficoWallet(B.g.filter(x => x.inGioco).reduce((a, x) => a + x.puntata, 0)); }
+    // ===== STEP 5 · curva del wallet 1A: colori, forme e tocco =====
+    const WC = { grid: "#19223a", mute: "#7f8cab", ink: "#e8edf7", line: "#f3a6b3", messi: "#7ea8ea", win: "#5fd3a6", loss: "#f28c9d", dep: "#6cc4f0", pre: "#a78bfa", pari: "#94a3b8", gio: "#f2c94c", ring: "#0a101e" };
+    function wcGlyph(t, x, y, big) {
+        const C = WC, f = v => v.toFixed(1);
+        if (t === "punt") return `<circle cx="${f(x)}" cy="${f(y)}" r="${big ? 4 : 2.4}" fill="${C.ring}" stroke="${C.gio}" stroke-width="${big ? 1.6 : 1.2}"/>`;
+        const col = C[t] || C.pari, r = big ? 6 : 3.2;
+        let s = `<circle cx="${f(x)}" cy="${f(y)}" r="${r}" fill="${col}" stroke="${C.ring}" stroke-width="${big ? 2 : 1.2}"/>`;
+        if (big) s += t === "dep" ? `<path d="M${f(x - 2.6)},${f(y)}h5.2M${f(x)},${f(y - 2.6)}v5.2" stroke="${C.ring}" stroke-width="1.5" stroke-linecap="round"/>`
+            : t === "pre" ? `<path d="M${f(x - 2.6)},${f(y)}h5.2" stroke="${C.ring}" stroke-width="1.5" stroke-linecap="round"/>`
+            : t === "win" ? `<path d="M${f(x - 2.6)},${f(y + 1.6)}L${f(x)},${f(y - 2.4)}L${f(x + 2.6)},${f(y + 1.6)}Z" fill="${C.ring}"/>`
+            : t === "loss" ? `<path d="M${f(x - 2.6)},${f(y - 1.6)}L${f(x)},${f(y + 2.4)}L${f(x + 2.6)},${f(y - 1.6)}Z" fill="${C.ring}"/>`
+            : `<path d="M${f(x - 2.4)},${f(y - 1.3)}h4.8M${f(x - 2.4)},${f(y + 1.3)}h4.8" stroke="${C.ring}" stroke-width="1.3" stroke-linecap="round"/>`;
+        return s;
+    }
+    function wcLeg(t) {
+        const C = WC, bg = '<svg width="12" height="12" aria-hidden="true">';
+        if (t === "messi") return '<svg width="18" height="12" aria-hidden="true"><line x1="0" x2="18" y1="6" y2="6" stroke="' + C.messi + '" stroke-width="1.4" stroke-dasharray="3 3"/></svg>';
+        if (t === "gio") return bg + '<circle cx="6" cy="6" r="4.2" fill="' + C.gio + '"/></svg>';
+        if (t === "punt") return bg + '<circle cx="6" cy="6" r="3.6" fill="' + C.ring + '" stroke="' + C.gio + '" stroke-width="1.5"/></svg>';
+        const i = { dep: '<path d="M3.4,6h5.2M6,3.4v5.2" stroke="' + C.ring + '" stroke-width="1.3"/>', pre: '<path d="M3.4,6h5.2" stroke="' + C.ring + '" stroke-width="1.3"/>', win: '<path d="M3.6,7.4L6,3.6L8.4,7.4Z" fill="' + C.ring + '"/>', loss: '<path d="M3.6,4.6L6,8.4L8.4,4.6Z" fill="' + C.ring + '"/>', pari: '<path d="M3.6,4.8h4.8M3.6,7.2h4.8" stroke="' + C.ring + '" stroke-width="1.1"/>' }[t] || "";
+        return bg + '<circle cx="6" cy="6" r="5" fill="' + (C[t] || C.pari) + '"/>' + i + '</svg>';
+    }
+    // tocco sul grafico: trova l'evento più vicino, mostra i dettagli e disegna la guida verticale
+    function bkGrafSel(id, k) {
+        const e = document.getElementById(id + "_info"), geo = B.grafGeo && B.grafGeo[id], sel = document.getElementById(id + "_sel");
+        if (e && B.grafDati[id] && B.grafDati[id][k] !== undefined) e.innerHTML = B.grafDati[id][k];
+        if (!geo || !sel) return;
+        const x = k === "g" ? geo.xe : geo.xs[k], y = k === "g" ? geo.yTop : geo.ys[k];
+        if (x === undefined || y === undefined || y === null) return;
+        sel.style.display = ""; const ln = sel.querySelector("line"), ci = sel.querySelector("circle");
+        ln.setAttribute("x1", x); ln.setAttribute("x2", x); ci.setAttribute("cx", x); ci.setAttribute("cy", y);
+    }
+    function bkGrafTocca(ev, id) {
+        const geo = B.grafGeo && B.grafGeo[id], svg = document.getElementById(id); if (!geo || !svg) return;
+        const r = svg.getBoundingClientRect(), x = (ev.clientX - r.left) * geo.W / r.width;
+        if (geo.yTop !== null && x > geo.xe - geo.step / 2) { bkGrafSel(id, "g"); return; }
+        let best = null, bd = 1e9; Object.keys(geo.xs).forEach(k => { const d = Math.abs(geo.xs[k] - x); if (d < bd) { bd = d; best = k; } });
+        if (best !== null) bkGrafSel(id, Number(best));
+    }
     function graficoWallet(inGioco) {
         const id = "bkGrafWallet", DAY = 86400000, ev = [], aperte = B.g.filter(x => x.inGioco), nGioco = aperte.length, zoom = B.wZoom !== "zero";
         let tMov = Infinity; B.mov.forEach(m => { const t = Date.parse((m.data || "") + "T00:00:00"); if (!isNaN(t) && t < tMov) tMov = t; });
@@ -386,44 +430,65 @@
         let w = 0, me = 0; ev.forEach(e => { w += e.dv; me += e.mess; e.w = w; e.m = me; });
         // con lo zoom il grafico parte dal saldo dopo i depositi del primo giorno (niente salita da zero)
         let k0 = 0; if (zoom) { while (k0 + 1 < ev.length && ev[k0 + 1].ts === ev[0].ts && (ev[k0 + 1].tipo === "dep" || ev[k0 + 1].tipo === "pre")) k0++; }
-        const d0 = new Date(ev[0].ts); d0.setHours(0, 0, 0, 0); const t0 = d0.getTime(), span = Math.max(ev[ev.length - 1].ts - t0, DAY), tEnd = t0 + span * 1.08;
         const wFin = w, mFin = me, wTop = wFin + (inGioco || 0);
+        const wRis = B.g.filter(x => x.chiusa && !x.dop).reduce((acc, x) => acc + x.profitto, 0);
         const vals = ev.slice(k0).map(e => e.w).concat(ev.slice(k0).map(e => e.m), [wFin, mFin]); if (inGioco > 0) vals.push(wTop); if (!zoom) vals.push(0);
         let vmn = Math.min(...vals.map(uv)), vmx = Math.max(...vals.map(uv)); if (zoom) { const pad = Math.max((vmx - vmn) * 0.18, 1); vmn -= pad; vmx += pad; }
         const ax = assi(vmn, vmx, 4), tk = ax.t, mn = tk[0], mx = tk[tk.length - 1];
-        const W = 320, H = 250, L = 44, R = 78, T = 14, Bm = 30, X = t => L + (W - L - R) * (t - t0) / (tEnd - t0), Y = v => H - Bm - (H - Bm - T) * (uv(v) - mn) / (mx - mn);
-        const f1 = v => v.toFixed(1), cW = wFin >= mFin ? "#34d399" : "#fb7185";
-        let g = `<defs><linearGradient id="gfW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${cW}" stop-opacity=".30"/><stop offset="1" stop-color="${cW}" stop-opacity="0"/></linearGradient><linearGradient id="gfBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101a2e"/><stop offset="1" stop-color="#0a1120"/></linearGradient><filter id="gfGlow" x="-5%" y="-30%" width="110%" height="160%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect x="0" y="0" width="${W}" height="${H}" fill="url(#gfBg)" rx="12"/>`;
-        tk.forEach(v => { const y = H - Bm - (H - Bm - T) * (v - mn) / (mx - mn); g += `<line x1="${L}" x2="${W - R + 6}" y1="${f1(y)}" y2="${f1(y)}" stroke="${Math.abs(v) < 1e-9 ? "#64748b" : "#1e293b"}" stroke-dasharray="${Math.abs(v) < 1e-9 ? "3 3" : "1 4"}"/><text x="${L - 6}" y="${f1(y + 3.5)}" text-anchor="end" font-size="10" fill="#94a3b8">${etAsse(v, ax.st, false)}</text>`; });
-        const nDays = Math.ceil((tEnd - t0) / DAY), stepD = Math.max(1, Math.ceil(nDays / 5));
-        for (let k = 0; t0 + k * stepD * DAY <= tEnd; k++) { const t = t0 + k * stepD * DAY; g += `<line x1="${f1(X(t))}" x2="${f1(X(t))}" y1="${H - Bm}" y2="${H - Bm + 4}" stroke="#475569"/><text x="${f1(X(t))}" y="${H - Bm + 16}" text-anchor="middle" font-size="10" fill="#94a3b8">${esc(fmtG(giornoLocale(t + 3 * 3600000)).slice(0, 5))}</text>`; }
-        let pw = ev[k0].w, pm = ev[k0].m, pt = t0;
-        const fascia = (ta, tb, ww, mm) => { if (tb > ta && Math.abs(ww - mm) > 1e-9) g += `<rect x="${f1(X(ta))}" y="${f1(Math.min(Y(ww), Y(mm)))}" width="${f1(X(tb) - X(ta))}" height="${f1(Math.abs(Y(ww) - Y(mm)))}" fill="${ww >= mm ? "rgba(52,211,153,.22)" : "rgba(251,113,133,.22)"}"/>`; };
-        ev.slice(k0 + 1).forEach(e => { fascia(pt, e.ts, pw, pm); pt = e.ts; pw = e.w; pm = e.m; }); fascia(pt, tEnd, pw, pm);
-        const passi = k => { let prev = zoom ? ev[k0][k] : 0, pts = [[t0, prev]]; ev.slice(zoom ? k0 + 1 : 0).forEach(e => { pts.push([e.ts, prev]); pts.push([e.ts, e[k]]); prev = e[k]; }); pts.push([tEnd, prev]); return pts.map(p => f1(X(p[0])) + "," + f1(Y(p[1]))).join(" "); };
-        const pW = passi("w"), base = H - Bm;
-        g += `<polygon points="${pW} ${f1(X(tEnd))},${base} ${f1(X(t0))},${base}" fill="url(#gfW)"/>`;
-        g += `<polyline points="${passi("m")}" fill="none" stroke="#60a5fa" stroke-width="1.6" stroke-dasharray="5 4" stroke-linecap="round" opacity=".95"/><polyline points="${pW}" fill="none" stroke="${cW}" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" filter="url(#gfGlow)"/>`;
-        const colT = { dep: "#38bdf8", pre: "#a78bfa", win: "#34d399", loss: "#fb7185", pari: "#94a3b8", punt: "#facc15" }, usati = {};
-        B.grafDati[id] = {};
-        ev.forEach((e, i) => {
-            if (i < k0) return; usati[e.tipo] = 1; const cx = f1(X(e.ts)), cy = f1(Y(e.w));
-            if (e.tipo === "punt") g += `<circle cx="${cx}" cy="${cy}" r="3.2" fill="#0b1220" stroke="#facc15" stroke-width="1.7"/>`;
-            else g += `<circle cx="${cx}" cy="${cy}" r="${e.tipo === "win" || e.tipo === "loss" ? 5 : 4.6}" fill="${colT[e.tipo]}" stroke="#0b1220" stroke-width="2"/>`;
-            g += `<circle cx="${cx}" cy="${cy}" r="12" fill="transparent" style="cursor:pointer" onclick="bkInfoPunto('${id}',${i})"/>`;
-            const testo = i === k0 && k0 > 0 ? ev.slice(0, k0 + 1).map(z => z.testo).join("<br>") : e.testo;
-            B.grafDati[id][i] = `<b>${esc(fmtG(giornoLocale(e.ts + (e.tipo === "dep" || e.tipo === "pre" ? 3 * 3600000 : 0))))}</b> · ${testo}<br>Saldo del conto dopo: <b class="${cls(e.w)}">${soldi(e.w, true)}</b> · Soldi messi da te: <b>${soldi(e.m)}</b>`; });
-        if (inGioco > 0) { const xe = X(tEnd); g += `<line x1="${f1(xe)}" x2="${f1(xe)}" y1="${f1(Y(wFin))}" y2="${f1(Y(wTop))}" stroke="#facc15" stroke-width="3" stroke-linecap="round"/><circle cx="${f1(xe)}" cy="${f1(Y(wTop))}" r="4.5" fill="#facc15" stroke="#0b1220" stroke-width="2"><animate attributeName="r" values="4.5;6.5;4.5" dur="2.4s" repeatCount="indefinite"/></circle><circle cx="${f1(xe)}" cy="${f1(Y(wTop))}" r="12" fill="transparent" style="cursor:pointer" onclick="bkInfoPunto('${id}','g')"/>`;
-            B.grafDati[id].g = `<b>In gioco</b> · ${nGioco} ${nGioco === 1 ? "giocata" : "giocate"} per <b class="iv">${soldi(inGioco)}</b>, già scalati dal saldo del conto.` + aperte.map(x => `<br>• ${descGiocata(x)} · ${esc(x.bk)} · puntata ${soldi(x.puntata)}${x.quotaEff ? " · se vince incassi " + soldi(x.puntata * x.quotaEff) + " lordi" : ""}`).join("") + `<br>Se perdono il saldo resta <b class="${cls(wFin)}">${soldi(wFin, true)}</b>; ogni giocata che vince aggiunge il suo incasso lordo.`; }
-        // etichette a pillola sulla destra
-        const et = [{ y: Y(wFin), h: 17, t: num(uv(wFin), 2) + suf(), c: cW }, { y: Y(mFin), h: 17, t: num(uv(mFin), 2) + suf(), c: "#60a5fa" }];
-        if (inGioco > 0) et.push({ y: Y(wTop), h: 26, t: num(uv(inGioco), 2) + suf(), c: "#facc15", tag: "in gioco" });
-        et.sort((a, b) => a.y - b.y); for (let i = 1; i < et.length; i++) { const m2 = (et[i - 1].h + et[i].h) / 2 + 1; if (et[i].y - et[i - 1].y < m2) et[i].y = et[i - 1].y + m2; }
-        et.forEach(o => { const x0 = X(tEnd) + 9, wd = Math.min(R - 12, o.t.length * 5.6 + 12); if (o.tag) g += `<text x="${f1(x0 + wd / 2)}" y="${f1(o.y - 9)}" text-anchor="middle" font-size="8.5" font-weight="600" fill="${o.c}">${o.tag}</text>`; const yy = o.tag ? o.y + 4 : o.y; g += `<rect x="${f1(x0)}" y="${f1(yy - 8)}" width="${f1(wd)}" height="16" rx="8" fill="${o.c}" fill-opacity=".16" stroke="${o.c}" stroke-opacity=".75"/><text x="${f1(x0 + wd / 2)}" y="${f1(yy + 3.6)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="${o.c}">${esc(o.t)}</text>`; });
-        const lg = [`<span><i style="background:${cW}"></i>Saldo del conto</span>`, `<span><i style="background:#60a5fa"></i>Soldi messi da te</span>`];
-        [["dep", "deposito"], ["pre", "prelievo"], ["win", "giocata vinta"], ["loss", "giocata persa"], ["pari", "giocata pari"]].forEach(a => { if (usati[a[0]]) lg.push(`<span><i style="background:${colT[a[0]]}"></i>${a[1]}</span>`); }); if (usati.punt) lg.push(`<span><i style="background:#0b1220;border:2px solid #facc15;width:7px;height:7px"></i>puntata giocata</span>`); if (inGioco > 0) lg.push(`<span><i style="background:#facc15"></i>in gioco</span>`);
-        const bt = (m, tx) => `<button type="button" class="b" style="width:auto;flex:1;max-width:120px;padding:5px 10px;font-size:11px;${(zoom ? "zoom" : "zero") === m ? "background:#1d4ed8;color:#fff" : "background:#0f172a;color:#94a3b8;border:1px solid #334155"}" onclick="bkWZoom('${m}')">${tx}</button>`;
-        return `<div style="display:flex;gap:6px;margin:4px 0 6px"><span class="tiny" style="align-self:center;white-space:nowrap">Scala:</span>${bt("zoom", "Ingrandita")}${bt("zero", "Da zero")}</div><div class="leg">${lg.join("")}</div><svg id="${id}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Curva del wallet">${g}</svg><div class="ginfo" id="${id}_info">Tocca un punto per vedere l'evento.</div><div class="tiny">${zoom ? "<b>Scala ingrandita: l'asse verticale non parte da zero</b>, così si vedono i movimenti piccoli. Per la scala completa tocca «Da zero». " : ""}Il saldo scende quando giochi (puntata scalata) e sale quando la giocata incassa (incasso lordo). La fascia colorata tra le due linee è la differenza tra saldo e soldi messi da te. Il tratto giallo a destra è l'importo ancora in gioco, già tolto dal saldo.</div>`;
+        // STEP 5 · curva 1A: un punto per evento (a distanza uguale), giorni raggruppati sotto
+        const vis = ev.slice(k0), m = vis.length, Wd = 358, H = 270, L = 46, R = 92, T = 20, Bm = 50;
+        const step = (Wd - L - R) / (m + 1), X = j => L + step * (j + 0.5), xe = L + step * (m + 0.5) + 8;
+        const Y = v => H - Bm - (H - Bm - T) * (uv(v) - mn) / (mx - mn), f1 = v => v.toFixed(1);
+        const C = WC, cW = wFin >= mFin ? C.win : C.line, grande = step >= 9;
+        let g = `<defs><linearGradient id="wcBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f1729"/><stop offset="1" stop-color="#0a101e"/></linearGradient></defs><rect x="0" y="0" width="${Wd}" height="${H}" rx="14" fill="url(#wcBg)"/>`;
+        tk.forEach(v => { const y = H - Bm - (H - Bm - T) * (v - mn) / (mx - mn), z = Math.abs(v) < 1e-9; g += `<line x1="${L}" x2="${f1(xe)}" y1="${f1(y)}" y2="${f1(y)}" stroke="${z ? "#475569" : C.grid}" ${z ? 'stroke-dasharray="3 3"' : ""}/><text x="${L - 7}" y="${f1(y + 3.5)}" text-anchor="end" font-size="9.5" fill="${C.mute}">${etAsse(v, ax.st, false)}</text>`; });
+        const xs = {}, ys = {};
+        vis.forEach((e, j) => { xs[k0 + j] = X(j); ys[k0 + j] = Y(e.w); });
+        // fascia tra saldo e soldi messi
+        const fascia = (xa, xb, ww, mm) => { if (xb > xa && Math.abs(ww - mm) > 1e-9) g += `<rect x="${f1(xa)}" y="${f1(Math.min(Y(ww), Y(mm)))}" width="${f1(xb - xa)}" height="${f1(Math.abs(Y(ww) - Y(mm)))}" fill="${ww >= mm ? C.win : C.line}" opacity=".16"/>`; };
+        const w0 = zoom ? vis[0].w : 0, m0 = zoom ? vis[0].m : 0, xStart = X(0) - 12;
+        fascia(xStart, X(0), w0, m0); vis.forEach((e, j) => fascia(X(j), j + 1 < m ? X(j + 1) : xe, e.w, e.m));
+        const passi = k => { let prev = k === "w" ? w0 : m0, pts = [[xStart, prev]]; vis.forEach((e, j) => { if (!(zoom && j === 0)) { pts.push([X(j), prev]); pts.push([X(j), e[k]]); } prev = e[k]; }); pts.push([xe, prev]); return pts.map(p => f1(p[0]) + "," + f1(Y(p[1]))).join(" "); };
+        g += `<polyline points="${passi("m")}" fill="none" stroke="${C.messi}" stroke-width="1.3" stroke-dasharray="4 4" stroke-linecap="round"/><polyline points="${passi("w")}" fill="none" stroke="${cW}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
+        const usati = {}; B.grafDati[id] = {}; B.grafGeo = B.grafGeo || {};
+        vis.forEach((e, j) => {
+            const i = k0 + j; usati[e.tipo] = 1; g += wcGlyph(e.tipo, X(j), Y(e.w), grande);
+            const testo = j === 0 && k0 > 0 ? ev.slice(0, k0 + 1).map(z => z.testo).join("<br>") : e.testo;
+            B.grafDati[id][i] = `<b>${esc(fmtG(giornoLocale(e.ts + (e.tipo === "dep" || e.tipo === "pre" ? 3 * 3600000 : 0))))}</b> · ${testo}<br>Saldo del conto dopo: <b class="${cls(e.w)}">${soldi(e.w, true)}</b> · Soldi messi da te: <b>${soldi(e.m)}</b>`;
+        });
+        B.grafGeo[id] = { W: Wd, xs, ys, k0, n: ev.length, xe, yTop: inGioco > 0 ? Y(wTop) : null, T, Bb: H - Bm, step, L };
+        if (inGioco > 0) {
+            g += `<line x1="${f1(xe)}" x2="${f1(xe)}" y1="${f1(Y(wFin))}" y2="${f1(Y(wTop))}" stroke="${C.gio}" stroke-width="2.4" stroke-linecap="round"/><circle cx="${f1(xe)}" cy="${f1(Y(wTop))}" r="9" fill="${C.gio}" opacity=".16"/><circle cx="${f1(xe)}" cy="${f1(Y(wTop))}" r="4.6" fill="${C.gio}" stroke="${C.ring}" stroke-width="2"><animate attributeName="r" values="4.6;6.2;4.6" dur="2.4s" repeatCount="indefinite"/></circle>`;
+            B.grafDati[id].g = `<b>In gioco</b> · ${nGioco} ${nGioco === 1 ? "giocata" : "giocate"} per <b class="iv">${soldi(inGioco)}</b>, già scalati dal saldo del conto.` + aperte.map(x => `<br>• ${descGiocata(x)} · ${esc(x.bk)} · puntata ${soldi(x.puntata)}${x.quotaEff ? " · se vince incassi " + soldi(x.puntata * x.quotaEff) + " lordi" : ""}`).join("") + `<br>Se perdono il saldo resta <b class="${cls(wFin)}">${soldi(wFin, true)}</b>; ogni giocata che vince aggiunge il suo incasso lordo.`;
+        }
+        // selezione (guida verticale e anello sul punto toccato)
+        g += `<g id="${id}_sel" style="display:none;pointer-events:none"><line x1="0" x2="0" y1="${T}" y2="${H - Bm}" stroke="#fff" stroke-opacity=".28"/><circle cx="0" cy="0" r="11" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.2"/></g>`;
+        // etichette a destra: valore e nome, senza riquadri
+        const et = [{ y: Y(wFin), t: soldi(wFin), n: "saldo", c: cW }, { y: Y(mFin), t: soldi(mFin), n: "messi", c: C.messi }];
+        if (inGioco > 0) et.push({ y: Y(wTop), t: soldi(inGioco), n: "in gioco", c: C.gio });
+        et.sort((a, b) => a.y - b.y); for (let i = 1; i < et.length; i++) { const m2 = 26; if (et[i].y - et[i - 1].y < m2) et[i].y = et[i - 1].y + m2; }
+        et.forEach(o => { const x0 = xe + 14; g += `<circle cx="${f1(x0 + 3)}" cy="${f1(o.y - 5)}" r="2.6" fill="${o.c}"/><text x="${f1(x0 + 10)}" y="${f1(o.y - 2)}" font-size="8.5" font-weight="600" fill="${C.mute}">${o.n}</text><text x="${f1(x0)}" y="${f1(o.y + 11)}" font-size="12" font-weight="700" fill="${C.ink}">${esc(o.t)}</text>`; });
+        // asse: numero dell'evento (se pochi) e giorni raggruppati
+        if (m <= 24) vis.forEach((e, j) => { g += `<text x="${f1(X(j))}" y="${H - Bm + 11}" text-anchor="middle" font-size="7.5" fill="${C.mute}">${j + 1}</text>`; });
+        const gk = e => giornoLocale(e.ts + (e.tipo === "dep" || e.tipo === "pre" ? 3 * 3600000 : 0)), grp = [];
+        vis.forEach((e, j) => { const k = gk(e); if (grp.length && grp[grp.length - 1].k === k) grp[grp.length - 1].b = j; else grp.push({ k, a: j, b: j }); });
+        let lastEnd = -1e9;
+        grp.forEach((q, gi) => {
+            const hw = Math.min(7, step / 2), xa = X(q.a) - hw, xb = X(q.b) + hw, xm = (xa + xb) / 2, full = fmtG(q.k).slice(0, 5), short = full.slice(0, 2);
+            g += `<line x1="${f1(xa)}" x2="${f1(xb)}" y1="${H - Bm + 19}" y2="${H - Bm + 19}" stroke="${C.mute}" stroke-width=".9" opacity=".7"/>`;
+            [full, short].some((tx, ti) => { const wt = tx.length * 5.3; if (gi === 0 || xm - wt / 2 > lastEnd + 3) { g += `<text x="${f1(xm)}" y="${H - Bm + 32}" text-anchor="middle" font-size="9.5" fill="${C.mute}" font-weight="500">${tx}</text>`; lastEnd = xm + wt / 2; return true; } return false; });
+        });
+        // area di tocco: sceglie l'evento più vicino
+        g += `<rect x="${L - 6}" y="${T}" width="${f1(xe + 16 - L + 6)}" height="${H - Bm - T}" fill="transparent" style="cursor:pointer" onclick="bkGrafTocca(event,'${id}')"/>`;
+        // legenda con le stesse forme del grafico
+        const lgi = (t, nome) => `<span>${wcLeg(t)}${nome}</span>`, lg = [];
+        [["dep", "deposito"], ["pre", "prelievo"], ["win", "vinta"], ["loss", "persa"], ["pari", "pari"], ["punt", "puntata"]].forEach(a => { if (usati[a[0]]) lg.push(lgi(a[0], a[1])); });
+        if (inGioco > 0) lg.push(lgi("gio", "in gioco")); lg.push(lgi("messi", "soldi messi"));
+        const bt = (mo, tx) => `<i role="button" tabindex="0" class="${(zoom ? "zoom" : "zero") === mo ? "on" : ""}" onclick="bkWZoom('${mo}')">${tx}</i>`;
+        const tile = (k, v, c) => `<div><span class="wc-k">${k}</span><b class="${c}">${v}</b></div>`;
+        return `<div class="wc-hero"><div><div class="wc-k">SALDO DEL CONTO</div><div class="wc-v">${soldi(wFin)}</div></div><div class="wc-r"><div class="wc-k">SOLDI MESSI DA TE</div><div class="wc-m">${soldi(mFin)}</div></div></div>
+            <div class="wc-trio">${tile("GIOCATE CHIUSE", soldi(wRis, true), cls(wRis))}${tile("IN GIOCO (già tolti)", inGioco > 0 ? soldi(-inGioco, true) : soldi(0), inGioco > 0 ? "iv" : "")}${tile("SALDO − MESSI", soldi(wFin - mFin, true), cls(wFin - mFin))}</div>
+            <div class="wc-seg">${bt("zoom", "Ingrandita")}${bt("zero", "Da zero")}</div><div class="wc-lg">${lg.join("")}</div><svg id="${id}" viewBox="0 0 ${Wd} ${H}" role="img" aria-label="Curva del wallet">${g}</svg><div class="ginfo" id="${id}_info">Tocca un punto per vedere l'evento.</div><div class="tiny">${zoom ? "<b>Scala ingrandita: l'asse verticale non parte da zero</b>, così si vedono i movimenti piccoli. Per la scala completa tocca «Da zero». " : ""}Ogni punto è un evento, a distanza uguale: sotto, i giorni sono raggruppati. Il saldo scende quando giochi (puntata scalata) e sale quando la giocata incassa (incasso lordo). La fascia colorata tra le due linee è la differenza tra saldo e soldi messi da te. Il tratto giallo a destra è l'importo ancora in gioco, già tolto dal saldo.</div>`;
     }
     function bkRenderPanoramica() {
         const GP = bkGP(), G = GP.filter(x => !x.dop && !x.rimb), nRimb = GP.filter(x => x.rimb).length, chiuse = G.filter(x => x.chiusa), sCh = chiuse.slice().sort((a, b) => a.ts - b.ts);
