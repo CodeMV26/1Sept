@@ -580,7 +580,7 @@
                 </button>
                 <div id="betCorpo4" class="hidden mt-3">
                     <p class="text-xs text-slate-400 mb-2 leading-relaxed">
-                        Tutte le partite del Palinsesto non ancora iniziate, mercato per mercato. A ogni pronostico è assegnata la percentuale che il modello ha davvero azzeccato in Archivio e, in base a questa, l'etichetta AFFIDABILE, NEUTRO o DA EVITARE. Filtra, spunta i pronostici e salva singole o una multipla in Liste Salvate.
+                        Tutte le partite del Palinsesto non ancora iniziate, mercato per mercato. A ogni pronostico è assegnata la percentuale che il modello ha davvero azzeccato in Archivio e, in base a questa, l'etichetta AFFIDABILE, NEUTRO o DA EVITARE. Filtra, spunta i pronostici e salva singole o una multipla in Schedine salvate.
                     </p>
                     <details class="mb-3 text-[11px] text-slate-400 leading-relaxed">
                         <summary class="cursor-pointer text-slate-300">Come si legge</summary>
@@ -644,14 +644,14 @@
                 <button type="button" id="betTesta5" onclick="betToggle(5)" aria-expanded="false" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                     <span class="flex items-center gap-2 min-w-0">
                         <span class="shrink-0 w-5 h-5 rounded-full bg-slate-800 text-slate-300 text-[10px] font-bold flex items-center justify-center">5</span>
-                        <span class="block text-xs font-bold tracking-widest text-indigo-400 uppercase">📋 LISTE SALVATE</span>
+                        <span class="block text-xs font-bold tracking-widest text-indigo-400 uppercase">📋 SCHEDINE SALVATE</span>
                     </span>
                     <span id="betFreccia5" class="shrink-0 text-slate-400 text-base leading-none" style="display:inline-block;transition:transform .2s">▾</span>
                 </button>
                 <div id="betCorpo5" class="hidden mt-3">
-                <p class="text-[11px] text-slate-500 mb-3">Qui ci sono tutte le liste e schedine salvate dalle schede 1, 2 e 4.</p>
+                <p class="text-[11px] text-slate-500 mb-3">Qui ci sono tutte le schedine salvate dalle schede 1, 2 e 4 (singole, multiple e liste di selezione).</p>
                 <button id="btnValutaListe" type="button" onclick="valutaListeSalvate()" class="w-full mb-2 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold py-3 rounded-xl shadow-lg transition duration-200 text-sm cursor-pointer disabled:opacity-60">
-                    Valuta le liste salvate
+                    Valuta le schedine salvate
                 </button>
                 <div id="statoValutaListe" class="text-[11px] text-slate-400 mb-3 px-1"></div>
                 <div id="listeSalvateContainer" class="space-y-3"></div>
@@ -3966,7 +3966,7 @@
                     creataIl: new Date().toLocaleString("it-IT"),
                     creataIlTimestamp: Date.now()
                 });
-                alert(`Lista "${nome}" salvata con ${listaBetCorrente.length} partite.`);
+                alert(`Lista "${nome}" salvata con ${listaBetCorrente.length} partite in "Schedine salvate".`);
                 listaBetCorrente = [];
                 document.getElementById("listaBetGenerata").innerHTML = "";
                 mostraStatoBet("", "info");
@@ -3977,8 +3977,8 @@
             }
         }
 
-        // ---- Valutazione delle liste salvate (sola lettura: non scrive nulla) ----
-        // Risultati dell'Archivio per partita; null finche' non si preme "Valuta le liste salvate".
+        // ---- Valutazione delle schedine salvate (sola lettura: non scrive nulla) ----
+        // Risultati dell'Archivio per partita; null finche' non si preme "Valuta le schedine salvate".
         let risultatiPerValutazioneListe = null;
 
         // Esito di una riga salvata: true = pronostico azzeccato, false = sbagliato, null = partita non ancora in Archivio con risultato.
@@ -4040,12 +4040,12 @@
                 console.error(err);
                 stato.textContent = "Errore durante la valutazione: " + err.message;
             } finally {
-                btn.disabled = false; btn.textContent = "Valuta le liste salvate";
+                btn.disabled = false; btn.textContent = "Valuta le schedine salvate";
             }
         }
 
         // Bordo colorato della scheda: verde se la proposta e' VINTA, rosso se PERSA
-        // (solo dopo "Valuta le liste salvate"; le liste semplici e quelle in attesa restano neutre).
+        // (solo dopo "Valuta le schedine salvate"; le liste semplici e quelle in attesa restano neutre).
         function bordoListaSalvata(val) {
             if (!val || !val.schedina) return "";
             if (val.stato === "vinta") return "border:2px solid #10b981;";
@@ -4081,7 +4081,7 @@
         async function caricaListeSalvate() {
             const container = document.getElementById("listeSalvateContainer");
             if (!container) return;
-            container.innerHTML = `<div class="text-center text-slate-400 text-sm py-4">Caricamento liste salvate...</div>`;
+            container.innerHTML = `<div class="text-center text-slate-400 text-sm py-4">Caricamento schedine salvate...</div>`;
 
             try {
                 const snapshot = await db.collection("liste_selezioni").get();
@@ -4091,7 +4091,7 @@
                 liste.sort((a, b) => (b.creataIlTimestamp || 0) - (a.creataIlTimestamp || 0));
 
                 if (liste.length === 0) {
-                    container.innerHTML = `<div class="text-center text-slate-400 text-sm py-6 bg-slate-900/40 rounded-2xl border border-slate-800">Nessuna lista salvata ancora.</div>`;
+                    container.innerHTML = `<div class="text-center text-slate-400 text-sm py-6 bg-slate-900/40 rounded-2xl border border-slate-800">Nessuna schedina salvata ancora.</div>`;
                     return;
                 }
 
@@ -4141,7 +4141,7 @@
                 }).join("");
             } catch (err) {
                 console.error(err);
-                container.innerHTML = `<div class="text-center text-rose-400 text-sm py-6">Errore nel caricamento delle liste: ${err.message}</div>`;
+                container.innerHTML = `<div class="text-center text-rose-400 text-sm py-6">Errore nel caricamento delle schedine salvate: ${err.message}</div>`;
             }
         }
 
@@ -5175,7 +5175,7 @@
                     creataIl: new Date().toLocaleString("it-IT"),
                     creataIlTimestamp: Date.now()
                 });
-                alert(`Proposta salvata in "Liste Salvate" (valori congelati).`);
+                alert(`Proposta salvata in "Schedine salvate" (valori congelati).`);
                 caricaListeSalvate();
             } catch (err) {
                 console.error(err);
@@ -5471,7 +5471,7 @@
                         creataIl: adesso,
                         creataIlTimestamp: Date.now()
                     });
-                    alert(`Multipla da ${sel.length} salvata in "Liste Salvate" (valori congelati).`);
+                    alert(`Multipla da ${sel.length} salvata in "Schedine salvate" (valori congelati).`);
                 } else {
                     let t = Date.now();
                     for (const x of sel) {
@@ -5486,7 +5486,7 @@
                             creataIlTimestamp: t++
                         });
                     }
-                    alert(`${sel.length} singole salvate in "Liste Salvate" (valori congelati).`);
+                    alert(`${sel.length} singole salvate in "Schedine salvate" (valori congelati).`);
                 }
                 afSel = new Set();
                 afRidisegna(false);
