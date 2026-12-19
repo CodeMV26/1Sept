@@ -73,6 +73,7 @@
         .fs-att{color:#cbd5e1;background:#1e293b;border-color:#475569}
         .fs-vin{color:#bbf7d0;background:rgba(6,78,59,.55);border-color:#10b981}
         .fs-per{color:#fecaca;background:rgba(127,29,29,.45);border-color:#ef4444}
+        .mlet{display:inline-block;min-width:18px;text-align:center;font-weight:800;font-size:10px;line-height:1.5;color:#fde68a;background:rgba(120,53,15,.45);border:1px solid #d97706;border-radius:6px;padding:0 5px;margin-right:4px;vertical-align:middle}
         details.fs-dove{margin-top:10px;background:rgba(12,26,46,.9);border:1px solid #1d4ed8;border-radius:12px;padding:9px 11px;font-size:11px;color:#cbd5e1;line-height:1.6}
         details.fs-dove>summary{cursor:pointer;font-weight:700;color:#93c5fd}
         details.fs-dove b{color:#fff}
@@ -84,7 +85,7 @@
     <h1>📋 Routine di gioco</h1>
     <div class="small muted" style="margin-top:3px">Passo dopo passo, per preparare le schedine da giocare su SISAL e SNAI.</div>
     <div class="nbar"><a href="index.html">1Sept</a><a href="studio.html">Studio</a><a href="schedine.html">Schedine</a><a href="top25.html">TOP2.5</a><a href="bankroll.html">Bankroll</a></div>
-    <details class="fs-dove" id="fsDove"><summary>🧭 Dove trovo le mie schedine</summary><span class="fs fs-prop">PROPOSTA</span> nella pagina dove la generi (non resta salvata)<br><span class="fs fs-salv">SALVATA</span> <a href="index.html">1Sept</a> › Bet › <i>Schedine salvate</i> · <a href="schedine.html">Schedine</a> › <i>Schedine salvate</i><br><span class="fs fs-gioc">GIOCATA</span> <a href="bankroll.html">Bankroll</a> › <i>Giocate</i> (esito: <span class="fs fs-att">IN ATTESA</span> <span class="fs fs-vin">VINTA</span> <span class="fs fs-per">PERSA</span>)</details>
+    <details class="fs-dove" id="fsDove"><summary>🧭 Dove trovo le mie schedine</summary><span class="fs fs-prop">PROPOSTA</span> nella pagina dove la generi (non resta salvata)<br><span class="fs fs-salv">SALVATA</span> <a href="index.html">1Sept</a> › Bet › <i>Schedine salvate</i> · <a href="schedine.html">Schedine</a> › <i>Schedine salvate</i><br><span class="fs fs-gioc">GIOCATA</span> <a href="bankroll.html">Bankroll</a> › <i>Giocate</i> (esito: <span class="fs fs-att">IN ATTESA</span> <span class="fs fs-vin">VINTA</span> <span class="fs fs-per">PERSA</span>)<br><b>Metodi (lettere):</b> <span class="mlet">A</span> TOP2.5 classi · <span class="mlet">B</span> TOP2.5 adatte all'Over · <span class="mlet">C</span> 1Sept affidabilità % · <span class="mlet">D</span> 1Sept automatiche · <span class="mlet">E</span> Schedine filtri 2ª gen. · <span class="mlet">F</span> Schedine proposte dallo Studio · <span class="mlet">H</span> 1Sept Handmade (fatte a mano)</details>
 
     <div class="card" id="rtTesta">
         <div class="small muted" id="rtAgg">Caricamento…</div>
@@ -155,43 +156,43 @@
           passi: ["Apri la pagina **TOP2.5** e tocca **Aggiorna i dati** in alto a destra.",
                   "Aspetta che i conteggi (accanto ai titoli delle schede) siano comparsi."].join("\n"), evidenza: "" },
         // ---- B. Metodi ----
-        { id: "m1", sez: "B", titolo: "Metodo 1 · TOP2.5 — proposte in base alla Classe", sub: "TOP2.5 · Partite · Classi delle partite e schedine", link: ["top25.html", "Apri TOP2.5"], metodo: true, stato: "prova",
+        { id: "m1", sez: "B", titolo: "Metodo A · TOP2.5 — proposte in base alla Classe", sub: "TOP2.5 · Partite · Classi delle partite e schedine", link: ["top25.html#classi", "Apri TOP2.5"], metodo: true, stato: "prova",
           passi: ["In **TOP2.5**, scheda **Partite**, apri **Classi delle partite e schedine**.",
                   "Leggi prima l'**avviso arancione**: è un'informazione, non un invito a giocare.",
                   "Ogni partita ha una **classe** con la percentuale con cui TOP2.5 ha azzeccato in passato le partite della stessa classe: guarda quelle con la percentuale più alta.",
                   "Componi singole o multiple dal carrello, controlla **quota** e **probabilità stimata**, poi salva.",
                   "Per giocarla: tocca **☐ Giocata su SISAL: no** nella pagina Schedine (vedi sezione C)."].join("\n"),
           evidenza: "TOP2.5 ha azzeccato il 58,0% su 671 partite provate in avanti, contro il 56,9% di chi dicesse sempre l'esito più frequente: +1,1 punti, dentro l'incertezza di circa ±3,7. Per ora non si distingue dal caso (dati del 17/12)." },
-        { id: "m2", sez: "B", titolo: "Metodo 2 · TOP2.5 — Partite adatte all'Over per Livello", sub: "TOP2.5 · Adatte all'Over", link: ["top25.html", "Apri TOP2.5"], metodo: true, stato: "prova",
+        { id: "m2", sez: "B", titolo: "Metodo B · TOP2.5 — Partite adatte all'Over per Livello", sub: "TOP2.5 · Adatte all'Over", link: ["top25.html#adatte", "Apri TOP2.5"], metodo: true, stato: "prova",
           passi: ["In **TOP2.5**, apri la scheda **Adatte all'Over**.",
                   "In **Partite del Palinsesto**, scegli il livello minimo (il **2** è il consigliato): il livello è quante delle 5 regole soddisfa la partita.",
                   "In **Schedine Over 2.5 con le partite adatte** scegli **Selezioni** (2, 3 o 4), **Quante** schedine e in quante schedine al massimo può stare la **stessa partita**.",
                   "Tocca **Proponi le schedine**, controlla quote e probabilità, poi **Salva queste schedine** (le trovi anche nella pagina Schedine)."].join("\n"),
-          evidenza: "Le 5 regole sono state scelte su partite dell'Archivio e controllate su altre non usate per sceglierle. Come per il metodo 1, il vantaggio sul livello banale è piccolo e ancora non dimostrato." },
-        { id: "m3", sez: "B", titolo: "Metodo 3 · 1Sept — Proposte per affidabilità percentuali", sub: "1Sept · Bet · scheda 4", link: ["index.html", "Apri 1Sept"], metodo: true, stato: "prova",
+          evidenza: "Le 5 regole sono state scelte su partite dell'Archivio e controllate su altre non usate per sceglierle. Come per il metodo A, il vantaggio sul livello banale è piccolo e ancora non dimostrato." },
+        { id: "m3", sez: "B", titolo: "Metodo C · 1Sept — Proposte per affidabilità percentuali", sub: "1Sept · Bet · scheda 4", link: ["index.html#bet4", "Apri 1Sept"], metodo: true, stato: "prova",
           passi: ["In **1Sept**, tocca **Bet** (in basso a destra) e apri la scheda **4 · Proposte per affidabilità percentuali**.",
                   "Ogni pronostico ha l'etichetta **AFFIDABILE**, **NEUTRO** o **DA EVITARE**: parti dagli AFFIDABILI.",
                   "Usa i filtri: campionato, mercato, giorno, **quota minima** (le quote molto basse non valgono la pena) e «solo con quota del bookmaker».",
                   "Spunta i pronostici e tocca **Salva come multipla** (2–10 partite diverse) o **Salva come singole**.",
                   "Le trovi nella scheda **5 · Schedine salvate**: lì tocca **Giocata su SISAL** (vedi sezione C)."].join("\n"),
           evidenza: "Etichette calcolate sulle 921 partite dell'Archivio del 17/12. Dove il modello è più sicuro: 1X2 61,1% (livello banale 45,3%); Goal/No Goal 48,1% (livello banale 56,9%: peggio). Metodo nuovo, ancora da verificare in avanti: nessun risultato giocato." },
-        { id: "m4", sez: "B", titolo: "Metodo 4 · 1Sept — Proposte singole e multiple (automatiche, senza filtri)", sub: "1Sept · Bet · scheda 1", link: ["index.html", "Apri 1Sept"], metodo: true, stato: "prova",
+        { id: "m4", sez: "B", titolo: "Metodo D · 1Sept — Proposte singole e multiple (automatiche, senza filtri)", sub: "1Sept · Bet · scheda 1", link: ["index.html#bet1", "Apri 1Sept"], metodo: true, stato: "prova",
           passi: ["In **1Sept**, tocca **Bet** e apri la scheda **1 · Proposte — singole e multiple più affidabili**.",
                   "Tocca il pulsante verde **Genera Proposte** e aspetta il risultato.",
                   "Leggi per ogni selezione probabilità corretta e quota (segnalata se stimata). Salva le proposte che vuoi tenere.",
                   "Le trovi nella scheda **5 · Schedine salvate**: lì tocca **Giocata su SISAL** (vedi sezione C)."].join("\n"),
           evidenza: "Usa solo selezioni con probabilità corretta almeno 60% (singole) o 65% (multiple) e quota minima. In generale 1Sept azzecca il 48,3% sull'1X2 contro il 45,3% del livello banale (+3,0). Le proposte non sono ancora state verificate in avanti." },
-        { id: "m5", sez: "B", titolo: "Metodo 5 · Schedine — Filtri di seconda generazione", sub: "Schedine · Schedine con filtri (seconda generazione)", link: ["schedine.html", "Apri Schedine"], metodo: true, stato: "prova",
+        { id: "m5", sez: "B", titolo: "Metodo E · Schedine — Filtri di seconda generazione", sub: "Schedine · Schedine con filtri (seconda generazione)", link: ["schedine.html#sezFiltri", "Apri Schedine"], metodo: true, stato: "prova",
           passi: ["Nella pagina **Schedine**, apri **Schedine con filtri (seconda generazione)**.",
                   "Imposta i filtri: **accuratezza minima** del mercato e del campionato, **quota minima**, quante schedine, selezioni per schedina e i **mercati** da considerare.",
                   "Tocca **Carica i dati e aggiorna il contatore** per vedere quante selezioni passano i filtri.",
                   "Tocca **Proponi le schedine con filtri**, controlla probabilità e quota totale, poi **Salva queste schedine nel registro dello Studio**."].join("\n"),
           evidenza: "Non ancora misurato in avanti. Per valutarlo: pagina Schedine → «Valuta le schedine salvate», confrontando i generatori solo dopo almeno 50 partite concluse e 50 partite diverse." },
-        { id: "m6", sez: "B", titolo: "Metodo 6 · Schedine — proposte dallo Studio", sub: "Schedine · Schedine proposte dallo Studio", link: ["schedine.html", "Apri Schedine"], metodo: true, stato: "prova",
+        { id: "m6", sez: "B", titolo: "Metodo F · Schedine — proposte dallo Studio", sub: "Schedine · Schedine proposte dallo Studio", link: ["schedine.html#sezProposte", "Apri Schedine"], metodo: true, stato: "prova",
           passi: ["Nella pagina **Schedine**, apri **Schedine proposte dallo Studio**.",
                   "Scegli il mercato (1X2, Over/Under 2.5 o entrambi), il peso modello/mercato (Automatico va bene) e la probabilità minima.",
                   "Tocca **Proponi le schedine**, controlla quote e probabilità, poi **Salva queste schedine nel registro dello Studio**."].join("\n"),
-          evidenza: "Non ancora misurato in avanti: stessa verifica del metodo 5 («Valuta le schedine salvate», almeno 50 partite concluse e 50 diverse)." },
+          evidenza: "Non ancora misurato in avanti: stessa verifica del metodo E («Valuta le schedine salvate», almeno 50 partite concluse e 50 diverse)." },
         // ---- C. Registrare ----
         { id: "c1", sez: "C", titolo: "Registrare le giocate in Bankroll", sub: "Bankroll · Giocate", link: ["bankroll.html", "Apri Bankroll"], metodo: false,
           passi: ["Per le schedine di **Schedine** o **TOP2.5**: nella pagina **Schedine**, in «Schedine salvate», tocca **☐ Giocata su SISAL: no** sulla schedina che hai davvero giocato, così diventa **✔ Giocata su SISAL**. Vale anche se l'hai giocata su SNAI: serve solo a farla comparire in Bankroll.",
@@ -288,7 +289,7 @@
         const stLab = (RT_STATI.find(s => s[0] === c.stato) || [])[1];
         const chip = p.metodo && stLab ? `<span class="st ${c.stato}" id="st_${p.id}">${esc(stLab)}</span>` : "";
         const fatto = !!RT.spunte.ids[p.id];
-        let h = `<details class="acc${fatto ? " done" : ""}" id="sc_${p.id}"${aperta ? " open" : ""}><summary><span class="num">${p.sez === "B" ? p.id.replace("m", "") : (p.sez + (p.id.slice(1)))}</span><span class="ti">${esc(p.titolo.replace(/^Metodo \d · /, ""))}<small>${esc(p.sub)}</small></span>${chip}<span class="ch">▾</span></summary><div class="bd">`;
+        let h = `<details class="acc${fatto ? " done" : ""}" id="sc_${p.id}"${aperta ? " open" : ""}><summary><span class="num">${p.sez === "B" ? ({ m1: "A", m2: "B", m3: "C", m4: "D", m5: "E", m6: "F" })[p.id] : (p.sez + (p.id.slice(1)))}</span><span class="ti">${esc(p.titolo.replace(/^Metodo [A-F] · /, ""))}<small>${esc(p.sub)}</small></span>${chip}<span class="ch">▾</span></summary><div class="bd">`;
         if (!aperta) {
             h += `<div class="dove">Dove: <b>${esc(p.sub)}</b></div>`;
             h += `<ol class="pas">${listaPassi(c.passi).map(x => `<li>${ricco(x)}</li>`).join("")}</ol>`;
