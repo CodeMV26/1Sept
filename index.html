@@ -379,7 +379,7 @@
                 <button type="button" id="betTesta1" onclick="betToggle(1)" aria-expanded="false" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                     <span class="flex items-center gap-2 min-w-0">
                         <span class="shrink-0 w-5 h-5 rounded-full bg-slate-800 text-slate-300 text-[10px] font-bold flex items-center justify-center">1</span>
-                        <span class="block text-xs font-bold tracking-widest text-emerald-400 uppercase">🎯 PROPOSTE — SINGOLE E MULTIPLE PIÙ AFFIDABILI</span>
+                        <span class="block text-xs font-bold tracking-widest text-emerald-400 uppercase"><span style="display:inline-block;min-width:18px;text-align:center;font-weight:800;font-size:10px;color:#fde68a;background:rgba(120,53,15,.45);border:1px solid #d97706;border-radius:6px;padding:0 5px;margin-right:6px">D</span>🎯 PROPOSTE — SINGOLE E MULTIPLE PIÙ AFFIDABILI</span>
                     </span>
                     <span id="betFreccia1" class="shrink-0 text-slate-400 text-base leading-none" style="display:inline-block;transition:transform .2s">▾</span>
                 </button>
@@ -419,7 +419,7 @@
                 <button type="button" id="betTesta2" onclick="betToggle(2)" aria-expanded="false" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                     <span class="flex items-center gap-2 min-w-0">
                         <span class="shrink-0 w-5 h-5 rounded-full bg-slate-800 text-slate-300 text-[10px] font-bold flex items-center justify-center">2</span>
-                        <span class="block text-xs font-bold tracking-widest text-blue-400 uppercase">🎲 BET — SELEZIONE SCOMMESSE DAL PALINSESTO</span>
+                        <span class="block text-xs font-bold tracking-widest text-blue-400 uppercase"><span style="display:inline-block;min-width:18px;text-align:center;font-weight:800;font-size:10px;color:#fde68a;background:rgba(120,53,15,.45);border:1px solid #d97706;border-radius:6px;padding:0 5px;margin-right:6px">H</span>🎲 BET — SELEZIONE SCOMMESSE DAL PALINSESTO</span>
                     </span>
                     <span id="betFreccia2" class="shrink-0 text-slate-400 text-base leading-none" style="display:inline-block;transition:transform .2s">▾</span>
                 </button>
@@ -574,7 +574,7 @@
                 <button type="button" id="betTesta4" onclick="betToggle(4)" aria-expanded="false" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                     <span class="flex items-center gap-2 min-w-0">
                         <span class="shrink-0 w-5 h-5 rounded-full bg-slate-800 text-slate-300 text-[10px] font-bold flex items-center justify-center">4</span>
-                        <span class="block text-xs font-bold tracking-widest text-teal-300 uppercase">📐 PROPOSTE PER AFFIDABILITÀ PERCENTUALI</span>
+                        <span class="block text-xs font-bold tracking-widest text-teal-300 uppercase"><span style="display:inline-block;min-width:18px;text-align:center;font-weight:800;font-size:10px;color:#fde68a;background:rgba(120,53,15,.45);border:1px solid #d97706;border-radius:6px;padding:0 5px;margin-right:6px">C</span>📐 PROPOSTE PER AFFIDABILITÀ PERCENTUALI</span>
                     </span>
                     <span id="betFreccia4" class="shrink-0 text-slate-400 text-base leading-none" style="display:inline-block;transition:transform .2s">▾</span>
                 </button>
@@ -4115,7 +4115,7 @@
                             <div class="flex justify-between items-center mb-2">
                                 <div>
                                     <div class="font-bold text-slate-100 text-sm">${l.nome}</div>
-                                    <div class="text-[10px] text-slate-500">${l.creataIl} · ${(l.righe || []).length} partite · ${l.tipo ? (l.tipoEtichetta || "Proposta") + (l.probabilitaComplessiva != null ? " · probabilità " + (l.probabilitaComplessiva < 1 ? Number(l.probabilitaComplessiva).toFixed(2) : Math.round(l.probabilitaComplessiva)) + "%" : "") : "Mercato: " + ((l.righe && l.righe[0]) ? l.righe[0].nomeMercato : "N/D")}</div>
+                                    <div class="text-[10px] text-slate-500">${l.creataIl} · ${(l.righe || []).length} partite · ${l.tipo ? (/^Da affidabilit/i.test(l.tipoEtichetta || "") ? "C" : "D") + " · " + (l.tipoEtichetta || "Proposta") + (l.probabilitaComplessiva != null ? " · probabilità " + (l.probabilitaComplessiva < 1 ? Number(l.probabilitaComplessiva).toFixed(2) : Math.round(l.probabilitaComplessiva)) + "%" : "") : "H · Mercato: " + ((l.righe && l.righe[0]) ? l.righe[0].nomeMercato : "N/D")}</div>
                                 </div>
                                 <button type="button" onclick="eliminaListaSalvata('${l.id}')" class="bg-rose-700 hover:bg-rose-600 text-white text-[10px] font-semibold py-1.5 px-3 rounded-xl transition cursor-pointer whitespace-nowrap">
                                     Elimina
@@ -5508,6 +5508,22 @@
             }
             await caricaListeSalvate();
         }
+
+        // ===== Apertura diretta dai collegamenti (Bankroll e Routine): index.html#bet1 ... #bet5 =====
+        window.addEventListener("load", function () {
+            const m = /^#bet([1-5])$/.exec(location.hash);
+            if (!m) return;
+            setTimeout(function () {
+                try {
+                    const n = Number(m[1]);
+                    mostraSchermata("bet");
+                    const corpo = document.getElementById("betCorpo" + n);
+                    if (corpo && corpo.classList.contains("hidden")) betToggle(n);
+                    const testa = document.getElementById("betTesta" + n);
+                    if (testa) testa.scrollIntoView({ block: "start" });
+                } catch (e) { console.error(e); }
+            }, 400);
+        });
     </script>
 </body>
 </html>
