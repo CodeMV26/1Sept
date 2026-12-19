@@ -75,6 +75,18 @@
         details.info summary::-webkit-details-marker { display: none; }
         details.info summary::after { content: "▾"; color: #94a3b8; } details.info[open] summary::after { content: "▴"; }
         svg { max-width: 100%; height: auto; display: block; }
+        /* STEP 1: fasi e esiti delle schedine (stessi nomi e colori in tutte le pagine) */
+        .fs{display:inline-block;font-size:9.5px;font-weight:800;letter-spacing:.05em;padding:2px 8px;border-radius:99px;border:1px solid;line-height:1.35;vertical-align:middle;white-space:nowrap}
+        .fs-prop{color:#bae6fd;background:rgba(12,74,110,.35);border-color:#0369a1}
+        .fs-salv{color:#c7d2fe;background:rgba(49,46,129,.35);border-color:#4f46e5}
+        .fs-gioc{color:#fde68a;background:rgba(120,53,15,.40);border-color:#d97706}
+        .fs-att{color:#cbd5e1;background:#1e293b;border-color:#475569}
+        .fs-vin{color:#bbf7d0;background:rgba(6,78,59,.55);border-color:#10b981}
+        .fs-per{color:#fecaca;background:rgba(127,29,29,.45);border-color:#ef4444}
+        details.fs-dove{margin-top:10px;background:rgba(12,26,46,.9);border:1px solid #1d4ed8;border-radius:12px;padding:9px 11px;font-size:11px;color:#cbd5e1;line-height:1.6}
+        details.fs-dove>summary{cursor:pointer;font-weight:700;color:#93c5fd}
+        details.fs-dove b{color:#fff}
+        details.fs-dove a{color:#7dd3fc;text-decoration:underline}
     </style>
 </head>
 <body>
@@ -85,9 +97,10 @@
         <p class="small muted" style="margin:6px 0 0">Pagina di Studio, separata da 1Sept.</p>
         <div class="nbar"><button type="button" id="bkBtnAgg" onclick="bkCarica()">Aggiorna i dati</button><a href="index.html">1Sept</a><a href="studio.html">Studio</a><a href="schedine.html">Schedine</a><a href="top25.html">TOP2.5</a><a href="routine.html">📋 Routine</a></div>
         <div id="bkStato" class="small muted" style="margin-top:8px">Lettura dei dati in corso…</div>
+        <details class="fs-dove" id="fsDove"><summary>🧭 Dove trovo le mie schedine</summary><span class="fs fs-prop">PROPOSTA</span> nella pagina dove la generi (non resta salvata)<br><span class="fs fs-salv">SALVATA</span> <a href="index.html">1Sept</a> › Bet › <i>Schedine salvate</i> · <a href="schedine.html">Schedine</a> › <i>Schedine salvate</i><br><span class="fs fs-gioc">GIOCATA</span> Bankroll › <i>Giocate</i> (esito: <span class="fs fs-att">IN ATTESA</span> <span class="fs fs-vin">VINTA</span> <span class="fs fs-per">PERSA</span>)</details>
         <details class="info" id="bkInfoBox"><summary>ℹ️ Garanzia di separazione e regole della pagina</summary>
-            <div class="sep"><b>Garanzia di separazione.</b> Questa pagina <b>legge soltanto</b> le schedine dello Studio (<code>studio_schedine</code>), le liste salvate di 1Sept (<code>liste_selezioni</code>) e i risultati dell'Archivio di 1Sept. Scrive (e, solo con conferma, cancella) <b>solo</b> nella raccolta <code>studio_bankroll</code>. Non cambia nulla in 1Sept né nelle schedine salvate.</div>
-            <div class="avv blu">Qui entrano <b>solo le giocate con «Giocata su SISAL» attivo</b>: le schedine dello Studio (pulsante nella pagina Schedine, in «Schedine salvate») e le liste di 1Sept (pulsante in «Liste salvate»). Se la stessa giocata è in entrambi, conta quella dello Studio. Il saldo mostra come stanno andando le giocate: non è una previsione e non garantisce guadagni.</div>
+            <div class="sep"><b>Garanzia di separazione.</b> Questa pagina <b>legge soltanto</b> le schedine dello Studio (<code>studio_schedine</code>), le schedine salvate di 1Sept (<code>liste_selezioni</code>) e i risultati dell'Archivio di 1Sept. Scrive (e, solo con conferma, cancella) <b>solo</b> nella raccolta <code>studio_bankroll</code>. Non cambia nulla in 1Sept né nelle schedine salvate.</div>
+            <div class="avv blu">Qui entrano <b>solo le giocate con «Giocata su SISAL» attivo</b>: le schedine dello Studio (pulsante nella pagina Schedine, in «Schedine salvate») e le schedine di 1Sept (pulsante in «Schedine salvate»). Se la stessa giocata è in entrambi, conta quella dello Studio. Il saldo mostra come stanno andando le giocate: non è una previsione e non garantisce guadagni.</div>
         </details>
     </header>
 
@@ -190,7 +203,7 @@
         return { esiti, stato };
     }
     function origineSchedina(d) {
-        if (d.src === "1sept") return "1Sept · " + (d.tipoEtichetta || "lista salvata");
+        if (d.src === "1sept") return "1Sept · " + (d.tipoEtichetta || "schedina salvata");
         if (d.generatore === "filtri") return "generatore con filtri";
         if (d.generatore === "top25") return (d.creataDa === "manuale" || d.origine === "classi") ? "TOP2.5 · classi" : "TOP2.5 · adatte all'Over";
         return "proposte dello Studio";
@@ -283,7 +296,7 @@
             });
             B.nListe = nListe; B.nListeSisal = nListeSisal; B.erroreListe = erroreListe; B.schedine = sc.concat(liste); B.perId = perId; B.gioc = gioc; B.mov = mov; B.imp = imp; B.caricato = true;
             const nS = sc.filter(d => d.giocataSisal === true).length;
-            st.innerHTML = `Dati letti: <b>${sc.length}</b> schedine salvate dello Studio, di cui <b>${nS}</b> con «Giocata su SISAL»; <b>${nListe}</b> liste salvate di 1Sept, di cui <b>${nListeSisal}</b> con «Giocata su SISAL».${erroreListe ? ` <span class="neg">Liste di 1Sept non lette: ${esc(erroreListe)}</span>` : ""}`;
+            st.innerHTML = `Dati letti: <b>${sc.length}</b> schedine salvate dello Studio, di cui <b>${nS}</b> con «Giocata su SISAL»; <b>${nListe}</b> schedine salvate di 1Sept, di cui <b>${nListeSisal}</b> con «Giocata su SISAL».${erroreListe ? ` <span class="neg">Liste di 1Sept non lette: ${esc(erroreListe)}</span>` : ""}`;
             bkRender();
         } catch (err) {
             console.error(err);
@@ -446,7 +459,7 @@
         let orH = "";
         [["studio", "Studio"], ["1sept", "1Sept"]].forEach(o => { const c = chiuse.filter(x => x.src === o[0]), pt = c.reduce((a, x) => a + x.puntata, 0), sl = c.reduce((a, x) => a + x.profitto, 0); orH += `<tr><td>${o[1]}</td><td class="n">${c.length}</td><td class="n ${cls(sl)}">${soldi(sl, true)}</td><td class="n ${cls(sl)}">${pt > 0 ? num(sl / pt * 100, 1, true) + "%" : "—"}</td></tr>`; });
         h += `<h3>Per origine</h3><table><thead><tr><th>Origine</th><th class="n">Chiuse</th><th class="n">Saldo</th><th class="n">ROI</th></tr></thead><tbody id="bkOrigine">${orH}</tbody></table>`;
-        const nDop = B.g.filter(x => x.dop).length; if (nDop) h += `<div class="avv blu" id="bkDopInfo">${nDop} ${nDop === 1 ? "lista di 1Sept è già presente" : "liste di 1Sept sono già presenti"} nello Studio: conta solo quella dello Studio.</div>`;
+        const nDop = B.g.filter(x => x.dop).length; if (nDop) h += `<div class="avv blu" id="bkDopInfo">${nDop} ${nDop === 1 ? "schedina di 1Sept è già presente" : "schedine di 1Sept sono già presenti"} nello Studio: conta solo quella dello Studio.</div>`;
         h += `<h3>Andamento del saldo</h3>${grafico(punti)}<h3>Budget del mese</h3>${budH}</div>`;
         document.getElementById("bkP_p").innerHTML = h;
     }
@@ -455,6 +468,11 @@
     // ===== 2 · Giocate =====
     // Elenco «Giocate»: dalla più recente (per momento di creazione della schedina) alla più vecchia
     function tCreazioneG(x) { const d = x.d || {}; return Number(d.creataIlTs) || Date.parse(d.creataIl) || 0; }
+    // STEP 1: fase "GIOCATA" ed esito con le stesse etichette delle altre pagine.
+    function fsBadgeGiocata(x) {
+        const e = x.stato === "vinta" ? '<span class="fs fs-vin">VINTA</span>' : (x.stato === "persa" ? '<span class="fs fs-per">PERSA</span>' : (x.stato === "cashout" ? '<span class="fs fs-att">CASHOUT</span>' : (x.stato === "rimborsata" ? '<span class="fs fs-att">RIMBORSATA</span>' : '<span class="fs fs-att">IN ATTESA</span>')));
+        return '<span class="fs fs-gioc">GIOCATA</span> ' + e + '<br>';
+    }
     function bkRenderGiocate() {
         const mesi = Array.from(new Set(B.g.map(x => x.mese).filter(Boolean))).sort().reverse();
         if (B.filtroMese !== "tutti" && mesi.indexOf(B.filtroMese) < 0) B.filtroMese = "tutti";
@@ -464,11 +482,11 @@
             <div class="row2"><label class="f">Stato<select id="gFiltroStato" onchange="B.filtroStato=this.value;bkRenderGiocate()">${[["tutti", "Tutti"], ["in attesa", "In attesa"], ["vinta", "Vinte"], ["persa", "Perse"], ["cashout", "Con cashout"], ["rimborsata", "Rimborsate"]].map(o => `<option value="${o[0]}" ${B.filtroStato === o[0] ? "selected" : ""}>${o[1]}</option>`).join("")}</select></label>
             <label class="f">Mese<select id="gFiltroMese" onchange="B.filtroMese=this.value;bkRenderGiocate()"><option value="tutti">Tutti i mesi</option>${mesi.map(m => `<option value="${m}" ${B.filtroMese === m ? "selected" : ""}>${esc(mesiNome(m))}</option>`).join("")}</select></label></div>
             <div class="tiny" id="gConta">Visibili ${G.length} giocate su ${B.g.length}. I filtri non cancellano niente: cambiano solo l'elenco.</div><button type="button" class="b g" id="btnCsvGiocate" onclick="bkCSV('giocate')">Scarica CSV delle giocate</button>`;
-        if (!G.length) h += `<div class="avv blu" id="bkGVuoto">Nessuna giocata con «Giocata su SISAL». Tocca «Giocata su SISAL: no» sulla schedina che hai giocato davvero, nella pagina <a href="schedine.html">Schedine</a> (in «Schedine salvate») o nelle «Liste salvate» di 1Sept.</div>`;
+        if (!G.length) h += `<div class="avv blu" id="bkGVuoto">Nessuna giocata con «Giocata su SISAL». Tocca «Giocata su SISAL: no» sulla schedina che hai giocato davvero, nella pagina <a href="schedine.html">Schedine</a> (in «Schedine salvate») o nelle «Schedine salvate» di 1Sept.</div>`;
         G.forEach(x => {
             const d = x.d, g = x.g || {}, man = g.quoteManuali || {};
             if (x.dop) { h += `<div class="g-card" id="gc_${esc(x.id)}" style="opacity:.7"><div class="small"><b>${esc(d.nome || "Lista")}</b> · <span class="chip">${esc(origineSchedina(d))}</span><br><span class="chip man">già presente nello Studio</span> Non conta nei totali: puntata e quote si inseriscono sulla schedina dello Studio.</div></div>`; return; }
-            h += `<div class="g-card ${x.stato}${x.inGioco ? " ing" : ""}" id="gc_${esc(x.id)}"><div><b>${d.src === "1sept" ? "Lista 1Sept del " : "Schedina del "}${esc(formattaData(d.creataIl || d.creataIlTs))}</b> · <span class="chip">${esc(origineSchedina(d))}</span> <span class="chip bkchip" id="gbk_${esc(x.id)}">${esc(x.bk)}</span> · <b class="${x.stato === "vinta" ? "pos" : (x.stato === "persa" ? "neg" : (x.inGioco ? "iv" : ""))}">${x.inGioco ? "in gioco" : esc(x.stato)}</b></div>`;
+            h += `<div class="g-card ${x.stato}${x.inGioco ? " ing" : ""}" id="gc_${esc(x.id)}"><div>${fsBadgeGiocata(x)}<b>${d.src === "1sept" ? "Schedina 1Sept del " : "Schedina del "}${esc(formattaData(d.creataIl || d.creataIlTs))}</b> · <span class="chip">${esc(origineSchedina(d))}</span> <span class="chip bkchip" id="gbk_${esc(x.id)}">${esc(x.bk)}</span> · <b class="${x.stato === "vinta" ? "pos" : (x.stato === "persa" ? "neg" : (x.inGioco ? "iv" : ""))}">${x.inGioco ? "in gioco" : esc(x.stato)}</b></div>`;
             (d.legs || []).forEach((l, j) => {
                 const e = x.esiti[j], qv = quotaLegVera(l);
                 h += `<div class="small" style="margin-top:4px">${e === null ? "⏳" : (e ? "✅" : "❌")} ${esc(l.casa)} – ${esc(l.ospite)}: <b>${esc(etichettaEsito(l))}</b> · ${qv ? "quota " + num(qv, 2) : `<span class="chip man">senza quota vera</span>`}</div>`;
