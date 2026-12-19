@@ -20,6 +20,19 @@
         details.gen-box[open] > summary .gen-chev { transform: rotate(180deg); }
         .gen-box-proposte { background: rgba(12,74,110,.32); border-color: rgba(14,116,144,.65); }
         .gen-box-filtri { background: rgba(76,29,149,.30); border-color: rgba(124,58,237,.6); }
+
+        /* STEP 1: fasi e esiti delle schedine (stessi nomi e colori in tutte le pagine) */
+        .fs{display:inline-block;font-size:9.5px;font-weight:800;letter-spacing:.05em;padding:2px 8px;border-radius:99px;border:1px solid;line-height:1.35;vertical-align:middle;white-space:nowrap}
+        .fs-prop{color:#bae6fd;background:rgba(12,74,110,.35);border-color:#0369a1}
+        .fs-salv{color:#c7d2fe;background:rgba(49,46,129,.35);border-color:#4f46e5}
+        .fs-gioc{color:#fde68a;background:rgba(120,53,15,.40);border-color:#d97706}
+        .fs-att{color:#cbd5e1;background:#1e293b;border-color:#475569}
+        .fs-vin{color:#bbf7d0;background:rgba(6,78,59,.55);border-color:#10b981}
+        .fs-per{color:#fecaca;background:rgba(127,29,29,.45);border-color:#ef4444}
+        details.fs-dove{margin-top:10px;background:rgba(12,26,46,.9);border:1px solid #1d4ed8;border-radius:12px;padding:9px 11px;font-size:11px;color:#cbd5e1;line-height:1.6}
+        details.fs-dove>summary{cursor:pointer;font-weight:700;color:#93c5fd}
+        details.fs-dove b{color:#fff}
+        details.fs-dove a{color:#7dd3fc;text-decoration:underline}
     </style>
 </head>
 <body class="min-h-screen">
@@ -29,6 +42,7 @@
         <h1 class="text-sm font-bold tracking-widest text-orange-300 uppercase">🎟️ Schedine dello Studio</h1>
         <p class="text-xs text-slate-400 mt-1">Pagina separata da 1Sept.</p>
         <div class="nbar"><a href="index.html">1Sept</a><a href="studio.html">Studio</a><a href="top25.html">TOP2.5</a><a href="bankroll.html">Bankroll</a><a href="routine.html">📋 Routine</a></div>
+        <details class="fs-dove" id="fsDove"><summary>🧭 Dove trovo le mie schedine</summary><span class="fs fs-prop">PROPOSTA</span> nella pagina dove la generi (non resta salvata)<br><span class="fs fs-salv">SALVATA</span> <a href="index.html">1Sept</a> › Bet › <i>Schedine salvate</i> · Schedine › <i>Schedine salvate</i><br><span class="fs fs-gioc">GIOCATA</span> <a href="bankroll.html">Bankroll</a> › <i>Giocate</i> (esito: <span class="fs fs-att">IN ATTESA</span> <span class="fs fs-vin">VINTA</span> <span class="fs fs-per">PERSA</span>)</details>
         <div class="mt-3 p-3 rounded-xl bg-emerald-950/40 border border-emerald-800/50 text-[11px] text-emerald-200 leading-relaxed">
             <b>Garanzia di separazione.</b> Questa pagina <b>legge soltanto</b> Archivio, Palinsesto e parametri dell'app. Scrive (e, solo se lo chiedi con conferma, cancella) <b>solo</b> nella raccolta <code>studio_schedine</code>. Non cambia nulla nell'app.
         </div>
@@ -123,7 +137,8 @@
             <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:rgba(124,58,237,.95);vertical-align:middle"></span> con filtri</span>
             <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#0b1222;border:1px solid #475569;vertical-align:middle"></span> TOP2.5 adatte all'Over (scuro)</span>
             <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:rgba(5,150,105,.95);vertical-align:middle"></span> TOP2.5 create dalle classi (verde)</span>
-            <span>· bordo verde = vinta, rosso = persa</span></div>
+            <span>· bordo verde = vinta, rosso = persa</span>
+            <span>· Fasi: <span class="fs fs-salv">SALVATA</span> <span class="fs fs-gioc">GIOCATA</span> (quando attivi «Giocata su SISAL») · esiti <span class="fs fs-att">IN ATTESA</span> <span class="fs fs-vin">VINTA</span> <span class="fs fs-per">PERSA</span></span></div>
         <button id="btnElencoSched" type="button" onclick="studioElencoSchedine()" class="w-full bg-slate-800 border border-slate-700 text-slate-100 font-semibold py-3 rounded-xl text-sm cursor-pointer">Aggiorna l'elenco</button>
         <div id="schedElenco" class="mt-3 text-xs"></div>
     </section>
@@ -2135,7 +2150,7 @@
             if (res.schedine.length < o.N) h += `<div class="mb-2 text-amber-400">Riesco a costruirne solo ${res.schedine.length} su ${o.N}: allarga i filtri per averne di più.</div>`;
             res.schedine.forEach((s, i) => {
                 const tuttaVera = s.legs.every(l => !l.quotaStimata);
-                h += `<div class="mt-3 p-3 rounded-2xl bg-slate-950/60 border border-slate-800"><div class="font-bold text-slate-100 text-sm mb-1">Schedina ${i + 1} · ${s.legs.length} selezioni</div>`;
+                h += `<div class="mt-3 p-3 rounded-2xl bg-slate-950/60 border border-slate-800"><div class="font-bold text-slate-100 text-sm mb-1"><span class="fs fs-prop">PROPOSTA</span> Schedina ${i + 1} · ${s.legs.length} selezioni</div>`;
                 h += `<div class="mb-1 text-slate-300">Probabilità che vinca: <b class="text-amber-300">${studioPct(s.p)}</b> · quota totale <b class="text-slate-100">${studioNum(s.quota, 2)}</b>${tuttaVera ? "" : ' <span class="text-amber-400">(in parte stimata)</span>'}</div>`;
                 s.legs.forEach(l => {
                     h += `<div class="py-2 border-t border-slate-800/60"><div class="font-semibold text-slate-200 break-words">${studioEsc(l.casa)} – ${studioEsc(l.ospite)}</div>
@@ -2353,7 +2368,7 @@
             }
             if (!res.schedine.length) return h + `<div class="text-amber-400">Non ci sono abbastanza selezioni per costruire schedine da ${res.opz.k} partite con questi criteri.</div>` + suggerimento + elenco;
             res.schedine.forEach((s, i) => {
-                h += `<div class="mt-3 p-3 rounded-2xl bg-slate-950/60 border border-slate-800"><div class="font-bold text-slate-100 text-sm mb-1">Schedina ${i + 1} · ${s.legs.length} selezioni</div>`;
+                h += `<div class="mt-3 p-3 rounded-2xl bg-slate-950/60 border border-slate-800"><div class="font-bold text-slate-100 text-sm mb-1"><span class="fs fs-prop">PROPOSTA</span> Schedina ${i + 1} · ${s.legs.length} selezioni</div>`;
                 s.legs.forEach(l => {
                     h += `<div class="py-2 border-t border-slate-800/60"><div class="font-semibold text-slate-200 break-words">${studioEsc(l.casa)} – ${studioEsc(l.ospite)}</div>
                         <div class="text-[10px] text-slate-500 break-words">${studioEsc(l.campionato)} · ${studioEsc(studioFormattaData(l.dataOraUTC))}</div>
@@ -2495,6 +2510,10 @@
             return "";
         }
 
+        // STEP 1: fase ed esito mostrati con le stesse etichette in tutte le pagine.
+        function fsFase(sisal) { return sisal ? '<span class="fs fs-gioc">GIOCATA</span>' : '<span class="fs fs-salv">SALVATA</span>'; }
+        function fsEsito(stato) { return stato === "vinta" ? '<span class="fs fs-vin">VINTA</span>' : (stato === "persa" ? '<span class="fs fs-per">PERSA</span>' : '<span class="fs fs-att">IN ATTESA</span>'); }
+
         let studioElencoCorrente = [];
 
         // Elenco delle schedine salvate (sola lettura), visibile da qualunque dispositivo.
@@ -2525,7 +2544,7 @@
                         const col = stato === "vinta" ? "text-emerald-300" : (stato === "persa" ? "text-rose-300" : "text-amber-300");
                         const sisal = d.giocataSisal === true;
                         const org = studioOrigine(d), sfondo = org === "filtri" ? "background:rgba(76,29,149,.30);" : (org === "top25classi" ? "background:rgba(6,95,70,.30);" : (org === "top25" ? "" : "background:rgba(12,74,110,.32);"));
-                        h += `<div class="mt-2 p-3 rounded-2xl bg-slate-950/60 border border-slate-800" style="${studioBordoSchedina(stato)}${sfondo}"><div class="font-bold text-slate-100 text-sm">Schedina ${i + 1} · <span class="${col}">${stato}</span>${org === "top25classi" ? ' <span class="text-[10px] font-semibold text-emerald-200 bg-emerald-900/60 border border-emerald-700 rounded-md px-1.5 py-0.5 ml-1">creata dalle classi</span>' : (org === "top25" ? ' <span class="text-[10px] font-semibold text-slate-300 bg-slate-800 border border-slate-600 rounded-md px-1.5 py-0.5 ml-1">adatta all\'Over (livello)</span>' : "")}</div>`;
+                        h += `<div class="mt-2 p-3 rounded-2xl bg-slate-950/60 border border-slate-800" style="${studioBordoSchedina(stato)}${sfondo}"><div class="font-bold text-slate-100 text-sm">Schedina ${i + 1} · <span id="fase_${studioEsc(d.id)}">${fsFase(sisal)}</span> ${fsEsito(stato)}${org === "top25classi" ? ' <span class="text-[10px] font-semibold text-emerald-200 bg-emerald-900/60 border border-emerald-700 rounded-md px-1.5 py-0.5 ml-1">creata dalle classi</span>' : (org === "top25" ? ' <span class="text-[10px] font-semibold text-slate-300 bg-slate-800 border border-slate-600 rounded-md px-1.5 py-0.5 ml-1">adatta all\'Over (livello)</span>' : "")}</div>`;
                         h += `<div class="flex flex-wrap gap-2 my-2">
                             <button type="button" id="sisal_${studioEsc(d.id)}" data-on="${sisal ? "1" : "0"}" onclick="studioImpostaSisal('${studioEsc(d.id)}')" class="${sisal ? "bg-amber-600 text-white" : "bg-slate-800 text-slate-300 border border-slate-700"} text-[11px] font-semibold py-1.5 px-3 rounded-xl cursor-pointer">${sisal ? "✔ Giocata su SISAL" : "☐ Giocata su SISAL: no"}</button>
                             <button type="button" onclick="studioEliminaUna('${studioEsc(d.id)}')" class="bg-slate-800 border border-rose-800/60 text-rose-300 text-[11px] font-semibold py-1.5 px-3 rounded-xl cursor-pointer">🗑 Elimina</button></div>`;
@@ -2555,6 +2574,7 @@
                 btn.dataset.on = nuovo ? "1" : "0";
                 btn.className = (nuovo ? "bg-amber-600 text-white" : "bg-slate-800 text-slate-300 border border-slate-700") + " text-[11px] font-semibold py-1.5 px-3 rounded-xl cursor-pointer";
                 btn.textContent = nuovo ? "✔ Giocata su SISAL" : "☐ Giocata su SISAL: no";
+                const fb = document.getElementById("fase_" + id); if (fb) fb.innerHTML = fsFase(nuovo);
             } catch (err) {
                 console.error(err);
                 alert("Errore nel salvataggio del flag SISAL: " + (err && err.message ? err.message : err));
