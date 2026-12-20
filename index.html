@@ -348,6 +348,10 @@
                 </details>
             </div>
             <!-- ANALISI: AFFIDABILITA' DELLE PERCENTUALI (sola lettura): FINE -->
+
+            <!-- ANALISI: CONFRONTO MODELLI (Mosaico, Strade A/B/C): INIZIO -->
+            <div id="modelliRoot" class="max-w-3xl mx-auto"></div>
+            <!-- ANALISI: CONFRONTO MODELLI: FINE -->
         </section>
 
         <section id="sec-valuebets" class="hidden space-y-6">
@@ -1842,6 +1846,7 @@
 
                 cachePartiteFirestore = nuovePartite;
                 aggiornaFiltriVisualizzazione();
+                try { if (window.modelliDopoQuote) modelliDopoQuote(nuovePartite); } catch (e) { console.error(e); } // Confronto modelli: congela i pronostici
 
                 const infoResidue = (data.richiesteResidue !== null && data.richiesteResidue !== undefined)
                     ? ` Chiamate residue The Odds API: ${data.richiesteResidue}.`
@@ -3422,6 +3427,7 @@
             document.getElementById("statoArchivioAnalisi").textContent = `${archivio.length} partite in archivio (totale, tutti i campionati)`;
             disegnaAffidabilita(archivio);
             disegnaTabellaAnalisiCampionati(archivio);
+            try { if (window.modelliAvvia) modelliAvvia(archivio); } catch (e) { console.error(e); } // Confronto modelli
         }
 
         // ============================================================
@@ -5524,6 +5530,831 @@
                 } catch (e) { console.error(e); }
             }, 400);
         });
+    </script>
+    <!-- CONFRONTO MODELLI: nucleo di calcolo -->
+    <script id="modelliCoreScript">
+/* ===== CONFRONTO MODELLI: nucleo di calcolo (Mosaico, Strade A, B, C) =====
+   Nessun accesso a Firestore o alla pagina: solo calcoli. */
+(function (root) {
+'use strict';
+var CAMP = ['BL1','BSA','CL','DED','ELC','FL1','PD','PL','PPL','SA'];
+var QC = ['q_1','q_X','q_2','q_marg'];
+var MAXG = 9;
+
+function num(x) { return (x === null || x === undefined || x === '' || typeof x === 'boolean') ? (typeof x === 'boolean' ? (x ? 1 : 0) : NaN) : +x; }
+function sd(a, b) { a = num(a); b = num(b); return (b && !isNaN(a)) ? a / b : NaN; }
+function mean(l) { if (!l.length) return NaN; var s = 0; for (var i = 0; i < l.length; i++) s += l[i]; return s / l.length; }
+function formpts(f) {
+  var m = { W: 3, D: 1, L: 0 }, parts = String(f || '').split(','), l = [], w = 0, d = 0, ls = 0;
+  parts.forEach(function (x) { if (x in m) { l.push(m[x]); if (x === 'W') w++; else if (x === 'D') d++; else ls++; } });
+  return [l.length ? mean(l) : NaN, w, d, ls];
+}
+function striscia(s) {
+  var mm = /^(\d+)([VSP])$/.exec(s || '');
+  if (!mm) return NaN; var n = +mm[1]; return mm[2] === 'V' ? n : (mm[2] === 'S' ? -n : 0);
+}
+function tms(s) { return new Date(s).getTime(); }
+
+/* ---------- 1. Parametri di origine -> vettore di caratteristiche ---------- */
+function feats(r) {
+  var f = {};
+  f.giornata = num(r.giornata);
+  CAMP.forEach(function (c) { f['camp_' + c] = r.campionatoCode === c ? 1 : 0; });
+  [['C', 'Casa'], ['O', 'Ospite']].forEach(function (pair) {
+    var S = pair[0], side = pair[1];
+    var g = num(r['giocate' + side]); f['giocate' + S] = g;
+    [['punti','ppg'],['golFatti','gf'],['golSubiti','gs'],['vinte','v'],['pareggiate','n'],['perso','p'],['diffReti','dr']].forEach(function (kn) {
+      f[kn[1] + S] = sd(r[kn[0] + side], g);
+    });
+    f['pos' + S] = num(r['posizione' + side]);
+    var fp = formpts(r['forma' + side]);
+    f['formpts' + S] = fp[0]; f['formW' + S] = fp[1]; f['formD' + S] = fp[2]; f['formL' + S] = fp[3];
+    var sp = S === 'C' ? 'InCasa' : 'InTrasferta'; var gs = num(r['giocate' + side + sp]); f['giocSp' + S] = gs;
+    [['punti','ppgSp'],['golFatti','gfSp'],['golSubiti','gsSp'],['vinte','vSp'],['pareggiate','nSp'],['perso','pSp']].forEach(function (kn) {
+      f[kn[1] + S] = sd(r[kn[0] + side + sp], gs);
+    });
+    var a = r['statAvanzate' + side] || {};
+    ['forzaAttacco','forzaDifesa','over15Ultime10','over25Ultime10','over35Ultime10','percentualeSegnaUltime10','percentualeCleanSheetUltime10','mediaGolFattiUltime5','mediaGolSubitiUltime5','trendPunti','campioneUltimeN'].forEach(function (k) {
+      f['av_' + k + S] = num(a[k]);
+    });
+    f['av_striscia' + S] = striscia(a.strisciaAttuale);
+    var st = a.splitTempi || {};
+    ['percentualeGolFatti1T','percentualeGolFatti2T','percentualeGolSubiti1T','percentualeGolSubiti2T','partiteConDatoDisponibile'].forEach(function (k) { f['av_sp_' + k + S] = num(st[k]); });
+    var mg = a.multigolUltime10 || {};
+    ['0-1','2-3','4+'].forEach(function (k) { f['av_mg' + k + S] = num(mg[k]); });
+    var mo = ((r.motivazionale || {})[S === 'C' ? 'casa' : 'ospite']) || {};
+    ['coefficienteUrgenza','giornateTotaliCampionato','indiceDistanzaObiettivo','sogliaSalvezzaIndicativa'].forEach(function (k) { f['mo_' + k + S] = num(mo[k]); });
+    var U = r['ultime' + side] || [];
+    f['ul_n' + S] = U.length;
+    var nn = NaN, keys = ['ul_gf','ul_gs','ul_gfPT','ul_gsPT','ul_pts','ul_casa','ul1_gf','ul1_gs','ul_riposo','ul_over25','ul_gg'];
+    keys.forEach(function (k) { f[k + S] = nn; });
+    if (U.length) {
+      f['ul_gf' + S] = mean(U.map(function (u) { return num(u.golFatti); }));
+      f['ul_gs' + S] = mean(U.map(function (u) { return num(u.golSubiti); }));
+      f['ul_gfPT' + S] = mean(U.map(function (u) { return num(u.golPrimoTempoFatti); }));
+      f['ul_gsPT' + S] = mean(U.map(function (u) { return num(u.golPrimoTempoSubiti); }));
+      f['ul_pts' + S] = mean(U.map(function (u) { var m = { W: 3, D: 1, L: 0 }[u.esito]; return m === undefined ? NaN : m; }));
+      f['ul_casa' + S] = mean(U.map(function (u) { return u.casa ? 1 : 0; }));
+      f['ul1_gf' + S] = num(U[U.length - 1].golFatti); f['ul1_gs' + S] = num(U[U.length - 1].golSubiti);
+      var t0 = tms(r.dataOraUTC);
+      f['ul_riposo' + S] = Math.min.apply(null, U.map(function (u) { return Math.floor((t0 - tms(u.data)) / 86400000); }));
+      f['ul_over25' + S] = mean(U.map(function (u) { return (num(u.golFatti) + num(u.golSubiti)) > 2.5 ? 1 : 0; }));
+      f['ul_gg' + S] = mean(U.map(function (u) { return (num(u.golFatti) > 0 && num(u.golSubiti) > 0) ? 1 : 0; }));
+    }
+  });
+  var c = r.statCampionato || {};
+  ['mediaGolTotale','mediaGolCasa','mediaGolTrasferta','percentualeOver25','percentualePareggi','percentualeVittorieCasa','percentualeVittorieTrasferta','campionePartite'].forEach(function (k) { f['cm_' + k] = num(c[k]); });
+  var q = r.quote || {}, m = q.mercato1x2;
+  var okT = !(q.aggiornateIl && q.aggiornateIl > r.dataOraUTC);
+  if (m && m.casa && m.pareggio && m.ospite && okT) {
+    var i = [1 / m.casa, 1 / m.pareggio, 1 / m.ospite], s = i[0] + i[1] + i[2];
+    f.q_1 = i[0] / s; f.q_X = i[1] / s; f.q_2 = i[2] / s; f.q_marg = s - 1;
+  } else { f.q_1 = f.q_X = f.q_2 = f.q_marg = NaN; }
+  return f;
+}
+function colonne(F) { return Object.keys(F[0]); }
+
+/* ---------- algebra ---------- */
+function chol(A, n) { // A simmetrica definita positiva (array piatto n*n), restituisce L
+  var L = new Float64Array(n * n);
+  for (var i = 0; i < n; i++) for (var j = 0; j <= i; j++) {
+    var s = A[i * n + j];
+    for (var k = 0; k < j; k++) s -= L[i * n + k] * L[j * n + k];
+    if (i === j) L[i * n + j] = Math.sqrt(Math.max(s, 1e-12)); else L[i * n + j] = s / L[j * n + j];
+  }
+  return L;
+}
+function cholSolve(L, n, b) {
+  var y = new Float64Array(n), x = new Float64Array(n), i, k;
+  for (i = 0; i < n; i++) { var s = b[i]; for (k = 0; k < i; k++) s -= L[i * n + k] * y[k]; y[i] = s / L[i * n + i]; }
+  for (i = n - 1; i >= 0; i--) { var s2 = y[i]; for (k = i + 1; k < n; k++) s2 -= L[k * n + i] * x[k]; x[i] = s2 / L[i * n + i]; }
+  return x;
+}
+function median(a) {
+  var v = a.filter(function (x) { return !isNaN(x); }).sort(function (x, y) { return x - y; });
+  if (!v.length) return NaN; var h = v.length >> 1; return v.length % 2 ? v[h] : (v[h - 1] + v[h]) / 2;
+}
+
+/* ---------- 2. Preparazione (mediana, standardizzazione, colonna q_miss) ---------- */
+// F: array di oggetti-caratteristiche; cols: nomi colonne; tr: indici training; te: indici da prevedere
+function prep(F, cols, tr, te) {
+  var useQ = cols.some(function (c) { return QC.indexOf(c) >= 0; });
+  var p = cols.length + (useQ ? 1 : 0), Atr = [], Ate = [];
+  var med = cols.map(function (c) { return median(tr.map(function (i) { return F[i][c]; })); });
+  function row(i) {
+    var v = new Float64Array(p);
+    for (var j = 0; j < cols.length; j++) { var x = F[i][cols[j]]; v[j] = isNaN(x) ? (isNaN(med[j]) ? 0 : med[j]) : x; }
+    if (useQ) v[p - 1] = isNaN(F[i].q_1) ? 1 : 0;
+    return v;
+  }
+  tr.forEach(function (i) { Atr.push(row(i)); }); te.forEach(function (i) { Ate.push(row(i)); });
+  var mu = new Float64Array(p), sc = new Float64Array(p), n = Atr.length, j, i2;
+  for (j = 0; j < p; j++) { var s = 0; for (i2 = 0; i2 < n; i2++) s += Atr[i2][j]; mu[j] = s / n; }
+  for (j = 0; j < p; j++) { var v2 = 0; for (i2 = 0; i2 < n; i2++) { var d = Atr[i2][j] - mu[j]; v2 += d * d; } var sdv = Math.sqrt(v2 / n); sc[j] = sdv < 1e-12 ? 1 : sdv; }
+  function z(A) { A.forEach(function (v) { for (var j2 = 0; j2 < p; j2++) v[j2] = (v[j2] - mu[j2]) / sc[j2]; }); }
+  z(Atr); z(Ate); return { Atr: Atr, Ate: Ate, p: p };
+}
+
+/* ---------- 3. Strada A: regressione di Poisson (L2) + matrice di Dixon-Coles ---------- */
+function poissonFit(A, y, alpha) {
+  var n = A.length, p = A[0].length, d = p + 1, w = new Float64Array(d), j, i, it;
+  var my = 0; for (i = 0; i < n; i++) my += y[i]; my /= n; w[0] = Math.log(Math.max(my, 1e-3));
+  function loss(wv) {
+    var s = 0, pen = 0;
+    for (var i2 = 0; i2 < n; i2++) { var e = wv[0]; for (var j2 = 0; j2 < p; j2++) e += wv[j2 + 1] * A[i2][j2]; s += Math.exp(e) - y[i2] * e; }
+    for (var j3 = 1; j3 < d; j3++) pen += wv[j3] * wv[j3];
+    return s / n + 0.5 * alpha * pen;
+  }
+  var cur = loss(w);
+  for (it = 0; it < 60; it++) {
+    var g = new Float64Array(d), H = new Float64Array(d * d), mu = new Float64Array(n);
+    for (i = 0; i < n; i++) {
+      var e = w[0]; for (j = 0; j < p; j++) e += w[j + 1] * A[i][j]; mu[i] = Math.exp(Math.min(e, 30));
+      var r = (mu[i] - y[i]) / n; g[0] += r; for (j = 0; j < p; j++) g[j + 1] += r * A[i][j];
+      var h = mu[i] / n, x = A[i];
+      H[0] += h; for (j = 0; j < p; j++) { H[(j + 1)] += h * x[j]; }
+      for (j = 0; j < p; j++) { var hj = h * x[j]; H[(j + 1) * d] += hj; for (var k = 0; k <= j; k++) H[(j + 1) * d + k + 1] += hj * x[k]; }
+    }
+    for (j = 1; j < d; j++) { g[j] += alpha * w[j]; H[j * d + j] += alpha; }
+    for (j = 0; j < d; j++) for (var k2 = j + 1; k2 < d; k2++) H[j * d + k2] = H[k2 * d + j];
+    var step = cholSolve(chol(H, d), d, g), t = 1, nw, nl;
+    for (var ls = 0; ls < 25; ls++) { nw = new Float64Array(d); for (j = 0; j < d; j++) nw[j] = w[j] - t * step[j]; nl = loss(nw); if (nl <= cur + 1e-14) break; t /= 2; }
+    var dec = cur - nl; w = nw; cur = nl;
+    if (dec < 1e-12) break;
+  }
+  return w;
+}
+function poissonPred(w, A) { return A.map(function (x) { var e = w[0]; for (var j = 0; j < x.length; j++) e += w[j + 1] * x[j]; return Math.exp(e); }); }
+function pois(l) { var o = new Float64Array(MAXG), t = Math.exp(-l); o[0] = t; for (var k = 1; k < MAXG; k++) { t = t * l / k; o[k] = t; } return o; }
+function matrix(lh, la, rho) {
+  rho = rho === undefined ? -0.1 : rho;
+  var a = pois(lh), b = pois(la), P = [], i, j, s = 0;
+  for (i = 0; i < MAXG; i++) { P.push(new Float64Array(MAXG)); for (j = 0; j < MAXG; j++) P[i][j] = a[i] * b[j]; }
+  P[0][0] *= 1 - lh * la * rho; P[0][1] *= 1 + lh * rho; P[1][0] *= 1 + la * rho; P[1][1] *= 1 - rho;
+  for (i = 0; i < MAXG; i++) for (j = 0; j < MAXG; j++) s += P[i][j];
+  for (i = 0; i < MAXG; i++) for (j = 0; j < MAXG; j++) P[i][j] /= s;
+  return P;
+}
+function markets(P) {
+  var p1 = 0, pX = 0, p2 = 0, o25 = 0, o15 = 0, gg = 0, i, j;
+  for (i = 0; i < MAXG; i++) for (j = 0; j < MAXG; j++) {
+    var v = P[i][j]; if (i > j) p1 += v; else if (i === j) pX += v; else p2 += v;
+    if (i + j > 2.5) o25 += v; if (i + j > 1.5) o15 += v; if (i > 0 && j > 0) gg += v;
+  }
+  return { p1x2: [p1, pX, p2], o25: o25, o15: o15, gg: gg };
+}
+function stradaA(F, cols, tr, te, GH, GA, alpha) {
+  var pp = prep(F, cols, tr, te);
+  var wh = poissonFit(pp.Atr, tr.map(function (i) { return GH[i]; }), alpha);
+  var wa = poissonFit(pp.Atr, tr.map(function (i) { return GA[i]; }), alpha);
+  var lh = poissonPred(wh, pp.Ate), la = poissonPred(wa, pp.Ate);
+  return lh.map(function (a, i) { var m = markets(matrix(a, la[i])); m.lh = a; m.la = la[i]; return m; });
+}
+
+/* ---------- 4. Strada B: regressione logistica L2 ---------- */
+function logitBin(A, y, C) {
+  var n = A.length, p = A[0].length, d = p + 1, w = new Float64Array(d), i, j, it;
+  function loss(wv) {
+    var s = 0, pen = 0;
+    for (var i2 = 0; i2 < n; i2++) { var e = wv[0]; for (var j2 = 0; j2 < p; j2++) e += wv[j2 + 1] * A[i2][j2]; s += Math.log(1 + Math.exp(-Math.abs(e))) + Math.max(e, 0) - y[i2] * e; }
+    for (var j3 = 1; j3 < d; j3++) pen += wv[j3] * wv[j3];
+    return C * s + 0.5 * pen;
+  }
+  var cur = loss(w);
+  for (it = 0; it < 60; it++) {
+    var g = new Float64Array(d), H = new Float64Array(d * d);
+    for (i = 0; i < n; i++) {
+      var e = w[0], x = A[i]; for (j = 0; j < p; j++) e += w[j + 1] * x[j];
+      var pr = 1 / (1 + Math.exp(-e)), r = C * (pr - y[i]), h = C * pr * (1 - pr);
+      g[0] += r; for (j = 0; j < p; j++) g[j + 1] += r * x[j];
+      H[0] += h; for (j = 0; j < p; j++) H[j + 1] += h * x[j];
+      for (j = 0; j < p; j++) { var hj = h * x[j]; H[(j + 1) * d] += hj; for (var k = 0; k <= j; k++) H[(j + 1) * d + k + 1] += hj * x[k]; }
+    }
+    for (j = 1; j < d; j++) { g[j] += w[j]; H[j * d + j] += 1; }
+    H[0] += 1e-9;
+    for (j = 0; j < d; j++) for (var k2 = j + 1; k2 < d; k2++) H[j * d + k2] = H[k2 * d + j];
+    var step = cholSolve(chol(H, d), d, g), t = 1, nw, nl;
+    for (var ls = 0; ls < 25; ls++) { nw = new Float64Array(d); for (j = 0; j < d; j++) nw[j] = w[j] - t * step[j]; nl = loss(nw); if (nl <= cur + 1e-14) break; t /= 2; }
+    var dec = cur - nl; w = nw; cur = nl; if (dec < 1e-11) break;
+  }
+  return w;
+}
+function logitPred(w, A) { return A.map(function (x) { var e = w[0]; for (var j = 0; j < x.length; j++) e += w[j + 1] * x[j]; return 1 / (1 + Math.exp(-e)); }); }
+function softmaxFit(A, yc, K, C) { // multinomiale L2 (come scikit-learn), metodo a Hessiana maggiorante
+  var n = A.length, p = A[0].length, d = p + 1, D = K * d, w = new Float64Array(D), i, j, k, it;
+  function probs(wv, x) {
+    var z = new Float64Array(K), m = -1e300, s = 0, kk;
+    for (kk = 0; kk < K; kk++) { var e = wv[kk * d]; for (var jj = 0; jj < p; jj++) e += wv[kk * d + jj + 1] * x[jj]; z[kk] = e; if (e > m) m = e; }
+    for (kk = 0; kk < K; kk++) { z[kk] = Math.exp(z[kk] - m); s += z[kk]; }
+    for (kk = 0; kk < K; kk++) z[kk] /= s; return z;
+  }
+  function loss(wv) {
+    var s = 0, pen = 0;
+    for (var i2 = 0; i2 < n; i2++) { var pr = probs(wv, A[i2]); s -= Math.log(Math.max(pr[yc[i2]], 1e-300)); }
+    for (var kk = 0; kk < K; kk++) for (var jj = 1; jj < d; jj++) pen += wv[kk * d + jj] * wv[kk * d + jj];
+    return C * s + 0.5 * pen;
+  }
+  // Hessiana maggiorante: (C/2) * X'X + I (stessa per ogni classe), fattorizzata una volta sola
+  var S = new Float64Array(d * d);
+  for (i = 0; i < n; i++) { var xe0 = A[i]; S[0] += 1; for (j = 0; j < p; j++) S[j + 1] += xe0[j];
+    for (j = 0; j < p; j++) { S[(j + 1) * d] += xe0[j]; for (var k0 = 0; k0 <= j; k0++) S[(j + 1) * d + k0 + 1] += xe0[j] * xe0[k0]; } }
+  for (j = 0; j < d; j++) for (var k1 = j + 1; k1 < d; k1++) S[j * d + k1] = S[k1 * d + j];
+  var Hb = new Float64Array(d * d); for (j = 0; j < d * d; j++) Hb[j] = 0.5 * C * S[j];
+  for (j = 1; j < d; j++) Hb[j * d + j] += 1; Hb[0] += 1e-6;
+  var L = chol(Hb, d), cur = loss(w);
+  for (it = 0; it < 600; it++) {
+    var g = new Float64Array(D);
+    for (i = 0; i < n; i++) {
+      var x = A[i], pr = probs(w, x);
+      for (k = 0; k < K; k++) { var r = C * (pr[k] - (yc[i] === k ? 1 : 0)); g[k * d] += r; for (j = 0; j < p; j++) g[k * d + j + 1] += r * x[j]; }
+    }
+    for (k = 0; k < K; k++) for (j = 1; j < d; j++) g[k * d + j] += w[k * d + j];
+    var gn = 0; for (j = 0; j < D; j++) gn += g[j] * g[j]; if (Math.sqrt(gn) < 1e-9) break;
+    var step = new Float64Array(D);
+    for (k = 0; k < K; k++) { var sk = cholSolve(L, d, g.subarray(k * d, (k + 1) * d)); for (j = 0; j < d; j++) step[k * d + j] = sk[j]; }
+    var t = 1, nw, nl;
+    for (var ls = 0; ls < 30; ls++) { nw = new Float64Array(D); for (j = 0; j < D; j++) nw[j] = w[j] - t * step[j]; nl = loss(nw); if (nl <= cur + 1e-15) break; t /= 2; }
+    if (cur - nl < 1e-15 && it > 5) { w = nw; cur = nl; break; }
+    w = nw; cur = nl;
+  }
+  return function (x) { return Array.prototype.slice.call(probs(w, x)); };
+}
+function stradaB(F, cols, tr, te, Y, C) {
+  var pp = prep(F, cols, tr, te), o = {};
+  var yc = tr.map(function (i) { return Y.y1x2[i]; });
+  var sm = softmaxFit(pp.Atr, yc, 3, C); o.p1x2 = pp.Ate.map(function (x) { return sm(x); });
+  ['o25', 'o15', 'gg'].forEach(function (k) {
+    var w = logitBin(pp.Atr, tr.map(function (i) { return Y[k][i]; }), C); o[k] = logitPred(w, pp.Ate);
+  });
+  return o;
+}
+
+/* ---------- 5. Gradient boosting con alberi di profondita 2 ---------- */
+function gbBins(A, p) {
+  var n = A.length, bins = [], ths = [];
+  for (var j = 0; j < p; j++) {
+    var col = new Float64Array(n); for (var i = 0; i < n; i++) col[i] = A[i][j];
+    var u = Array.from(new Set(col)).sort(function (a, b) { return a - b; }), th = [];
+    if (u.length <= 255) { for (var k = 0; k + 1 < u.length; k++) th.push((u[k] + u[k + 1]) / 2); }
+    else { for (var q = 1; q < 255; q++) { var idx = q * (u.length - 1) / 255, lo = Math.floor(idx), fr = idx - lo; var v = u[lo] + (u[Math.min(lo + 1, u.length - 1)] - u[lo]) * fr; if (!th.length || v > th[th.length - 1]) th.push(v); } }
+    ths.push(th);
+    var b = new Uint8Array(n);
+    for (var i2 = 0; i2 < n; i2++) { var x = col[i2], lo2 = 0, hi = th.length; while (lo2 < hi) { var mid = (lo2 + hi) >> 1; if (th[mid] < x) lo2 = mid + 1; else hi = mid; } b[i2] = lo2; }
+    bins.push(b);
+  }
+  return { bins: bins, ths: ths };
+}
+function growTree(B, p, idx, g, h, depth, maxDepth, minLeaf, lr) {
+  var G = 0, Hh = 0, i;
+  for (i = 0; i < idx.length; i++) { G += g[idx[i]]; Hh += h[idx[i]]; }
+  var leaf = { v: -lr * G / (Hh + 1e-12) };
+  if (depth >= maxDepth || idx.length < 2 * minLeaf) return leaf;
+  var best = null, parent = G * G / (Hh + 1e-12);
+  for (var j = 0; j < p; j++) {
+    var nb = B.ths[j].length + 1; if (nb < 2) continue;
+    var hg = new Float64Array(nb), hh = new Float64Array(nb), hc = new Int32Array(nb), bj = B.bins[j];
+    for (i = 0; i < idx.length; i++) { var s = idx[i], b = bj[s]; hg[b] += g[s]; hh[b] += h[s]; hc[b]++; }
+    var gl = 0, hl = 0, cl = 0;
+    for (var b2 = 0; b2 < nb - 1; b2++) {
+      gl += hg[b2]; hl += hh[b2]; cl += hc[b2];
+      var cr = idx.length - cl; if (cl < minLeaf || cr < minLeaf) continue;
+      var gr = G - gl, hr = Hh - hl; if (hl < 1e-3 || hr < 1e-3) continue;
+      var gain = gl * gl / (hl + 1e-12) + gr * gr / (hr + 1e-12) - parent;
+      if (gain > 1e-12 && (!best || gain > best.gain)) best = { gain: gain, j: j, b: b2 };
+    }
+  }
+  if (!best) return leaf;
+  var L = [], R = [], bj2 = B.bins[best.j];
+  for (i = 0; i < idx.length; i++) (bj2[idx[i]] <= best.b ? L : R).push(idx[i]);
+  return { j: best.j, t: B.ths[best.j][best.b], l: growTree(B, p, L, g, h, depth + 1, maxDepth, minLeaf, lr), r: growTree(B, p, R, g, h, depth + 1, maxDepth, minLeaf, lr) };
+}
+function treePred(t, x) { while (t.l) t = x[t.j] <= t.t ? t.l : t.r; return t.v; }
+function gbFit(A, yc, K, iters, lr, maxDepth, minLeaf) {
+  var n = A.length, p = A[0].length, B = gbBins(A, p), i, k, it, cnt = new Float64Array(K);
+  for (i = 0; i < n; i++) cnt[yc[i]]++;
+  var init = new Float64Array(K), R = K === 2 ? 1 : K;
+  if (K === 2) init[0] = Math.log(cnt[1] / cnt[0]); else for (k = 0; k < K; k++) init[k] = Math.log(cnt[k] / n);
+  var raw = []; for (i = 0; i < n; i++) raw.push(Float64Array.from(init));
+  var trees = [], all = Array.from({ length: n }, function (_, i2) { return i2; });
+  for (it = 0; it < iters; it++) {
+    var P = raw.map(function (r) {
+      if (K === 2) return [1 / (1 + Math.exp(-r[0]))];
+      var m = Math.max.apply(null, r), z = Array.prototype.map.call(r, function (v) { return Math.exp(v - m); }), s = z.reduce(function (a, b) { return a + b; }, 0); return z.map(function (v) { return v / s; });
+    });
+    var round = [];
+    for (k = 0; k < R; k++) {
+      var g = new Float64Array(n), h = new Float64Array(n);
+      for (i = 0; i < n; i++) { var pk = P[i][k], yk = K === 2 ? (yc[i] === 1 ? 1 : 0) : (yc[i] === k ? 1 : 0); g[i] = pk - yk; h[i] = Math.max(pk * (1 - pk), 1e-12); }
+      var tr = growTree(B, p, all, g, h, 0, maxDepth, minLeaf, lr); round.push(tr);
+      for (i = 0; i < n; i++) raw[i][k] += treePred(tr, A[i]);
+    }
+    trees.push(round);
+  }
+  return function (x) {
+    var r = Float64Array.from(init), t, k2;
+    for (t = 0; t < trees.length; t++) for (k2 = 0; k2 < R; k2++) r[k2] += treePred(trees[t][k2], x);
+    if (K === 2) { var q = 1 / (1 + Math.exp(-r[0])); return [1 - q, q]; }
+    var m = Math.max.apply(null, r), z = Array.prototype.map.call(r, function (v) { return Math.exp(v - m); }), s = z.reduce(function (a, b) { return a + b; }, 0); return z.map(function (v) { return v / s; });
+  };
+}
+function gbStrada(F, cols, tr, te, Y) {
+  var pp = prep(F, cols, tr, te), o = {};
+  var f3 = gbFit(pp.Atr, tr.map(function (i) { return Y.y1x2[i]; }), 3, 80, 0.05, 2, 30);
+  o.p1x2 = pp.Ate.map(function (x) { return f3(x); });
+  ['o25', 'o15', 'gg'].forEach(function (k) {
+    var f = gbFit(pp.Atr, tr.map(function (i) { return Y[k][i]; }), 2, 80, 0.05, 2, 30);
+    o[k] = pp.Ate.map(function (x) { return f(x)[1]; });
+  });
+  return o;
+}
+function mediaC(a, b, g) {
+  var out = [];
+  for (var i = 0; i < a.length; i++) out.push({
+    p1x2: [0, 1, 2].map(function (k) { return (a[i].p1x2[k] + b.p1x2[i][k] + g.p1x2[i][k]) / 3; }),
+    o25: (a[i].o25 + b.o25[i] + g.o25[i]) / 3, o15: (a[i].o15 + b.o15[i] + g.o15[i]) / 3, gg: (a[i].gg + b.gg[i] + g.gg[i]) / 3
+  });
+  return out;
+}
+function stradaC(F, cols, tr, te, Y, GH, GA) {
+  return mediaC(stradaA(F, cols, tr, te, GH, GA, 10), stradaB(F, cols, tr, te, Y, 0.03), gbStrada(F, cols, tr, te, Y));
+}
+
+/* ---------- 6. Mosaico ---------- */
+function segnali(F, conQuote, tr) {
+  var cols = colonne(F), set = {}, S = {}, n = F.length, i;
+  cols.forEach(function (c) { set[c] = 1; });
+  function add(nome, fn) { var v = new Float64Array(n); for (var i2 = 0; i2 < n; i2++) { var x = fn(F[i2]); v[i2] = isFinite(x) ? x : NaN; } S[nome] = v; }
+  cols.forEach(function (c) {
+    if (c.slice(-1) === 'C' && set[c.slice(0, -1) + 'O'] && c.indexOf('camp_') !== 0) {
+      var b = c.slice(0, -1) + 'O', base = c.slice(0, -1);
+      add('diff_' + base, function (x) { return x[c] - x[b]; }); add('somma_' + base, function (x) { return x[c] + x[b]; });
+    }
+  });
+  add('xG_casa(gfC+gsO)', function (x) { return x.gfC + x.gsO; }); add('xG_osp(gfO+gsC)', function (x) { return x.gfO + x.gsC; });
+  add('xG_diff', function (x) { return (x.gfC + x.gsO) - (x.gfO + x.gsC); }); add('xG_tot', function (x) { return x.gfC + x.gsO + x.gfO + x.gsC; });
+  add('xGsp_casa(gfSpC+gsSpO)', function (x) { return x.gfSpC + x.gsSpO; }); add('xGsp_osp(gfSpO+gsSpC)', function (x) { return x.gfSpO + x.gsSpC; });
+  add('xGsp_diff', function (x) { return (x.gfSpC + x.gsSpO) - (x.gfSpO + x.gsSpC); }); add('xGsp_tot', function (x) { return x.gfSpC + x.gsSpO + x.gfSpO + x.gsSpC; });
+  add('ul_xG_casa', function (x) { return x.ul_gfC + x.ul_gsO; }); add('ul_xG_osp', function (x) { return x.ul_gfO + x.ul_gsC; });
+  add('ul_xG_diff', function (x) { return (x.ul_gfC + x.ul_gsO) - (x.ul_gfO + x.ul_gsC); }); add('ul_xG_tot', function (x) { return x.ul_gfC + x.ul_gsO + x.ul_gfO + x.ul_gsC; });
+  add('av_att_x_dif_casa', function (x) { return x.av_forzaAttaccoC * x.av_forzaDifesaO; }); add('av_att_x_dif_osp', function (x) { return x.av_forzaAttaccoO * x.av_forzaDifesaC; });
+  add('av_att_dif_diff', function (x) { return x.av_forzaAttaccoC * x.av_forzaDifesaO - x.av_forzaAttaccoO * x.av_forzaDifesaC; });
+  add('av_att_dif_tot', function (x) { return x.av_forzaAttaccoC * x.av_forzaDifesaO + x.av_forzaAttaccoO * x.av_forzaDifesaC; });
+  add('av_5_casa', function (x) { return x.av_mediaGolFattiUltime5C + x.av_mediaGolSubitiUltime5O; }); add('av_5_osp', function (x) { return x.av_mediaGolFattiUltime5O + x.av_mediaGolSubitiUltime5C; });
+  add('av_clean_x_segna_casa', function (x) { return x.av_percentualeCleanSheetUltime10O - x.av_percentualeSegnaUltime10C; });
+  add('av_clean_x_segna_osp', function (x) { return x.av_percentualeCleanSheetUltime10C - x.av_percentualeSegnaUltime10O; });
+  cols.forEach(function (c) { if (c.indexOf('cm_') === 0 || c === 'giornata' || c.indexOf('camp_') === 0) add(c, function (x) { return x[c]; }); });
+  if (conQuote) { ['q_1', 'q_X', 'q_2', 'q_marg'].forEach(function (c) { add(c, function (x) { return x[c]; }); }); add('q_1m2', function (x) { return x.q_1 - x.q_2; }); }
+  // scarta i segnali costanti nel training (come nunique>1)
+  var nomi = Object.keys(S).filter(function (k) {
+    var seen = null, ok = false;
+    for (var t = 0; t < tr.length; t++) { var v = S[k][tr[t]]; if (isNaN(v)) continue; if (seen === null) seen = v; else if (v !== seen) { ok = true; break; } }
+    return ok;
+  });
+  return { nomi: nomi, V: nomi.map(function (k) { return S[k]; }) };
+}
+function lg(p) { p = Math.min(Math.max(p, 1e-4), 1 - 1e-4); return Math.log(p / (1 - p)); }
+function quantile(sorted, q) { var pos = q * (sorted.length - 1), lo = Math.floor(pos), hi = Math.min(lo + 1, sorted.length - 1); return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo); }
+// blocchi: lista di [t0,t1]; per ogni blocco usa SOLO le righe 0..t0-1; y valido per le righe < ny
+function opinioni(V, y, ny, blocchi, K, nb) {
+  var Sn = V.length, N = V[0].length;
+  var dl = V.map(function () { return new Float64Array(N); }), gain = V.map(function () { return new Float64Array(N); }), baseArr = new Float64Array(N);
+  blocchi.forEach(function (bl) {
+    var t0 = bl[0], t1 = bl[1], base = 0, i; for (i = 0; i < t0; i++) base += y[i]; base /= t0;
+    for (i = t0; i < t1; i++) baseArr[i] = base;
+    for (var j = 0; j < Sn; j++) {
+      var x = V[j], xs = [], ys = [];
+      for (i = 0; i < t0; i++) if (!isNaN(x[i])) { xs.push(x[i]); ys.push(y[i]); }
+      if (xs.length < 40) continue;
+      var sorted = xs.slice().sort(function (a, b) { return a - b; }), ed = [];
+      for (var q = 1; q < nb; q++) { var e = quantile(sorted, q / nb); if (!ed.length || e > ed[ed.length - 1]) ed.push(e); }
+      var nbk = ed.length + 1, sum = new Float64Array(nbk), cnt = new Float64Array(nbk);
+      function bin(v) { var lo = 0, hi = ed.length; while (lo < hi) { var m = (lo + hi) >> 1; if (ed[m] <= v) lo = m + 1; else hi = m; } return lo; }
+      for (i = 0; i < xs.length; i++) { var b = bin(xs[i]); sum[b] += ys[i]; cnt[b]++; }
+      var pk = new Float64Array(nbk); for (var k = 0; k < nbk; k++) pk[k] = (sum[k] + K * base) / (cnt[k] + K);
+      for (i = t0; i < t1; i++) {
+        var pt = base; if (!isNaN(x[i])) pt = pk[bin(x[i])];
+        dl[j][i] = lg(pt) - lg(base);
+        if (i < ny) gain[j][i] = y[i] === 1 ? Math.log(pt / base) : Math.log((1 - pt) / (1 - base));
+      }
+    }
+  });
+  return { dl: dl, gain: gain, base: baseArr };
+}
+// restituisce probabilita per le righe del blocco finale [nTr, nTr+m)
+function comitatoFinale(O, y, nTr, m, start, blk, eta, cap, c0, cmax) {
+  var Sn = O.dl.length, hist = [], cum = new Float64Array(Sn), t0, i, j;
+  function pesi(upTo) {
+    var Gs = new Float64Array(Sn); for (j = 0; j < Sn; j++) { var s = 0; for (i = start; i < upTo; i++) s += O.gain[j][i]; Gs[j] = Math.min(Math.max(s, -cap), cap); }
+    var w = Array.prototype.map.call(Gs, function (g) { return Math.exp(eta * g); }), tot = 1; w.forEach(function (v) { tot += v; });
+    return w.map(function (v) { return v / tot; });
+  }
+  function shift(W, a, b) { var out = new Float64Array(b - a); for (var r = a; r < b; r++) { var s = 0; for (var jj = 0; jj < Sn; jj++) s += O.dl[jj][r] * W[jj]; out[r - a] = s; } return out; }
+  function fitC() {
+    var c = c0;
+    if (hist.length < 3) return c;
+    var S = [], B = [], Yv = [];
+    hist.forEach(function (h) { for (var r = 0; r < h.s.length; r++) { S.push(h.s[r]); B.push(h.b[r]); Yv.push(h.y[r]); } });
+    for (var it = 0; it < 25; it++) {
+      var g = 0, hh = 0;
+      for (var r2 = 0; r2 < S.length; r2++) { var pz = 1 / (1 + Math.exp(-(lg(B[r2]) + c * S[r2]))); g += (Yv[r2] - pz) * S[r2]; hh -= pz * (1 - pz) * S[r2] * S[r2]; }
+      g -= (c - c0) * 2.0; hh -= 2.0; c = Math.min(Math.max(c - g / hh, 0), cmax);
+    }
+    return c;
+  }
+  for (t0 = start + blk; t0 < nTr; t0 += blk) {
+    var t1 = Math.min(nTr, t0 + blk), W = pesi(t0), sh = shift(W, t0, t1);
+    hist.push({ s: sh, b: Array.prototype.slice.call(O.base, t0, t1), y: Array.prototype.slice.call(y, t0, t1) });
+  }
+  var Wf = pesi(nTr), shf = shift(Wf, nTr, nTr + m), c = fitC(), out = [];
+  for (i = 0; i < m; i++) out.push(1 / (1 + Math.exp(-(lg(O.base[nTr + i]) + c * shf[i]))));
+  return { p: out, c: c };
+}
+function mosaico(F, conQuote, tr, te, Y) {
+  // tr deve essere 0..nTr-1 in ordine cronologico, te segue subito dopo
+  var nTr = tr.length, m = te.length, order = tr.concat(te), FF = order.map(function (i) { return F[i]; });
+  var sg = segnali(FF, conQuote, tr.map(function (_, i) { return i; }));
+  var start = 100, blk = 25, blocchi = [], t0;
+  for (t0 = start; t0 < nTr; t0 += blk) blocchi.push([t0, Math.min(nTr, t0 + blk)]);
+  blocchi.push([nTr, nTr + m]);
+  var out = {};
+  var T = { H: tr.map(function (i) { return Y.y1x2[i] === 0 ? 1 : 0; }), D: tr.map(function (i) { return Y.y1x2[i] === 1 ? 1 : 0; }), A: tr.map(function (i) { return Y.y1x2[i] === 2 ? 1 : 0; }),
+    O25: tr.map(function (i) { return Y.o25[i]; }), O15: tr.map(function (i) { return Y.o15[i]; }), GG: tr.map(function (i) { return Y.gg[i]; }) };
+  Object.keys(T).forEach(function (k) {
+    var y = T[k], yfull = y.concat(new Array(m).fill(0));
+    var O = opinioni(sg.V, yfull, nTr, blocchi, 40, 5);
+    out[k] = comitatoFinale(O, yfull, nTr, m, start, blk, 1.0, 6, 1.0, 6.0).p;
+  });
+  var res = [];
+  for (var i = 0; i < m; i++) {
+    var s = out.H[i] + out.D[i] + out.A[i];
+    res.push({ p1x2: [out.H[i] / s, out.D[i] / s, out.A[i] / s], o25: out.O25[i], o15: out.O15[i], gg: out.GG[i] });
+  }
+  return res;
+}
+
+/* ---------- 7. Orchestrazione: dal modello alla previsione finale per mercato ---------- */
+function dcDaP(p) { var c = [p[0] + p[1], p[1] + p[2], p[0] + p[2]], k = 0; if (c[1] > c[k]) k = 1; if (c[2] > c[k]) k = 2; return ['1X', 'X2', '12'][k]; }
+function argmax3(p) { var k = 0; if (p[1] > p[k]) k = 1; if (p[2] > p[k]) k = 2; return ['1', 'X', '2'][k]; }
+function pronostici(m) {
+  return { x12: argmax3(m.p1x2), dc: dcDaP(m.p1x2), u15: m.o15 > 0.5 ? 'Over' : 'Under', o25: m.o25 > 0.5 ? 'Over' : 'Under', gg: m.gg > 0.5 ? 'Goal' : 'NoGoal' };
+}
+// archivio: record con risultato; nuove: partite del palinsesto
+function filtraArchivio(arch) {
+  return arch.filter(function (r) { return r && r.pronostici && typeof r.risultatoReale === 'string' && /^\d+-\d+$/.test(r.risultatoReale); })
+    .sort(function (a, b) { return a.dataOraUTC < b.dataOraUTC ? -1 : (a.dataOraUTC > b.dataOraUTC ? 1 : 0); });
+}
+function bersagli(R) {
+  var Y = { y1x2: [], o25: [], o15: [], gg: [] }, GH = [], GA = [];
+  R.forEach(function (r) { var g = r.risultatoReale.split('-').map(Number), h = g[0], a = g[1];
+    GH.push(h); GA.push(a); Y.y1x2.push(h > a ? 0 : (h === a ? 1 : 2)); Y.o25.push(h + a > 2.5 ? 1 : 0); Y.o15.push(h + a > 1.5 ? 1 : 0); Y.gg.push(h > 0 && a > 0 ? 1 : 0); });
+  return { Y: Y, GH: GH, GA: GA };
+}
+// Restituisce, per ogni partita nuova, { q: bool, mosaico:{...}, A:{...}, B:{...}, C:{...} } con pronostici e probabilita
+function prevedi(archivio, nuove) {
+  var R = filtraArchivio(archivio), n = R.length;
+  if (n < 300) throw new Error('Archivio troppo piccolo per addestrare i modelli (' + n + ' partite utili, ne servono almeno 300)');
+  var Fa = R.map(feats), Fn = nuove.map(feats), F = Fa.concat(Fn), tr = Fa.map(function (_, i) { return i; }), te = Fn.map(function (_, i) { return n + i; });
+  var T = bersagli(R), Y = T.Y, GH = T.GH, GA = T.GA;
+  var allCols = colonne(F), BASE = allCols.filter(function (c) { return QC.indexOf(c) < 0; }), CQ = BASE.concat(QC);
+  var res = nuove.map(function () { return { senza: {}, con: {} }; });
+  [['senza', BASE, false], ['con', CQ, true]].forEach(function (v) {
+    var tag = v[0], cols = v[1], cq = v[2];
+    var mo = mosaico(F, cq, tr, te, Y), A = stradaA(F, cols, tr, te, GH, GA, 10), B = stradaB(F, cols, tr, te, Y, 0.03), G = gbStrada(F, cols, tr, te, Y), C = mediaC(A, B, G);
+    for (var i = 0; i < nuove.length; i++) res[i][tag] = { mosaico: mo[i], A: A[i], B: { p1x2: B.p1x2[i], o25: B.o25[i], o15: B.o15[i], gg: B.gg[i] }, C: C[i] };
+  });
+  return nuove.map(function (r, i) {
+    var q = !isNaN(Fn[i].q_1), tag = q ? 'con' : 'senza', o = { quote: q, nTraining: n, x: Fn[i] };
+    ['mosaico', 'A', 'B', 'C'].forEach(function (k) { var m = res[i][tag][k]; o[k] = { pron: pronostici(m), p: { p1x2: m.p1x2, o25: m.o25, o15: m.o15, gg: m.gg } }; });
+    return o;
+  });
+}
+
+var API = { feats: feats, prep: prep, poissonFit: poissonFit, stradaA: stradaA, stradaB: stradaB, gbStrada: gbStrada, stradaC: stradaC, mediaC: mediaC, mosaico: mosaico,
+  filtraArchivio: filtraArchivio, bersagli: bersagli, prevedi: prevedi, pronostici: pronostici, colonne: colonne, QC: QC, dcDaP: dcDaP, argmax3: argmax3 };
+if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.MODELLI_CORE = API;
+})(typeof window !== 'undefined' ? window : this);
+
+    </script>
+    <!-- CONFRONTO MODELLI: sezione in Analisi -->
+    <script>
+/* ===== CONFRONTO MODELLI: sezione dentro Analisi =====
+   Legge Palinsesto e Archivio SOLO in lettura. Scrive SOLO in:
+   - studio_modelli_tabelle  (una tabella per Palinsesto, corrente e archiviate)
+   - studio_modelli_attivita (le tue risposte Sì/No e l'ultima misura)           */
+(function () {
+'use strict';
+var COLL_T = 'studio_modelli_tabelle', COLL_A = 'studio_modelli_attivita';
+var MODELLI = [['mosaico', 'Mosaico'], ['sept', '1Sept'], ['A', 'Strada A'], ['B', 'Strada B'], ['C', 'Strada C']];
+var MERCATI = [['x12', '1X2', '1X2'], ['dc', 'Doppia<br>Chance', 'Doppia Chance'], ['u15', 'U/O<br>1,5', 'U/O 1,5'], ['o25', 'U/O<br>2,5', 'U/O 2,5'], ['gg', 'Goal<br>NoGoal', 'Goal/NoGoal']];
+var ST = { arch: null, archTs: 0, tabelle: [], palId: null, palDoc: null, att: { risposte: {}, ultimaMisura: null }, scope: 'tutte', scelta: null, occupato: false, worker: null };
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function dtIt(iso) { if (!iso) return ''; var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); }
+function pct(x) { return (100 * x).toFixed(0) + '%'; }
+function avviso(testo, durata) {
+  var el = $('mdlToast');
+  if (!el) { el = document.createElement('div'); el.id = 'mdlToast'; el.style.cssText = 'position:fixed;left:8px;right:8px;bottom:70px;z-index:9999;background:#0f172a;border:1px solid #f59e0b;color:#fde68a;border-radius:12px;padding:8px 10px;font-size:12px;text-align:center;display:none'; document.body.appendChild(el); }
+  el.textContent = testo; el.style.display = 'block';
+  clearTimeout(el._t); if (durata) el._t = setTimeout(function () { el.style.display = 'none'; }, durata);
+}
+function idPalinsesto(doc) { var s = (doc && doc.ultimoAggiornamento) || ''; var id = s.replace(/[^0-9]/g, ''); return id || null; }
+function giaIniziata(p) { var t = new Date(p.dataOraUTC || p.utcDate).getTime(); return isNaN(t) ? true : t <= Date.now(); }
+
+/* ---------- esiti ---------- */
+function esito(fin) {
+  var g = fin.split('-').map(Number), h = g[0], a = g[1], t = h + a;
+  return { x12: h > a ? '1' : (h === a ? 'X' : '2'), dc: { '1X': h >= a, 'X2': h <= a, '12': h !== a }, u15: t > 1.5 ? 'Over' : 'Under', o25: t > 2.5 ? 'Over' : 'Under', gg: (h > 0 && a > 0) ? 'Goal' : 'NoGoal' };
+}
+function colpito(mercato, pron, es) {
+  if (pron === null || pron === undefined) return null;
+  if (mercato === 'dc') return es.dc[pron] === true;
+  return pron === es[mercato];
+}
+function pronSept(p) {
+  var q = p.pronostici || {}; function g(o, k) { var v = (o && o[k]) || null; return v === null ? null : String(v).replace(/\s+/g, ''); }
+  return { x12: g(q.mercato1X2, 'pronostico'), dc: g(q.doppiaChance, 'pronostico'), u15: g(q.over15, 'pronostico'), o25: g(q.over25, 'pronostico'), gg: g(q.goalNoGoal, 'pronostico') };
+}
+function favoritoQuote(p) {
+  var q = (p.quote || {}).mercato1x2; if (!q || !q.casa || !q.pareggio || !q.ospite) return null;
+  if (p.quote.aggiornateIl && p.quote.aggiornateIl > p.dataOraUTC) return null;
+  var m = Math.min(q.casa, q.pareggio, q.ospite); return m === q.casa ? '1' : (m === q.pareggio ? 'X' : '2');
+}
+
+/* ---------- calcolo nel Worker (o nel thread principale se il Worker non parte) ---------- */
+function calcola(archivio, nuove) {
+  return new Promise(function (ok, ko) {
+    var R = MODELLI_CORE.filtraArchivio(archivio);
+    function inline() { try { ok(MODELLI_CORE.prevedi(R, nuove)); } catch (e) { ko(e); } }
+    try {
+      var src = $('modelliCoreScript').textContent + '\nself.onmessage=function(e){try{self.postMessage({ok:self.MODELLI_CORE.prevedi(e.data.a,e.data.n)});}catch(x){self.postMessage({err:String(x&&x.message||x)});}};';
+      var w = new Worker(URL.createObjectURL(new Blob([src], { type: 'application/javascript' })));
+      w.onmessage = function (e) { w.terminate(); if (e.data.err) ko(new Error(e.data.err)); else ok(e.data.ok); };
+      w.onerror = function () { w.terminate(); setTimeout(inline, 30); };
+      w.postMessage({ a: R, n: nuove });
+    } catch (e) { setTimeout(inline, 30); }
+  });
+}
+function tondo(x) { var o = {}; Object.keys(x).forEach(function (k) { var v = x[k]; o[k] = (typeof v === 'number' && isFinite(v)) ? Math.round(v * 1e6) / 1e6 : (typeof v === 'number' ? null : v); }); return o; }
+
+/* ---------- lettura dati ---------- */
+async function leggiArchivio(forza) {
+  if (ST.arch && !forza && Date.now() - ST.archTs < 60000) return ST.arch;
+  var snap = await db.collection('archivio_storico').get(), a = []; snap.forEach(function (d) { a.push(d.data()); });
+  ST.arch = a; ST.archTs = Date.now(); return a;
+}
+async function leggiStato() {
+  var d = await db.collection('palinsesto').doc('corrente').get();
+  ST.palDoc = d.exists ? d.data() : null; ST.palId = idPalinsesto(ST.palDoc);
+  var s = await db.collection(COLL_T).get(); ST.tabelle = []; s.forEach(function (x) { var t = x.data(); t._id = x.id; ST.tabelle.push(t); });
+  ST.tabelle.sort(function (a, b) { return (a.creatoIl || '') < (b.creatoIl || '') ? -1 : 1; });
+  var at = await db.collection(COLL_A).doc('stato').get(); ST.att = at.exists ? at.data() : { risposte: {}, ultimaMisura: null }; ST.att.risposte = ST.att.risposte || {};
+}
+function tabellaCorrente() { return ST.palId ? ST.tabelle.filter(function (t) { return t._id === ST.palId; })[0] || null : null; }
+
+/* ---------- sincronizzazione: risultati e archiviazione ---------- */
+async function sincronizza(arch) {
+  var mappa = {}; arch.forEach(function (r) { if (r && r.matchId !== undefined) mappa[String(r.matchId)] = r; });
+  var cambiate = 0;
+  for (var i = 0; i < ST.tabelle.length; i++) {
+    var t = ST.tabelle[i], mod = false, nuovoStato = (t._id === ST.palId) ? 'corrente' : 'archiviata';
+    Object.keys(t.partite || {}).forEach(function (id) {
+      var m = t.partite[id]; if (m.finale) return; var r = mappa[id];
+      if (r && /^\d+-\d+$/.test(r.risultatoReale || '')) { m.finale = r.risultatoReale; m.validataIl = r.validatoIl || null; mod = true; }
+    });
+    if (t.stato !== nuovoStato) { t.stato = nuovoStato; if (nuovoStato === 'archiviata') t.archiviataIl = new Date().toISOString(); mod = true; }
+    if (mod) { cambiate++; await db.collection(COLL_T).doc(t._id).set({ stato: t.stato, archiviataIl: t.archiviataIl || null, partite: t.partite }, { merge: true }); }
+  }
+  return cambiate;
+}
+
+/* ---------- congelamento dei pronostici ---------- */
+async function congela(partite, opzioni) {
+  opzioni = opzioni || {};
+  if (!ST.palId) throw new Error('Palinsesto senza identificativo: non posso creare la tabella');
+  var t = tabellaCorrente();
+  if (!t) { t = { _id: ST.palId, palId: ST.palId, creatoIl: new Date().toISOString(), intervallo: (ST.palDoc && ST.palDoc.intervallo) || '', stato: 'corrente', partite: {} }; ST.tabelle.push(t); }
+  var daFare = [];
+  partite.forEach(function (p) {
+    var id = String(p.matchId), e = t.partite[id];
+    if (giaIniziata(p)) {
+      if (!e) t.partite[id] = { matchId: id, casa: p.squadraCasa, ospite: p.squadraOspite, campionato: p.campionatoCode, dataOraUTC: p.dataOraUTC || p.utcDate, nonMisurabile: 'iniziata prima del congelamento', sept: pronSept(p), book: favoritoQuote(p), finale: null };
+      return;
+    }
+    var haQ = favoritoQuote(p) !== null;
+    if (e && !e.nonMisurabile && !opzioni.ricalcola) return;
+    if (e && !e.nonMisurabile && opzioni.ricalcola && (e.variante === 'con') === haQ && e.quoteAggiornateIl === ((p.quote || {}).aggiornateIl || null)) return;
+    daFare.push(p);
+  });
+  if (daFare.length) {
+    var arch = await leggiArchivio(false), ris = await calcola(arch, daFare);
+    daFare.forEach(function (p, i) {
+      var r = ris[i], id = String(p.matchId), m = { matchId: id, casa: p.squadraCasa, ospite: p.squadraOspite, campionato: p.campionatoCode, dataOraUTC: p.dataOraUTC || p.utcDate,
+        congelatoIl: new Date().toISOString(), variante: r.quote ? 'con' : 'senza', quoteAggiornateIl: (p.quote || {}).aggiornateIl || null, nTraining: r.nTraining,
+        sept: pronSept(p), book: favoritoQuote(p), finale: (t.partite[id] && t.partite[id].finale) || null, pron: {}, prob: {}, x: tondo(r.x) };
+      ['mosaico', 'A', 'B', 'C'].forEach(function (k) { m.pron[k] = r[k].pron; m.prob[k] = r[k].p; });
+      t.partite[id] = m;
+    });
+  }
+  await db.collection(COLL_T).doc(t._id).set({ palId: t.palId, creatoIl: t.creatoIl, intervallo: t.intervallo, stato: 'corrente', partite: t.partite, aggiornatoIl: new Date().toISOString() }, { merge: true });
+  return daFare.length;
+}
+
+/* ---------- punti di ingresso ---------- */
+window.modelliDopoQuote = async function (partite) {
+  if (ST.occupato) return; ST.occupato = true;
+  try {
+    avviso('Modelli: congelamento dei pronostici in corso…', 0);
+    await leggiStato(); var n = await congela(partite || [], { ricalcola: true }); await sincronizza(await leggiArchivio(false));
+    avviso('Modelli: pronostici congelati per ' + n + ' partite.', 6000);
+  } catch (e) { console.error(e); avviso('Modelli: congelamento non riuscito (' + e.message + '). 1Sept non è stato toccato.', 9000); }
+  ST.occupato = false;
+};
+window.modelliAvvia = async function (archivio) {
+  var root = $('modelliRoot'); if (!root) return;
+  if (ST.occupato) return; ST.occupato = true;
+  try {
+    if (!root.dataset.pronto) { costruisci(root); root.dataset.pronto = '1'; }
+    ST.arch = archivio || ST.arch; ST.archTs = Date.now();
+    stato('Lettura dei dati…');
+    await leggiStato();
+    var arch = ST.arch || await leggiArchivio(true);
+    var sync = await sincronizza(arch);
+    var pend = (typeof cachePartiteFirestore !== 'undefined' && cachePartiteFirestore) ? cachePartiteFirestore : (ST.palDoc && ST.palDoc.partite) || [];
+    var nuovi = pend.filter(function (p) { var t = tabellaCorrente(); return !giaIniziata(p) && !(t && t.partite[String(p.matchId)] && !t.partite[String(p.matchId)].nonMisurabile); });
+    if (ST.palId && pend.length) {
+      var t = tabellaCorrente(), mancanti = pend.some(function (p) { return !t || !t.partite[String(p.matchId)]; });
+      if (nuovi.length || mancanti) { stato('Congelamento dei pronostici per ' + nuovi.length + ' partite… (può richiedere alcuni secondi)'); await congela(pend, {}); await sincronizza(arch); }
+    }
+    stato(''); disegna();
+  } catch (e) { console.error(e); stato('Errore: ' + e.message + '. 1Sept non è stato toccato.'); }
+  ST.occupato = false;
+};
+window.modelliMisura = async function () {
+  if (ST.occupato) return; ST.occupato = true; var b = $('mdlBtnMisura'); if (b) { b.disabled = true; b.textContent = 'Misura in corso…'; }
+  try {
+    var arch = await leggiArchivio(true); await leggiStato(); await sincronizza(arch);
+    var n = misuraTutto().nTot;
+    ST.att.ultimaMisura = { il: new Date().toISOString(), partite: n, tabelle: ST.tabelle.length };
+    await db.collection(COLL_A).doc('stato').set({ ultimaMisura: ST.att.ultimaMisura }, { merge: true });
+    disegna();
+  } catch (e) { console.error(e); stato('Errore nella misura: ' + e.message); }
+  ST.occupato = false; b = $('mdlBtnMisura'); if (b) { b.disabled = false; b.textContent = '🧪 Misura modelli su partite future'; }
+};
+window.modelliRisposta = async function (id, scelta, titolo) {
+  ST.att.risposte[id] = { scelta: scelta, quando: new Date().toISOString(), titolo: titolo };
+  try { await db.collection(COLL_A).doc('stato').set({ risposte: ST.att.risposte }, { merge: true }); } catch (e) { console.error(e); stato('Risposta non salvata: ' + e.message); }
+  disegna();
+};
+window.modelliScope = function (s) { ST.scope = s; disegna(); };
+window.modelliScegli = function (v) { ST.scelta = v; ST.scope = 'palinsesto'; disegna(); };
+
+/* ---------- misure ---------- */
+function banali(arch) {
+  var R = MODELLI_CORE.filtraArchivio(arch), c = { x12: {}, dc: { '1X': 0, 'X2': 0, '12': 0 }, u15: {}, o25: {}, gg: {} };
+  R.forEach(function (r) { var e = esito(r.risultatoReale); c.x12[e.x12] = (c.x12[e.x12] || 0) + 1; ['1X', 'X2', '12'].forEach(function (k) { if (e.dc[k]) c.dc[k]++; });
+    c.u15[e.u15] = (c.u15[e.u15] || 0) + 1; c.o25[e.o25] = (c.o25[e.o25] || 0) + 1; c.gg[e.gg] = (c.gg[e.gg] || 0) + 1; });
+  function top(o) { var b = null; Object.keys(o).forEach(function (k) { if (b === null || o[k] > o[b]) b = k; }); return b; }
+  return { x12: top(c.x12), dc: top(c.dc), u15: top(c.u15), o25: top(c.o25), gg: top(c.gg) };
+}
+function partiteMisurabili(scope) {
+  var out = [];
+  ST.tabelle.forEach(function (t) {
+    if (scope === 'corrente' && t._id !== ST.palId) return;
+    if (scope === 'palinsesto' && t._id !== ST.scelta) return;
+    Object.keys(t.partite || {}).forEach(function (id) { var m = t.partite[id]; if (m.finale && !m.nonMisurabile && m.pron) out.push(m); });
+  });
+  return out;
+}
+function misura(scope) {
+  var P = partiteMisurabili(scope), B = banali(ST.arch || []), res = { n: P.length, righe: {}, banale: {}, book: null, hits: {} };
+  MODELLI.forEach(function (mo) { res.hits[mo[0]] = {}; });
+  res.hits.banale = {}; res.hits.book = [];
+  MERCATI.forEach(function (me) { MODELLI.forEach(function (mo) { res.hits[mo[0]][me[0]] = []; }); res.hits.banale[me[0]] = []; });
+  P.forEach(function (m) {
+    var es = esito(m.finale);
+    MERCATI.forEach(function (me) {
+      MODELLI.forEach(function (mo) { var pr = mo[0] === 'sept' ? m.sept : m.pron[mo[0]]; var h = pr ? colpito(me[0], pr[me[0]], es) : null; res.hits[mo[0]][me[0]].push(h === null ? null : (h ? 1 : 0)); });
+      res.hits.banale[me[0]].push(colpito(me[0], B[me[0]], es) ? 1 : 0);
+    });
+    res.hits.book.push(m.book ? (m.book === es.x12 ? 1 : 0) : null);
+  });
+  return res;
+}
+function misuraTutto() { var r = misura('tutte'); return { nTot: r.n, r: r }; }
+function somma(a) { var s = 0, k = 0; a.forEach(function (v) { if (v !== null) { s += v; k++; } }); return [s, k]; }
+function conf(a, b) { // differenza media a-b su coppie valide, con margine 1,96*errore standard
+  var d = []; for (var i = 0; i < a.length; i++) if (a[i] !== null && b[i] !== null) d.push(a[i] - b[i]);
+  if (d.length < 2) return null; var m = d.reduce(function (x, y) { return x + y; }, 0) / d.length, v = 0; d.forEach(function (x) { v += (x - m) * (x - m); }); v /= (d.length - 1);
+  return { d: m, ci: 1.96 * Math.sqrt(v / d.length), n: d.length };
+}
+
+/* ---------- disegno ---------- */
+function stato(t) { var e = $('mdlStato'); if (e) { e.textContent = t; e.style.display = t ? 'block' : 'none'; } }
+function costruisci(root) {
+  root.innerHTML = '<style>' + CSS + '</style><div class="mdl">' +
+    '<div class="mdl-card"><h2>🧪 Confronto modelli — partite future</h2><div class="mdl-sm mdl-mu">Mosaico e Strade A, B, C affiancati a 1Sept. I pronostici dei modelli nuovi vengono congelati dopo "Aggiorna Quote Bookmaker" (e comunque prima del calcio d\'inizio), poi confrontati col risultato vero quando validi il palinsesto. Non cambiano i pronostici di 1Sept.</div>' +
+    '<button id="mdlBtnMisura" class="mdl-big" onclick="modelliMisura()">🧪 Misura modelli su partite future</button><div id="mdlUlt" class="mdl-ti" style="margin-top:6px"></div><div id="mdlStato" class="mdl-ban" style="display:none"></div></div>' +
+    '<div id="mdlRis"></div><div id="mdlAtt"></div><div id="mdlTab"></div></div>';
+}
+function cella(v, n, banale) { // percentuale, in giallo sotto 50 partite
+  if (v === null) return '<td>–</td>';
+  var cl = n < 50 ? 'mdl-lo' : (v > banale + 1e-9 ? 'mdl-ok' : ''); return '<td class="' + cl + '">' + pct(v) + '</td>';
+}
+function disegna() {
+  var tutte = ST.tabelle.filter(function (t) { return t._id !== ST.palId; });
+  var u = ST.att.ultimaMisura; $('mdlUlt').textContent = u ? 'Ultima misura: ' + dtIt(u.il) + ' · partite misurate: ' + u.partite + ' (' + u.tabelle + ' tabelle)' : 'Nessuna misura ancora eseguita: premi il pulsante dopo aver validato qualche partita.';
+  var sc = ST.scope, segm = [['tutte', 'Tutte'], ['corrente', 'Solo corrente'], ['palinsesto', 'Per palinsesto']];
+  var h = '<div class="mdl-card"><h2>Risultati: % azzeccate</h2><div class="mdl-seg">' + segm.map(function (s) { return '<i class="' + (sc === s[0] ? 'on' : '') + '" onclick="modelliScope(\'' + s[0] + '\')">' + s[1] + '</i>'; }).join('') + '</div>';
+  if (sc === 'palinsesto') {
+    h += '<select class="mdl-sel" onchange="modelliScegli(this.value)"><option value="">Scegli un palinsesto…</option>' + ST.tabelle.map(function (t) { return '<option value="' + esc(t._id) + '"' + (ST.scelta === t._id ? ' selected' : '') + '>' + esc(t.intervallo || t._id) + (t._id === ST.palId ? ' (corrente)' : '') + '</option>'; }).join('') + '</select>';
+  }
+  h += '<div class="mdl-ti" style="margin-bottom:4px">' + (sc === 'tutte' ? 'Tutte = tabelle archiviate + partite già validate della tabella corrente' : sc === 'corrente' ? 'Solo le partite già validate della tabella corrente' : 'Una sola tabella, a scelta') + '</div>';
+  var r = misura(sc);
+  if (!r.n) h += '<div class="mdl-sm mdl-mu" style="margin:8px 0">Nessuna partita ancora validata in questa selezione: i risultati compaiono dopo la validazione del palinsesto.</div>';
+  else {
+    h += '<table class="mdl-t"><tr><th></th>' + MERCATI.map(function (m) { return '<th>' + m[1] + '</th>'; }).join('') + '</tr>';
+    var conteggi = sc === 'corrente';
+    MODELLI.forEach(function (mo) {
+      h += '<tr><td>' + mo[1] + '</td>' + MERCATI.map(function (me) { var s = somma(r.hits[mo[0]][me[0]]), b = somma(r.hits.banale[me[0]]);
+        if (!s[1]) return '<td>–</td>'; return conteggi ? '<td>' + s[0] + '/' + s[1] + '</td>' : cella(s[0] / s[1], s[1], b[1] ? b[0] / b[1] : 0); }).join('') + '</tr>';
+    });
+    if (!conteggi) {
+      h += '<tr><td class="mdl-lo">Banale</td>' + MERCATI.map(function (me) { var s = somma(r.hits.banale[me[0]]); return '<td class="mdl-lo">' + pct(s[0] / s[1]) + '</td>'; }).join('') + '</tr>';
+      var bk = somma(r.hits.book); h += '<tr><td class="mdl-lo">Bookmaker</td><td class="mdl-lo">' + (bk[1] ? pct(bk[0] / bk[1]) : '–') + '</td><td>–</td><td>–</td><td>–</td><td>–</td></tr>';
+    }
+    h += '<tr><td class="mdl-ti">n partite</td>' + MERCATI.map(function (me) { return '<td class="mdl-ti">' + r.n + '</td>'; }).join('') + '</tr></table>';
+    h += '<div class="mdl-leg">Giallo = riferimento da battere (Banale e Bookmaker); sotto 50 partite le percentuali dei modelli sono in giallo perché il margine d\'errore è ±' + Math.round(98 / Math.sqrt(Math.max(r.n, 1))) + ' punti circa. Verde = sopra il banale con almeno 50 partite. Il bookmaker conta solo dove ci sono le quote (' + somma(r.hits.book)[1] + ' partite).</div>';
+    if (sc === 'tutte') h += verdetto(r);
+  }
+  h += '</div>'; $('mdlRis').innerHTML = h;
+  $('mdlAtt').innerHTML = sc === 'tutte' && r.n ? attivita(r) : '';
+  // tabella partite
+  var tab = sc === 'palinsesto' && ST.scelta ? ST.tabelle.filter(function (t) { return t._id === ST.scelta; })[0] : tabellaCorrente();
+  $('mdlTab').innerHTML = disegnaTabella(tab);
+}
+function verdetto(r) {
+  var righe = [], n = r.n;
+  if (n < 50) return '<div class="mdl-ban" style="margin-top:8px">Verdetto: con ' + n + ' partite i margini d\'errore sono troppo ampi (circa ±' + Math.round(98 / Math.sqrt(n)) + ' punti): nessun modello può essere giudicato migliore o peggiore del banale o di 1Sept. Serve continuare a raccogliere partite.</div>';
+  MODELLI.forEach(function (mo) { if (mo[0] === 'sept') return; MERCATI.forEach(function (me) {
+    var c = conf(r.hits[mo[0]][me[0]], r.hits.banale[me[0]]); if (c && c.d - c.ci > 0) righe.push(mo[1] + ' batte il banale in ' + me[2] + ' (+' + (100 * c.d).toFixed(1) + ' punti)'); }); });
+  MODELLI.forEach(function (mo) { var c = conf(r.hits[mo[0]].x12, r.hits.book); if (c && c.n >= 50 && c.d - c.ci > 0) righe.push(mo[1] + ' batte il bookmaker sull\'1X2 (+' + (100 * c.d).toFixed(1) + ' punti)'); });
+  return '<div class="mdl-ban" style="margin-top:8px">Verdetto su ' + n + ' partite: ' + (righe.length ? esc(righe.join('; ')) + '.' : 'nessun modello batte in modo dimostrabile il banale o il bookmaker.') + '</div>';
+}
+function attivita(r) {
+  var A = [], n = r.n;
+  if (n < 100) A.push({ id: 'raccolta', t: 'Continuare la raccolta', d: 'Servono almeno 100 partite validate per un primo giudizio (ora ' + n + '). Ripetere la misura dopo i prossimi palinsesti?' });
+  else {
+    MODELLI.forEach(function (mo) { if (mo[0] === 'sept') return;
+      var tot = 0, k = 0, sig = false; MERCATI.forEach(function (me) { var c = conf(r.hits[mo[0]][me[0]], r.hits.banale[me[0]]); if (c) { tot += c.d; k++; if (c.d - c.ci > 0) sig = true; } });
+      if (k && !sig && tot / k < -0.02) A.push({ id: 'scarta_' + mo[0], t: 'Scartare ' + mo[1], d: 'In media sta sotto il banale (' + (100 * tot / k).toFixed(1) + ' punti) e in nessun mercato lo supera in modo dimostrabile.' });
+      MERCATI.forEach(function (me) { var c = conf(r.hits[mo[0]][me[0]], r.hits.sept[me[0]]); if (c && c.d - c.ci > 0) A.push({ id: 'integra_' + mo[0] + '_' + me[0], t: 'Valutare ' + mo[1] + ' per ' + me[2] + ' in 1Sept', d: 'Batte 1Sept di +' + (100 * c.d).toFixed(1) + ' punti (±' + (100 * c.ci).toFixed(1) + ') su ' + c.n + ' partite. Sì = ne riparliamo; non cambio nulla senza una tua richiesta.' }); });
+    });
+    var cb = conf(r.hits.book, r.hits.sept.x12); if (cb && cb.d - cb.ci > 0) A.push({ id: 'quote1x2', t: 'Usare le quote per l\'1X2', d: 'Il bookmaker batte 1Sept sull\'1X2 di +' + (100 * cb.d).toFixed(1) + ' punti (±' + (100 * cb.ci).toFixed(1) + '). Sì = ne riparliamo; non cambio nulla senza una tua richiesta.' });
+  }
+  if (!A.length) A.push({ id: 'nessuna_' + (n >= 100 ? 'ok' : 'x'), t: 'Nessuna attività suggerita', d: 'Con i dati attuali non c\'è nulla da proporre. Si riguarda alla prossima misura.' });
+  return '<div class="mdl-card"><h2>Attività proposte</h2>' + A.map(function (a, i) {
+    var ris = ST.att.risposte[a.id]; var si = ris && ris.scelta === 'si', no = ris && ris.scelta === 'no';
+    return '<div class="mdl-az"><b>' + (i + 1) + '. ' + esc(a.t) + '</b><div class="mdl-sm mdl-mu">' + esc(a.d) + '</div><div class="mdl-pm"><button class="' + (si ? 'si' : '') + '" onclick="modelliRisposta(\'' + a.id + '\',\'si\',\'' + esc(a.t).replace(/'/g, '') + '\')">Sì</button><button class="' + (no ? 'no' : '') + '" onclick="modelliRisposta(\'' + a.id + '\',\'no\',\'' + esc(a.t).replace(/'/g, '') + '\')">No</button></div>' +
+      (ris ? '<div class="mdl-ti" style="margin-top:4px">Risposta salvata: ' + (si ? 'Sì' : 'No') + ' (' + dtIt(ris.quando) + '). Nessun cambiamento automatico a 1Sept.</div>' : '') + '</div>';
+  }).join('') + '</div>';
+}
+function ab(m, v) { if (v === null || v === undefined) return '–'; if (m === 'gg') return v === 'Goal' ? 'G' : 'NG'; return v; }
+function disegnaTabella(t) {
+  if (!t) return '<div class="mdl-card"><h2>Tabella del Palinsesto</h2><div class="mdl-sm mdl-mu">Nessuna tabella ancora: si crea da sola dopo "Aggiorna Quote Bookmaker" (o aprendo Analisi con un Palinsesto presente).</div></div>';
+  var ids = Object.keys(t.partite || {}).sort(function (a, b) { return (t.partite[a].dataOraUTC || '') < (t.partite[b].dataOraUTC || '') ? -1 : 1; });
+  var val = ids.filter(function (i) { return t.partite[i].finale; }).length;
+  var h = '<div class="mdl-card"><h2>Tabella del Palinsesto ' + (t._id === ST.palId ? 'corrente' : 'archiviata') + ' <span class="mdl-tag">' + ids.length + ' partite</span></h2><div class="mdl-sm mdl-mu">' + esc(t.intervallo || '') + ' · validate ' + val + ' su ' + ids.length + '</div>';
+  ids.forEach(function (id) {
+    var m = t.partite[id], es = m.finale ? esito(m.finale) : null, fin = m.finale ? m.finale.replace('-', ' : ') : '– : –';
+    h += '<div class="mdl-m"><div class="mdl-mh"><b>' + esc(m.casa) + ' – ' + esc(m.ospite) + '</b><span class="mdl-fin ' + (m.finale ? 'v' : 'a') + '">' + fin + '</span></div>';
+    h += '<div class="mdl-ti">' + (m.finale ? 'validata' : 'da giocare') + ' · ' + dtIt(m.dataOraUTC) + (m.variante ? ' · modelli ' + (m.variante === 'con' ? 'con quote' : 'senza quote') : '') + (m.nonMisurabile ? ' · <span class="mdl-lo">non misurabile (' + esc(m.nonMisurabile) + ')</span>' : '') + (m.book ? ' · favorito quote: ' + m.book : '') + '</div>';
+    h += '<div class="mdl-g"><div class="h"></div>' + MERCATI.map(function (me) { return '<div class="h">' + me[1] + '</div>'; }).join('');
+    MODELLI.forEach(function (mo) {
+      var pr = mo[0] === 'sept' ? m.sept : (m.pron ? m.pron[mo[0]] : null);
+      h += '<div class="r">' + mo[1] + '</div>' + MERCATI.map(function (me) { var v = pr ? pr[me[0]] : null, cl = ''; if (es && v !== null && v !== undefined && !m.nonMisurabile) cl = colpito(me[0], v, es) ? 'y' : 'n'; return '<div class="' + cl + '">' + esc(ab(me[0], v)) + '</div>'; }).join('');
+    });
+    h += '</div></div>';
+  });
+  return h + '<div class="mdl-card" style="margin-top:12px;border-radius:16px"><div class="mdl-sm mdl-mu"><b style="color:#f1f5f9">Legenda:</b> verde = azzeccato, rosso = sbagliato. 1/X/2 esito finale; 1X, X2, 12 doppia chance; Over/Under linee 1,5 e 2,5; G = Goal, NG = NoGoal. I pronostici dei modelli sono congelati e non cambiano più dopo il calcio d\'inizio.</div></div></div>';
+}
+var CSS = '.mdl *{box-sizing:border-box}.mdl{max-width:672px;margin:0 auto;color:#cbd5e1;font-size:13px;line-height:1.45}' +
+'.mdl h2{margin:0 0 8px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#fdba74}.mdl-card{background:rgba(15,23,42,.65);border:1px solid rgba(51,65,85,.8);border-radius:22px;padding:13px;margin-top:12px}' +
+'.mdl-mu{color:#94a3b8}.mdl-sm{font-size:11px}.mdl-ti{font-size:10px;color:#64748b}.mdl-ban{background:rgba(120,53,15,.45);border:1px solid #b45309;color:#fde68a;border-radius:12px;padding:7px 10px;font-size:11px;margin-top:10px}' +
+'.mdl-big{width:100%;margin-top:10px;border:0;border-radius:14px;padding:13px;font-size:14px;font-weight:800;color:#fff;background:linear-gradient(90deg,#b45309,#d97706);cursor:pointer}.mdl-big:disabled{opacity:.5}' +
+'.mdl-t{width:100%;border-collapse:collapse;font-size:11px}.mdl-t th{color:#94a3b8;font-weight:600;font-size:10px;text-align:center;padding:4px 1px}.mdl-t td{padding:5px 1px;text-align:center;border-top:1px solid #1e293b}.mdl-t td:first-child,.mdl-t th:first-child{text-align:left;padding-left:2px}' +
+'.mdl-lo{color:#fde68a}.mdl-ok{color:#6ee7b7;font-weight:700}.mdl-pm{display:flex;gap:6px;margin-top:6px}.mdl-pm button{flex:1;border-radius:10px;padding:8px;font-size:12px;font-weight:700;border:1px solid #334155;background:#0f172a;color:#e2e8f0;cursor:pointer}.mdl-pm .si{background:#065f46;border-color:#10b981}.mdl-pm .no{background:#7f1d1d;border-color:#be123c}' +
+'.mdl-az{background:#0b1220;border:1px solid #1e293b;border-radius:14px;padding:9px 10px;margin-top:8px}.mdl-az b{color:#f1f5f9;font-size:12px}' +
+'.mdl-m{background:#0b1220;border:1px solid #1e293b;border-radius:16px;padding:10px;margin-top:10px}.mdl-mh{display:flex;justify-content:space-between;align-items:center;gap:8px}.mdl-mh b{font-size:13px;color:#f1f5f9}' +
+'.mdl-fin{display:inline-flex;background:#020617;border:1px solid #475569;border-radius:8px;padding:2px 8px;font-weight:800;color:#f1f5f9;font-size:13px;white-space:nowrap}.mdl-fin.v{border-color:#10b981}.mdl-fin.a{color:#64748b}' +
+'.mdl-g{display:grid;grid-template-columns:54px repeat(5,1fr);gap:3px;margin-top:8px}.mdl-g div{border-radius:8px;padding:5px 1px;text-align:center;font-size:11px;background:#0f172a;border:1px solid #1e293b;color:#e2e8f0;min-height:26px;display:flex;align-items:center;justify-content:center}' +
+'.mdl-g .h{background:transparent;border:0;color:#94a3b8;font-size:9.5px;font-weight:600;line-height:1.1;min-height:0}.mdl-g .r{background:transparent;border:0;justify-content:flex-start;color:#fdba74;font-weight:700;font-size:10.5px;padding-left:2px}' +
+'.mdl-g .y{background:rgba(6,78,59,.5);border-color:#10b981;color:#d1fae5;font-weight:700}.mdl-g .n{background:rgba(127,29,29,.5);border-color:#be123c;color:#fecdd3}' +
+'.mdl-seg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin:6px 0 8px}.mdl-seg i{font-style:normal;background:#0f172a;border:1px solid #334155;border-radius:10px;padding:7px 2px;text-align:center;font-size:10.5px;font-weight:600;color:#94a3b8;cursor:pointer}.mdl-seg i.on{background:#b45309;border-color:#f59e0b;color:#fff}' +
+'.mdl-sel{width:100%;background:#0f172a;border:1px solid #334155;color:#e2e8f0;border-radius:10px;padding:7px;font-size:12px;margin-bottom:6px}.mdl-leg{font-size:10px;color:#94a3b8;margin-top:6px}.mdl-tag{display:inline-block;font-size:9px;border:1px solid #475569;border-radius:8px;padding:1px 6px;color:#94a3b8;margin-left:4px;text-transform:none;letter-spacing:0}';
+window.MODELLI_UI_TEST = { esito: esito, colpito: colpito, misura: misura, ST: ST, conf: conf };
+})();
+
     </script>
 </body>
 </html>
