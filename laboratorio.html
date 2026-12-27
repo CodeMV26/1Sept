@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SoccerStats ML — Laboratorio</title>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+<style>
+* { box-sizing: border-box; }
+html, body { max-width: 100%; overflow-x: hidden; margin: 0; }
+body { background: #020617; color: #cbd5e1; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 13px; line-height: 1.45; }
+.wrap { max-width: 672px; margin: 0 auto; padding: 14px 12px 40px; word-break: break-word; }
+a { color: #34d399; }
+h1 { margin: 0; font-size: 14px; letter-spacing: .12em; text-transform: uppercase; color: #fcd34d; }
+h2 { margin: 0 0 6px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #fdba74; }
+.nbar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-top: 10px; }
+.nbar a { display: flex; align-items: center; justify-content: center; min-height: 34px; padding: 4px 2px; font-size: 11px; font-weight: 700; white-space: nowrap; border-radius: 12px; background: #0f172a; border: 1px solid #334155; color: #94a3b8; text-decoration: none; }
+.card { background: rgba(15,23,42,.65); border: 1px solid rgba(51,65,85,.8); border-radius: 22px; padding: 14px; margin-top: 12px; }
+.muted { color: #94a3b8; } .small { font-size: 11px; } .tiny { font-size: 10px; color: #64748b; }
+.gold { background: rgba(120,53,15,.35); border: 1px solid rgba(180,83,9,.7); color: #fde68a; border-radius: 16px; padding: 10px 12px; margin-top: 12px; font-size: 12px; }
+.gold b { color: #fff; }
+.avv { border-radius: 12px; padding: 8px 10px; font-size: 11.5px; margin-top: 10px; }
+.avv.r { background: rgba(136,19,55,.3); border: 1px solid #9f1239; color: #fecdd3; }
+.avv.g { background: rgba(6,78,59,.35); border: 1px solid #047857; color: #a7f3d0; }
+.avv.y { background: rgba(120,53,15,.35); border: 1px solid #b45309; color: #fde68a; }
+.btn { background: #0f172a; border: 1px solid #334155; color: #e2e8f0; border-radius: 12px; padding: 8px 11px; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+.btn.go { background: linear-gradient(90deg, #059669, #0d9488); border-color: transparent; color: #fff; }
+.btn[disabled] { opacity: .5; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+.badge { display: inline-block; font-size: 9.5px; font-weight: 700; border-radius: 99px; padding: 3px 8px; border: 1px solid; white-space: nowrap; }
+.badge.prova { color: #fcd34d; border-color: #92400e; background: rgba(120,53,15,.35); }
+.badge.ok { color: #6ee7b7; border-color: #047857; background: rgba(6,78,59,.4); }
+details.acc { background: rgba(15,23,42,.65); border: 1px solid rgba(51,65,85,.8); border-radius: 18px; margin-top: 10px; }
+details.acc > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 11px 12px; }
+details.acc > summary::-webkit-details-marker { display: none; }
+details.acc > summary .ti { flex: 1; min-width: 0; font-weight: 700; color: #f1f5f9; font-size: 12.5px; }
+details.acc > summary .ti small { display: block; font-weight: 400; color: #94a3b8; font-size: 10.5px; margin-top: 1px; }
+details.acc > summary .ch { color: #94a3b8; transition: transform .2s; }
+details.acc[open] > summary .ch { transform: rotate(180deg); }
+.bd { padding: 0 12px 12px; }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 6px; }
+th, td { padding: 5px 3px; text-align: center; font-size: 11px; border-bottom: 1px solid #1e293b; }
+th { color: #94a3b8; font-weight: 600; font-size: 10px; }
+th:first-child, td:first-child { text-align: left; width: 27%; }
+td.y { background: rgba(120,53,15,.35); color: #fde68a; }
+td.gv { background: rgba(6,78,59,.4); color: #6ee7b7; }
+td.rs { background: rgba(136,19,55,.3); color: #fda4af; }
+.pm { background: #0b1220; border: 1px solid #1e293b; border-radius: 16px; padding: 10px; margin-top: 10px; }
+.pm .t { font-weight: 700; color: #f1f5f9; font-size: 12.5px; }
+.pm .s { font-size: 10.5px; color: #94a3b8; margin-top: 1px; }
+.mk { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-top: 8px; }
+.mk > div { border: 1px solid #1e293b; border-radius: 10px; padding: 4px 2px; text-align: center; background: #020617; }
+.mk .h { font-size: 9px; color: #94a3b8; line-height: 1.1; }
+.mk .v { font-size: 12.5px; font-weight: 700; color: #f1f5f9; margin-top: 2px; }
+.mk .p { font-size: 9.5px; color: #94a3b8; }
+.mk .m { font-size: 9px; color: #64748b; margin-top: 2px; }
+.mk .main { border-color: #b45309; background: rgba(120,53,15,.2); }
+.mk .ok { border-color: #047857; background: rgba(6,78,59,.35); }
+.mk .ko { border-color: #9f1239; background: rgba(136,19,55,.3); }
+.fin { float: right; font-size: 11px; font-weight: 700; color: #fcd34d; }
+select { background: #020617; color: #e2e8f0; border: 1px solid #334155; border-radius: 12px; padding: 7px 9px; font-size: 12px; max-width: 100%; }
+ul.l { margin: 6px 0 0; padding-left: 18px; } ul.l li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🧪 Laboratorio</h1>
+  <div class="nbar"><a href="index.html">1Sept</a><a href="studio.html">Studio</a><a href="schedine.html">Schedine</a><a href="top25.html">TOP2.5</a><a href="bankroll.html">Bankroll</a></div>
+
+  <div class="gold"><b>Come funziona.</b> Qui entrano, uno alla volta, solo i metodi di previsione che abbiamo verificato sui risultati veri. Per ogni metodo vedi i pronostici delle partite del Palinsesto corrente e, a mano a mano che le partite finiscono, la percentuale di azzeccate sul campo. La pagina legge Palinsesto e Archivio senza modificarli e non cambia nulla in 1Sept, Studio, Schedine, TOP2.5 e Bankroll.</div>
+
+  <div id="labStato" class="avv y">Caricamento in corso…</div>
+  <div id="labBanner"></div>
+
+  <details class="acc" open>
+    <summary><div class="ti">Mosaico gol <small>modulo 1 · aggiunto il 27/12/2026</small></div><span class="badge prova">IN PROVA</span><span class="ch">▾</span></summary>
+    <div class="bd">
+      <div class="small muted">Stima quanti gol farà ogni squadra usando i Parametri di Origine dell'Archivio (ogni parametro "vota" in base a quanto ha funzionato nelle partite passate), poi ricava dalle due stime la probabilità di tutti i mercati. Usa le quote 1X2 quando ci sono, altrimenti no.</div>
+      <div class="small" style="margin-top:8px"><b style="color:#f1f5f9">Misurato sul passato</b> (659 partite d'Archivio, ognuna previsa usando solo le partite precedenti):</div>
+      <table>
+        <tr><th>Mercato</th><th>Mosaico gol</th><th>Banale</th><th>Differenza</th></tr>
+        <tr><td><b>Doppia Chance</b></td><td class="gv">78,3%</td><td>76,2%</td><td class="gv">+2,1</td></tr>
+        <tr><td>1X2</td><td>52,4%</td><td>44,2%</td><td>+8,2</td></tr>
+        <tr><td>U/O 1,5</td><td>79,2%</td><td>79,2%</td><td>0,0</td></tr>
+        <tr><td>U/O 2,5</td><td>55,2%</td><td>55,5%</td><td>−0,3</td></tr>
+        <tr><td>Goal/NoGoal</td><td>55,1%</td><td>55,1%</td><td>0,0</td></tr>
+      </table>
+      <div class="avv y">Il vantaggio sulla <b>Doppia Chance</b> è di +2,1 punti con un margine d'errore di ±3,5: <b>non ancora dimostrato</b>. Sulle ultime 192 partite tenute da parte la Doppia Chance è 74,0% contro 69,8% del banale (+4,2, ±7,4) e l'1X2 43,2% contro 42,2% (+1,0, ±6,5). Il +8,2 sull'1X2 è sul "banale" (scegliere sempre l'esito più frequente); non risulta un vantaggio sul bookmaker. Su U/O 1,5, U/O 2,5 e Goal/NoGoal il modulo è al livello del banale: quei pronostici sono mostrati ma <b>non vanno considerati più affidabili del caso</b>.</div>
+    </div>
+  </details>
+
+  <div id="labRisultati"></div>
+  <div id="labPartite"></div>
+
+  <details class="acc">
+    <summary><div class="ti">Registro degli aggiornamenti</div><span class="ch">▾</span></summary>
+    <div class="bd small">
+      <ul class="l">
+        <li><b>27/12/2026</b> · Creata la pagina. Modulo 1: Mosaico gol (in prova).</li>
+      </ul>
+      <div class="tiny" style="margin-top:8px">Ogni nuovo modulo viene aggiunto solo dopo averlo provato su partite mai viste e solo se migliora l'accuratezza (% di partite azzeccate) rispetto al banale o al modello attuale; le modifiche che migliorano solo la calibrazione non entrano.</div>
+    </div>
+  </details>
+
+  <div class="gold" style="font-size:11px">Non c'è nessuna promessa di profitto: un metodo che azzecca di più non garantisce di guadagnare. Gioca solo cifre piccole. <b>Telefono Verde Nazionale sul Gioco d'Azzardo: 800 558 822.</b></div>
+</div>
+
+<script id="labCoreScript">
+/* ===== LABORATORIO: nucleo di calcolo (Mosaico gol) =====
+   Nessun accesso a Firestore o alla pagina: solo calcoli. */
+(function (root) {
+'use strict';
+var CAMP = ['BL1','BSA','CL','DED','ELC','FL1','PD','PL','PPL','SA'];
+var QC = ['q_1','q_X','q_2','q_marg'];
+var MAXG = 10;
+
+function num(x) { return (x === null || x === undefined || x === '' || typeof x === 'boolean') ? (typeof x === 'boolean' ? (x ? 1 : 0) : NaN) : +x; }
+function sd(a, b) { a = num(a); b = num(b); return (b && !isNaN(a)) ? a / b : NaN; }
+function mean(l) { if (!l.length) return NaN; var s = 0; for (var i = 0; i < l.length; i++) s += l[i]; return s / l.length; }
+function formpts(f) {
+  var m = { W: 3, D: 1, L: 0 }, parts = String(f || '').split(','), l = [], w = 0, d = 0, ls = 0;
+  parts.forEach(function (x) { if (x in m) { l.push(m[x]); if (x === 'W') w++; else if (x === 'D') d++; else ls++; } });
+  return [l.length ? mean(l) : NaN, w, d, ls];
+}
+function striscia(s) {
+  var mm = /^(\d+)([VSP])$/.exec(s || '');
+  if (!mm) return NaN; var n = +mm[1]; return mm[2] === 'V' ? n : (mm[2] === 'S' ? -n : 0);
+}
+function tms(s) { return new Date(s).getTime(); }
+
+/* ---------- 1. Parametri di origine -> vettore di caratteristiche ---------- */
+function feats(r) {
+  var f = {};
+  f.giornata = num(r.giornata);
+  CAMP.forEach(function (c) { f['camp_' + c] = r.campionatoCode === c ? 1 : 0; });
+  [['C', 'Casa'], ['O', 'Ospite']].forEach(function (pair) {
+    var S = pair[0], side = pair[1];
+    var g = num(r['giocate' + side]); f['giocate' + S] = g;
+    [['punti','ppg'],['golFatti','gf'],['golSubiti','gs'],['vinte','v'],['pareggiate','n'],['perso','p'],['diffReti','dr']].forEach(function (kn) {
+      f[kn[1] + S] = sd(r[kn[0] + side], g);
+    });
+    f['pos' + S] = num(r['posizione' + side]);
+    var fp = formpts(r['forma' + side]);
+    f['formpts' + S] = fp[0]; f['formW' + S] = fp[1]; f['formD' + S] = fp[2]; f['formL' + S] = fp[3];
+    var sp = S === 'C' ? 'InCasa' : 'InTrasferta'; var gs = num(r['giocate' + side + sp]); f['giocSp' + S] = gs;
+    [['punti','ppgSp'],['golFatti','gfSp'],['golSubiti','gsSp'],['vinte','vSp'],['pareggiate','nSp'],['perso','pSp']].forEach(function (kn) {
+      f[kn[1] + S] = sd(r[kn[0] + side + sp], gs);
+    });
+    var a = r['statAvanzate' + side] || {};
+    ['forzaAttacco','forzaDifesa','over15Ultime10','over25Ultime10','over35Ultime10','percentualeSegnaUltime10','percentualeCleanSheetUltime10','mediaGolFattiUltime5','mediaGolSubitiUltime5','trendPunti','campioneUltimeN'].forEach(function (k) {
+      f['av_' + k + S] = num(a[k]);
+    });
+    f['av_striscia' + S] = striscia(a.strisciaAttuale);
+    var st = a.splitTempi || {};
+    ['percentualeGolFatti1T','percentualeGolFatti2T','percentualeGolSubiti1T','percentualeGolSubiti2T','partiteConDatoDisponibile'].forEach(function (k) { f['av_sp_' + k + S] = num(st[k]); });
+    var mg = a.multigolUltime10 || {};
+    ['0-1','2-3','4+'].forEach(function (k) { f['av_mg' + k + S] = num(mg[k]); });
+    var mo = ((r.motivazionale || {})[S === 'C' ? 'casa' : 'ospite']) || {};
+    ['coefficienteUrgenza','giornateTotaliCampionato','indiceDistanzaObiettivo','sogliaSalvezzaIndicativa'].forEach(function (k) { f['mo_' + k + S] = num(mo[k]); });
+    var U = r['ultime' + side] || [];
+    f['ul_n' + S] = U.length;
+    var nn = NaN, keys = ['ul_gf','ul_gs','ul_gfPT','ul_gsPT','ul_pts','ul_casa','ul1_gf','ul1_gs','ul_riposo','ul_over25','ul_gg'];
+    keys.forEach(function (k) { f[k + S] = nn; });
+    if (U.length) {
+      f['ul_gf' + S] = mean(U.map(function (u) { return num(u.golFatti); }));
+      f['ul_gs' + S] = mean(U.map(function (u) { return num(u.golSubiti); }));
+      f['ul_gfPT' + S] = mean(U.map(function (u) { return num(u.golPrimoTempoFatti); }));
+      f['ul_gsPT' + S] = mean(U.map(function (u) { return num(u.golPrimoTempoSubiti); }));
+      f['ul_pts' + S] = mean(U.map(function (u) { var m = { W: 3, D: 1, L: 0 }[u.esito]; return m === undefined ? NaN : m; }));
+      f['ul_casa' + S] = mean(U.map(function (u) { return u.casa ? 1 : 0; }));
+      f['ul1_gf' + S] = num(U[U.length - 1].golFatti); f['ul1_gs' + S] = num(U[U.length - 1].golSubiti);
+      var t0 = tms(r.dataOraUTC);
+      f['ul_riposo' + S] = Math.min.apply(null, U.map(function (u) { return Math.floor((t0 - tms(u.data)) / 86400000); }));
+      f['ul_over25' + S] = mean(U.map(function (u) { return (num(u.golFatti) + num(u.golSubiti)) > 2.5 ? 1 : 0; }));
+      f['ul_gg' + S] = mean(U.map(function (u) { return (num(u.golFatti) > 0 && num(u.golSubiti) > 0) ? 1 : 0; }));
+    }
+  });
+  var c = r.statCampionato || {};
+  ['mediaGolTotale','mediaGolCasa','mediaGolTrasferta','percentualeOver25','percentualePareggi','percentualeVittorieCasa','percentualeVittorieTrasferta','campionePartite'].forEach(function (k) { f['cm_' + k] = num(c[k]); });
+  var q = r.quote || {}, m = q.mercato1x2;
+  var okT = !(q.aggiornateIl && q.aggiornateIl > r.dataOraUTC);
+  if (m && m.casa && m.pareggio && m.ospite && okT) {
+    var i = [1 / m.casa, 1 / m.pareggio, 1 / m.ospite], s = i[0] + i[1] + i[2];
+    f.q_1 = i[0] / s; f.q_X = i[1] / s; f.q_2 = i[2] / s; f.q_marg = s - 1;
+  } else { f.q_1 = f.q_X = f.q_2 = f.q_marg = NaN; }
+  return f;
+}
+function colonne(F) { return Object.keys(F[0]); }
+
+function segnali(F, conQuote, tr, extra) {
+  var cols = colonne(F), set = {}, S = {}, n = F.length, i;
+  cols.forEach(function (c) { set[c] = 1; });
+  function add(nome, fn) { var v = new Float64Array(n); for (var i2 = 0; i2 < n; i2++) { var x = fn(F[i2]); v[i2] = isFinite(x) ? x : NaN; } S[nome] = v; }
+  cols.forEach(function (c) {
+    if (c.slice(-1) === 'C' && set[c.slice(0, -1) + 'O'] && c.indexOf('camp_') !== 0) {
+      var b = c.slice(0, -1) + 'O', base = c.slice(0, -1);
+      add('diff_' + base, function (x) { return x[c] - x[b]; }); add('somma_' + base, function (x) { return x[c] + x[b]; });
+    }
+  });
+  add('xG_casa(gfC+gsO)', function (x) { return x.gfC + x.gsO; }); add('xG_osp(gfO+gsC)', function (x) { return x.gfO + x.gsC; });
+  add('xG_diff', function (x) { return (x.gfC + x.gsO) - (x.gfO + x.gsC); }); add('xG_tot', function (x) { return x.gfC + x.gsO + x.gfO + x.gsC; });
+  add('xGsp_casa(gfSpC+gsSpO)', function (x) { return x.gfSpC + x.gsSpO; }); add('xGsp_osp(gfSpO+gsSpC)', function (x) { return x.gfSpO + x.gsSpC; });
+  add('xGsp_diff', function (x) { return (x.gfSpC + x.gsSpO) - (x.gfSpO + x.gsSpC); }); add('xGsp_tot', function (x) { return x.gfSpC + x.gsSpO + x.gfSpO + x.gsSpC; });
+  add('ul_xG_casa', function (x) { return x.ul_gfC + x.ul_gsO; }); add('ul_xG_osp', function (x) { return x.ul_gfO + x.ul_gsC; });
+  add('ul_xG_diff', function (x) { return (x.ul_gfC + x.ul_gsO) - (x.ul_gfO + x.ul_gsC); }); add('ul_xG_tot', function (x) { return x.ul_gfC + x.ul_gsO + x.ul_gfO + x.ul_gsC; });
+  add('av_att_x_dif_casa', function (x) { return x.av_forzaAttaccoC * x.av_forzaDifesaO; }); add('av_att_x_dif_osp', function (x) { return x.av_forzaAttaccoO * x.av_forzaDifesaC; });
+  add('av_att_dif_diff', function (x) { return x.av_forzaAttaccoC * x.av_forzaDifesaO - x.av_forzaAttaccoO * x.av_forzaDifesaC; });
+  add('av_att_dif_tot', function (x) { return x.av_forzaAttaccoC * x.av_forzaDifesaO + x.av_forzaAttaccoO * x.av_forzaDifesaC; });
+  add('av_5_casa', function (x) { return x.av_mediaGolFattiUltime5C + x.av_mediaGolSubitiUltime5O; }); add('av_5_osp', function (x) { return x.av_mediaGolFattiUltime5O + x.av_mediaGolSubitiUltime5C; });
+  add('av_clean_x_segna_casa', function (x) { return x.av_percentualeCleanSheetUltime10O - x.av_percentualeSegnaUltime10C; });
+  add('av_clean_x_segna_osp', function (x) { return x.av_percentualeCleanSheetUltime10C - x.av_percentualeSegnaUltime10O; });
+  cols.forEach(function (c) { if (c.indexOf('cm_') === 0 || c === 'giornata' || c.indexOf('camp_') === 0) add(c, function (x) { return x[c]; }); });
+  if (conQuote) { ['q_1', 'q_X', 'q_2', 'q_marg'].forEach(function (c) { add(c, function (x) { return x[c]; }); }); add('q_1m2', function (x) { return x.q_1 - x.q_2; }); }
+  (extra || []).forEach(function (e) { S[e.nome] = e.v; });
+  // scarta i segnali costanti nel training (come nunique>1)
+  var nomi = Object.keys(S).filter(function (k) {
+    var seen = null, ok = false;
+    for (var t = 0; t < tr.length; t++) { var v = S[k][tr[t]]; if (isNaN(v)) continue; if (seen === null) seen = v; else if (v !== seen) { ok = true; break; } }
+    return ok;
+  });
+  return { nomi: nomi, V: nomi.map(function (k) { return S[k]; }) };
+}
+function quantile(sorted, q) { var pos = q * (sorted.length - 1), lo = Math.floor(pos), hi = Math.min(lo + 1, sorted.length - 1); return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo); }
+function pois(l) { var o = new Float64Array(MAXG), t = Math.exp(-l); o[0] = t; for (var k = 1; k < MAXG; k++) { t = t * l / k; o[k] = t; } return o; }
+function matrix(lh, la, rho) {
+  rho = rho === undefined ? -0.1 : rho;
+  var a = pois(lh), b = pois(la), P = [], i, j, s = 0;
+  for (i = 0; i < MAXG; i++) { P.push(new Float64Array(MAXG)); for (j = 0; j < MAXG; j++) P[i][j] = a[i] * b[j]; }
+  P[0][0] *= 1 - lh * la * rho; P[0][1] *= 1 + lh * rho; P[1][0] *= 1 + la * rho; P[1][1] *= 1 - rho;
+  for (i = 0; i < MAXG; i++) for (j = 0; j < MAXG; j++) s += P[i][j];
+  for (i = 0; i < MAXG; i++) for (j = 0; j < MAXG; j++) P[i][j] /= s;
+  return P;
+}
+function markets(P) {
+  var p1 = 0, pX = 0, p2 = 0, o25 = 0, o15 = 0, gg = 0, i, j;
+  for (i = 0; i < MAXG; i++) for (j = 0; j < MAXG; j++) {
+    var v = P[i][j]; if (i > j) p1 += v; else if (i === j) pX += v; else p2 += v;
+    if (i + j > 2.5) o25 += v; if (i + j > 1.5) o15 += v; if (i > 0 && j > 0) gg += v;
+  }
+  return { p1x2: [p1, pX, p2], o25: o25, o15: o15, gg: gg };
+}
+
+/* ---------- Mosaico gol: obiettivi continui (gol casa e gol ospite) -> matrice Dixon-Coles ---------- */
+function opCont(V, y, ny, blocchi, K, nb, s2) {
+  var Sn = V.length, Nn = V[0].length, dl = [], gain = [], baseA = new Float64Array(Nn), j, i;
+  for (j = 0; j < Sn; j++) { dl.push(new Float64Array(Nn)); gain.push(new Float64Array(Nn)); }
+  blocchi.forEach(function (bl) {
+    var t0 = bl[0], t1 = bl[1], base = 0;
+    for (i = 0; i < t0; i++) base += y[i]; base /= t0; for (i = t0; i < t1; i++) baseA[i] = base;
+    for (j = 0; j < Sn; j++) {
+      var x = V[j], xs = [], ys = [];
+      for (i = 0; i < t0; i++) if (!isNaN(x[i])) { xs.push(x[i]); ys.push(y[i]); }
+      if (xs.length < 40) continue;
+      var sorted = xs.slice().sort(function (a, b) { return a - b; }), ed = [], q;
+      for (q = 1; q < nb; q++) { var e = quantile(sorted, q / nb); if (!ed.length || e > ed[ed.length - 1]) ed.push(e); }
+      var nbk = ed.length + 1, sum = new Float64Array(nbk), cnt = new Float64Array(nbk);
+      var bin = function (v) { var lo = 0, hi = ed.length; while (lo < hi) { var m = (lo + hi) >> 1; if (ed[m] <= v) lo = m + 1; else hi = m; } return lo; };
+      for (i = 0; i < xs.length; i++) { var b = bin(xs[i]); sum[b] += ys[i]; cnt[b]++; }
+      var pk = new Float64Array(nbk); for (var k = 0; k < nbk; k++) pk[k] = (sum[k] + K * base) / (cnt[k] + K);
+      for (i = t0; i < t1; i++) {
+        var pt = base; if (!isNaN(x[i])) pt = pk[bin(x[i])]; dl[j][i] = pt - base;
+        if (i < ny) gain[j][i] = (Math.pow(y[i] - base, 2) - Math.pow(y[i] - pt, 2)) / (2 * s2);
+      }
+    }
+  });
+  return { dl: dl, gain: gain, base: baseA };
+}
+function finaleCont(O, y, nTr, m, start, blk, eta, cap, s2, lam) {
+  var Sn = O.dl.length, hist = [], j, r;
+  function pesi(up) { var w = [], tot = 1, s, i; for (j = 0; j < Sn; j++) { s = 0; for (i = start; i < up; i++) s += O.gain[j][i]; s = Math.min(Math.max(s, -cap), cap); w.push(Math.exp(eta * s)); tot += w[j]; } return w.map(function (v) { return v / tot; }); }
+  function shift(W, a, b) { var o = new Float64Array(b - a); for (r = a; r < b; r++) { var s = 0; for (j = 0; j < Sn; j++) s += O.dl[j][r] * W[j]; o[r - a] = s; } return o; }
+  for (var t0 = start + blk; t0 < nTr; t0 += blk) { var t1 = Math.min(nTr, t0 + blk), sh = shift(pesi(t0), t0, t1); for (r = t0; r < t1; r++) hist.push([sh[r - t0], y[r] - O.base[r]]); }
+  var c = 1;
+  if (hist.length >= 60) { var a = 0, b = 0; hist.forEach(function (h) { a += h[0] * h[1]; b += h[0] * h[0]; }); c = Math.min(Math.max((a + lam * 1) / (b + lam), 0), 8); }
+  var shf = shift(pesi(nTr), nTr, nTr + m), out = []; for (var i = 0; i < m; i++) out.push(O.base[nTr + i] + c * shf[i]);
+  return { p: out, c: c };
+}
+function matrixDC(lh, la, rho) { return markets(matrix(lh, la, rho)); }
+function mosaicoGol(F, conQuote, tr, te, GH, GA) {
+  var nTr = tr.length, m = te.length, order = tr.concat(te), FF = order.map(function (i) { return F[i]; });
+  var sg = segnali(FF, conQuote, tr.map(function (_, i) { return i; }), []);
+  var start = 100, blk = 25, blocchi = [], t0, i;
+  for (t0 = start; t0 < nTr; t0 += blk) blocchi.push([t0, Math.min(nTr, t0 + blk)]);
+  blocchi.push([nTr, nTr + m]);
+  function tg(arr) { return arr.slice(0, nTr).concat(new Array(m).fill(0)); }
+  var res = {};
+  [['H', GH], ['A', GA]].forEach(function (kv) {
+    var y = tg(tr.map(function (ix) { return kv[1][ix]; })), mu = 0, v = 0;
+    for (i = 0; i < nTr; i++) mu += y[i]; mu /= nTr; for (i = 0; i < nTr; i++) v += Math.pow(y[i] - mu, 2); v /= nTr;
+    var O = opCont(sg.V, y, nTr, blocchi, 40, 5, v);
+    res[kv[0]] = finaleCont(O, y, nTr, m, start, blk, 1.0, 6, v, 5).p;
+  });
+  var out = [];
+  for (i = 0; i < m; i++) {
+    var lh = Math.max(0.15, res.H[i]), la = Math.max(0.15, res.A[i]), mk = matrixDC(lh, la, -0.1);
+    mk.lh = lh; mk.la = la; out.push(mk);
+  }
+  return out;
+}
+
+function dcDaP(p) { var c = [p[0] + p[1], p[1] + p[2], p[0] + p[2]], k = 0; if (c[1] > c[k]) k = 1; if (c[2] > c[k]) k = 2; return ['1X', 'X2', '12'][k]; }
+function argmax3(p) { var k = 0; if (p[1] > p[k]) k = 1; if (p[2] > p[k]) k = 2; return ['1', 'X', '2'][k]; }
+function pronostici(m) {
+  return { x12: argmax3(m.p1x2), dc: dcDaP(m.p1x2), u15: m.o15 > 0.5 ? 'Over' : 'Under', o25: m.o25 > 0.5 ? 'Over' : 'Under', gg: m.gg > 0.5 ? 'Goal' : 'NoGoal' };
+}
+function filtraArchivio(arch) {
+  return arch.filter(function (r) { return r && r.pronostici && typeof r.risultatoReale === 'string' && /^\d+-\d+$/.test(r.risultatoReale); })
+    .sort(function (a, b) { return a.dataOraUTC < b.dataOraUTC ? -1 : (a.dataOraUTC > b.dataOraUTC ? 1 : 0); });
+}
+function golArchivio(R) {
+  var GH = [], GA = [];
+  R.forEach(function (r) { var g = r.risultatoReale.split('-').map(Number); GH.push(g[0]); GA.push(g[1]); });
+  return { GH: GH, GA: GA };
+}
+/* per ogni partita nuova: variante "con quote" se ha le quote 1X2 valide, altrimenti "senza" */
+function prevediGol(archivio, nuove) {
+  var R = filtraArchivio(archivio), n = R.length;
+  if (n < 300) throw new Error('Archivio troppo piccolo (' + n + ' partite utili, ne servono almeno 300)');
+  var Fa = R.map(feats), Fn = nuove.map(feats), F = Fa.concat(Fn), tr = Fa.map(function (_, i) { return i; }), te = Fn.map(function (_, i) { return n + i; });
+  var G = golArchivio(R), res = {};
+  var haQ = Fn.map(function (f) { return !isNaN(f.q_1); }), conQ = haQ.some(function (x) { return x; }), senzaQ = haQ.some(function (x) { return !x; });
+  if (senzaQ) res.senza = mosaicoGol(F, false, tr, te, G.GH, G.GA);
+  if (conQ) res.con = mosaicoGol(F, true, tr, te, G.GH, G.GA);
+  return nuove.map(function (r, i) {
+    var q = haQ[i], m = res[q ? 'con' : 'senza'][i];
+    return { quote: q, nTraining: n, lh: m.lh, la: m.la, pron: pronostici(m), p: { p1x2: m.p1x2, o25: m.o25, o15: m.o15, gg: m.gg } };
+  });
+}
+var API = { feats: feats, segnali: segnali, filtraArchivio: filtraArchivio, prevediGol: prevediGol, pronostici: pronostici };
+if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.LAB_CORE = API;
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+
+<script>
+(function () {
+'use strict';
+var firebaseConfig = {
+  apiKey: "AIzaSyDvZ6My0UlFyzAIMvKvWdNneQPajryjvsw", authDomain: "betting-pro-db.firebaseapp.com", projectId: "betting-pro-db",
+  storageBucket: "betting-pro-db.firebasestorage.app", messagingSenderId: "157886609369", appId: "1:157886609369:web:565f3a44ec8d1dba3c8bc8"
+};
+firebase.initializeApp(firebaseConfig);
+var db = firebase.firestore();
+/* Unica raccolta in cui questa pagina SCRIVE (nuova, solo del Laboratorio). Palinsesto e Archivio sono solo letti. */
+var COLL = 'studio_laboratorio_pronostici';
+var MERC = [['x12', '1X2'], ['dc', 'Doppia Chance'], ['u15', 'U/O 1,5'], ['o25', 'U/O 2,5'], ['gg', 'Goal/NoGoal']];
+var SOGLIE = [100, 200, 400];
+var ST = { arch: null, R: null, palDoc: null, palId: null, tab: [], scope: 'tutte', occupato: false };
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function pc(x, d) { return (100 * x).toFixed(d || 0).replace('.', ',') + '%'; }
+function dtIt(iso) { if (!iso) return ''; var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); }
+function stato(t, tipo) { var e = $('labStato'); e.className = 'avv ' + (tipo || 'y'); e.innerHTML = t; }
+function idPal(doc) { var s = (doc && doc.ultimoAggiornamento) || ''; var id = String(s).replace(/[^0-9]/g, ''); return id || null; }
+function iniziata(p) { var t = new Date(p.dataOraUTC || p.utcDate).getTime(); return isNaN(t) ? true : t <= Date.now(); }
+function tondo(v) { return (typeof v === 'number') ? (isFinite(v) ? Math.round(v * 1e6) / 1e6 : null) : v; }
+function tondoArr(a) { return a.map(tondo); }
+
+/* ---------- esiti e pronostici di 1Sept ---------- */
+function esito(fin) { var g = fin.split('-').map(Number), h = g[0], a = g[1], t = h + a;
+  return { x12: h > a ? '1' : (h === a ? 'X' : '2'), dc: { '1X': h >= a, 'X2': h <= a, '12': h !== a }, u15: t > 1.5 ? 'Over' : 'Under', o25: t > 2.5 ? 'Over' : 'Under', gg: (h > 0 && a > 0) ? 'Goal' : 'NoGoal' }; }
+function colpito(m, pron, es) { if (pron === null || pron === undefined) return null; if (m === 'dc') return es.dc[pron] === true; return pron === es[m]; }
+function pronSept(p) { var q = p.pronostici || {}; function g(o, k) { var v = o && o[k]; return v ? String(v).replace(/\s+/g, '') : null; }
+  return { x12: g(q.mercato1X2, 'pronostico'), dc: g(q.doppiaChance, 'pronostico'), u15: g(q.over15, 'pronostico'), o25: g(q.over25, 'pronostico'), gg: g(q.goalNoGoal, 'pronostico') }; }
+function probScelta(m, pron, pr) {
+  if (!pr || !pron) return null;
+  if (m === 'x12') return pr.p1x2[{ '1': 0, 'X': 1, '2': 2 }[pron]];
+  if (m === 'dc') return pron === '1X' ? pr.p1x2[0] + pr.p1x2[1] : (pron === 'X2' ? pr.p1x2[1] + pr.p1x2[2] : pr.p1x2[0] + pr.p1x2[2]);
+  var p = m === 'u15' ? pr.o15 : (m === 'o25' ? pr.o25 : pr.gg);
+  return (pron === 'Over' || pron === 'Goal') ? p : 1 - p;
+}
+
+/* ---------- livello banale: scelta fissa più frequente nell'Archivio ---------- */
+function banale(R) {
+  var c = { x12: { '1': 0, 'X': 0, '2': 0 }, dc: { '1X': 0, 'X2': 0, '12': 0 }, u15: { Over: 0, Under: 0 }, o25: { Over: 0, Under: 0 }, gg: { Goal: 0, NoGoal: 0 } };
+  R.forEach(function (r) { var e = esito(r.risultatoReale); c.x12[e.x12]++; c.u15[e.u15]++; c.o25[e.o25]++; c.gg[e.gg]++; Object.keys(e.dc).forEach(function (k) { if (e.dc[k]) c.dc[k]++; }); });
+  var out = {}; Object.keys(c).forEach(function (m) { var best = null; Object.keys(c[m]).forEach(function (k) { if (best === null || c[m][k] > c[m][best]) best = k; }); out[m] = best; });
+  return out;
+}
+
+/* ---------- calcolo nel Worker (o nel thread principale se il Worker non parte) ---------- */
+function calcola(R, nuove) {
+  return new Promise(function (ok, ko) {
+    function inline() { try { ok(LAB_CORE.prevediGol(R, nuove)); } catch (e) { ko(e); } }
+    try {
+      var src = $('labCoreScript').textContent + '\nself.onmessage=function(e){try{self.postMessage({ok:self.LAB_CORE.prevediGol(e.data.a,e.data.n)});}catch(x){self.postMessage({err:String(x&&x.message||x)});}};';
+      var w = new Worker(URL.createObjectURL(new Blob([src], { type: 'application/javascript' })));
+      w.onmessage = function (e) { w.terminate(); if (e.data.err) ko(new Error(e.data.err)); else ok(e.data.ok); };
+      w.onerror = function () { w.terminate(); setTimeout(inline, 30); };
+      w.postMessage({ a: R, n: nuove });
+    } catch (e) { setTimeout(inline, 30); }
+  });
+}
+
+/* ---------- lettura (SOLO LETTURA su palinsesto e archivio_storico) ---------- */
+async function leggi() {
+  var d = await db.collection('palinsesto').doc('corrente').get();
+  ST.palDoc = d.exists ? d.data() : null; ST.palId = idPal(ST.palDoc);
+  var s = await db.collection('archivio_storico').get(), a = []; s.forEach(function (x) { a.push(x.data()); });
+  ST.arch = a; ST.R = LAB_CORE.filtraArchivio(a);
+  var t = await db.collection(COLL).get(); ST.tab = []; t.forEach(function (x) { var o = x.data(); o._id = x.id; ST.tab.push(o); });
+  ST.tab.sort(function (a, b) { return (a.creatoIl || '') < (b.creatoIl || '') ? -1 : 1; });
+}
+function tabCorr() { return ST.palId ? ST.tab.filter(function (t) { return t._id === ST.palId; })[0] || null : null; }
+function haQuote(p) { var q = (p.quote || {}).mercato1x2; if (!q || !q.casa || !q.pareggio || !q.ospite) return false; return !(p.quote.aggiornateIl && p.quote.aggiornateIl > p.dataOraUTC); }
+function favQuote(p) { var q = (p.quote || {}).mercato1x2; if (!haQuote(p)) return null; var m = Math.min(q.casa, q.pareggio, q.ospite); return m === q.casa ? '1' : (m === q.pareggio ? 'X' : '2'); }
+
+/* ---------- congelamento: solo partite non ancora iniziate, scrive solo in studio_laboratorio_pronostici ---------- */
+async function congela() {
+  if (!ST.palDoc || !ST.palId) throw new Error('Palinsesto senza identificativo');
+  var partite = (ST.palDoc.partite || []).filter(function (p) { return ['TIMED', 'SCHEDULED'].indexOf(p.stato) !== -1 && !iniziata(p); });
+  var t = tabCorr();
+  if (!t) { t = { _id: ST.palId, palId: ST.palId, creatoIl: new Date().toISOString(), intervallo: ST.palDoc.intervallo || '', stato: 'corrente', partite: {} }; ST.tab.push(t); }
+  var daFare = partite.filter(function (p) {
+    var e = t.partite[String(p.matchId)]; if (!e) return true;
+    return (e.variante === 'con') !== haQuote(p) || (e.quoteAggiornateIl || null) !== ((p.quote || {}).aggiornateIl || null);
+  });
+  if (daFare.length) {
+    stato('Calcolo di Mosaico gol per ' + daFare.length + ' partite… (può richiedere qualche secondo)', 'y');
+    var nuove = JSON.parse(JSON.stringify(daFare)), ris = await calcola(ST.R, nuove);
+    daFare.forEach(function (p, i) {
+      var r = ris[i], id = String(p.matchId), vecchia = t.partite[id];
+      t.partite[id] = { matchId: id, casa: p.squadraCasa || null, ospite: p.squadraOspite || null, campionato: p.campionatoCode || p.campionato || null, dataOraUTC: p.dataOraUTC || p.utcDate || null,
+        congelatoIl: new Date().toISOString(), variante: r.quote ? 'con' : 'senza', quoteAggiornateIl: (p.quote || {}).aggiornateIl || null, nTraining: r.nTraining,
+        lh: tondo(r.lh), la: tondo(r.la), pron: r.pron, prob: { p1x2: tondoArr(r.p.p1x2), o25: tondo(r.p.o25), o15: tondo(r.p.o15), gg: tondo(r.p.gg) },
+        sept: pronSept(p), book: favQuote(p), finale: (vecchia && vecchia.finale) || null };
+    });
+  }
+  // aggiorno anche i pronostici di 1Sept delle partite già congelate (restano quelli del momento del congelamento: non li tocco)
+  if (daFare.length) await db.collection(COLL).doc(t._id).set({ palId: t.palId, creatoIl: t.creatoIl, intervallo: t.intervallo, stato: 'corrente', partite: t.partite, aggiornatoIl: new Date().toISOString() }, { merge: true });
+  return { daFare: daFare.length, totale: partite.length };
+}
+
+/* ---------- risultati: copia i risultati veri dall'Archivio (lettura) alle nostre tabelle ---------- */
+async function sincronizza() {
+  var mappa = {}; ST.arch.forEach(function (r) { if (r && r.matchId !== undefined) mappa[String(r.matchId)] = r; });
+  var n = 0;
+  for (var i = 0; i < ST.tab.length; i++) {
+    var t = ST.tab[i], mod = false, nuovoStato = (t._id === ST.palId) ? 'corrente' : 'archiviata';
+    Object.keys(t.partite || {}).forEach(function (id) { var m = t.partite[id]; if (m.finale) return; var r = mappa[id]; if (r && /^\d+-\d+$/.test(r.risultatoReale || '')) { m.finale = r.risultatoReale; mod = true; } });
+    if (t.stato !== nuovoStato) { t.stato = nuovoStato; mod = true; }
+    if (mod) { n++; await db.collection(COLL).doc(t._id).set({ stato: t.stato, partite: t.partite }, { merge: true }); }
+  }
+  return n;
+}
+
+/* ---------- vista ---------- */
+function tutteMisurate(scope) {
+  var out = [];
+  ST.tab.forEach(function (t) { if (scope === 'corrente' && t._id !== ST.palId) return; Object.keys(t.partite || {}).forEach(function (id) { var m = t.partite[id]; if (m.finale && m.pron) out.push(m); }); });
+  return out;
+}
+function ci(p, n) { return n ? 196 * Math.sqrt(p * (1 - p) / n) : 0; }
+function vistaRisultati() {
+  var el = $('labRisultati'), ms = tutteMisurate(ST.scope), b = banale(ST.R), n = ms.length;
+  var h = '<div class="card"><h2>Risultati sul campo</h2><div class="small muted">Percentuale di pronostici azzeccati sulle partite già giocate e validate, congelati prima del calcio d\'inizio. «Banale» = scegliere sempre l\'esito più frequente nell\'Archivio.</div>';
+  h += '<div class="row"><select id="labScope"><option value="tutte"' + (ST.scope === 'tutte' ? ' selected' : '') + '>Tutti i palinsesti</option><option value="corrente"' + (ST.scope === 'corrente' ? ' selected' : '') + '>Solo il corrente</option></select><span class="small muted">Partite validate: <b style="color:#f1f5f9">' + n + '</b></span></div>';
+  if (!n) { h += '<div class="avv y">Ancora nessuna partita validata. Appena 1Sept valida i risultati del Palinsesto, qui compaiono le percentuali.</div></div>'; el.innerHTML = h; legaScope(); return; }
+  h += '<table><tr><th>Mercato</th><th>Mosaico gol</th><th>1Sept</th><th>Banale</th><th>n</th></tr>';
+  MERC.forEach(function (mm) {
+    var k = mm[0], a = 0, na = 0, s = 0, ns = 0, bb = 0;
+    ms.forEach(function (m) { var es = esito(m.finale), x = colpito(k, m.pron[k], es), y = colpito(k, (m.sept || {})[k], es);
+      if (x !== null) { na++; if (x) a++; } if (y !== null) { ns++; if (y) s++; } if (colpito(k, b[k], es)) bb++; });
+    var pa = na ? a / na : null, ps = ns ? s / ns : null, pb = na ? bb / na : null;
+    var cls = pa === null ? '' : (na < 50 ? 'y' : (pa > pb ? 'gv' : (pa < pb ? 'rs' : '')));
+    h += '<tr><td><b>' + mm[1] + '</b></td><td class="' + cls + '">' + (pa === null ? '–' : pc(pa)) + '</td><td>' + (ps === null ? '–' : pc(ps)) + '</td><td>' + (pb === null ? '–' : pc(pb)) + '</td><td>' + na + '</td></tr>';
+  });
+  h += '</table><div class="tiny" style="margin-top:6px">Giallo = meno di 50 partite: il numero oscilla troppo per dire qualcosa (con 50 partite il margine d\'errore è circa ±14 punti). Verde = sopra il banale con almeno 50 partite, rosso = sotto.</div>';
+  var nd = ms.length; h += '<div class="avv y">' + (nd < 100 ? 'Troppo pochi dati per giudicare: servono almeno 100 partite validate.' : 'Con ' + nd + ' partite validate un vantaggio sotto i 5 punti è ancora dentro il rumore. Guarda soprattutto la Doppia Chance.') + '</div></div>';
+  el.innerHTML = h; legaScope();
+}
+function legaScope() { var s = $('labScope'); if (s) s.onchange = function () { ST.scope = s.value; vistaRisultati(); }; }
+function vistaBanner() {
+  var n = tutteMisurate('tutte').length, el = $('labBanner'), sogl = null;
+  SOGLIE.forEach(function (x) { if (n >= x) sogl = x; });
+  el.innerHTML = sogl ? '<div class="avv g"><b>Promemoria:</b> sono arrivate ' + n + ' partite validate (soglia ' + sogl + '). È il momento di far rifare il controllo di Mosaico gol: apri la chat e scrivi «controlla Mosaico gol sulle partite del Laboratorio».</div>' : '';
+}
+function cella(k, m, es) {
+  var pron = m.pron[k], p = probScelta(k, pron, m.prob), cls = k === 'dc' ? 'main' : '';
+  if (es) { var c = colpito(k, pron, es); cls = c === true ? 'ok' : (c === false ? 'ko' : cls); }
+  var sp = (m.sept || {})[k], nome = MERC.filter(function (x) { return x[0] === k; })[0][1].replace('Doppia Chance', 'Doppia<br>Chance').replace('Goal/NoGoal', 'Goal/<br>NoGoal').replace('U/O ', 'U/O<br>');
+  return '<div class="' + cls + '"><div class="h">' + nome + '</div><div class="v">' + esc(pron) + '</div><div class="p">' + (p === null ? '' : pc(p)) + '</div><div class="m">1S: ' + esc(sp || '–') + '</div></div>';
+}
+function vistaPartite() {
+  var el = $('labPartite'), t = tabCorr();
+  if (!t || !Object.keys(t.partite || {}).length) { el.innerHTML = '<div class="card"><h2>Partite del Palinsesto</h2><div class="small muted">Nessuna partita non ancora iniziata nel Palinsesto corrente.</div></div>'; return; }
+  var ids = Object.keys(t.partite).sort(function (a, b) { return (t.partite[a].dataOraUTC || '') < (t.partite[b].dataOraUTC || '') ? -1 : 1; });
+  var h = '<div class="card"><h2>Partite del Palinsesto corrente <span class="badge prova">' + ids.length + '</span></h2><div class="small muted">' + esc(t.intervallo || '') + '</div>' +
+    '<div class="tiny" style="margin-top:4px">Sotto ogni pronostico: probabilità stimata da Mosaico gol e, dopo «1S:», il pronostico di 1Sept. Riquadro arancione = Doppia Chance, il mercato dove il modulo ha mostrato un vantaggio (non ancora dimostrato). I pronostici sono congelati e non cambiano più dopo il calcio d\'inizio.</div>';
+  ids.forEach(function (id) {
+    var m = t.partite[id], es = m.finale ? esito(m.finale) : null;
+    h += '<div class="pm"><div class="t">' + esc(m.casa) + ' – ' + esc(m.ospite) + (m.finale ? '<span class="fin">' + esc(m.finale.replace('-', ':')) + '</span>' : '') + '</div>' +
+      '<div class="s">' + esc(m.campionato || '') + ' · ' + dtIt(m.dataOraUTC) + ' · ' + (m.variante === 'con' ? 'con quote 1X2' : 'senza quote') + ' · gol attesi ' + (m.lh === null || m.lh === undefined ? '–' : String(Math.round(m.lh * 100) / 100).replace('.', ',')) + ' – ' + (m.la === null || m.la === undefined ? '–' : String(Math.round(m.la * 100) / 100).replace('.', ',')) + '</div>' +
+      '<div class="mk">' + MERC.map(function (mm) { return cella(mm[0], m, es); }).join('') + '</div></div>';
+  });
+  el.innerHTML = h + '</div>';
+}
+function vistaTutto() { vistaBanner(); vistaRisultati(); vistaPartite(); }
+
+/* ---------- avvio ---------- */
+async function avvia() {
+  if (ST.occupato) return; ST.occupato = true;
+  try {
+    stato('Lettura di Palinsesto e Archivio…', 'y');
+    await leggi();
+    if (ST.R.length < 300) { stato('Archivio troppo piccolo per Mosaico gol: ' + ST.R.length + ' partite utilizzabili, ne servono almeno 300.', 'r'); vistaTutto(); ST.occupato = false; return; }
+    var r = { daFare: 0, totale: 0 };
+    if (ST.palId) r = await congela();
+    var ns = await sincronizza();
+    vistaTutto();
+    stato('Pronto. Archivio: ' + ST.R.length + ' partite utilizzabili · partite non ancora iniziate nel Palinsesto: ' + r.totale + ' · calcolate o ricalcolate ora: ' + r.daFare + (ns ? ' · risultati aggiornati in ' + ns + ' tabelle' : '') + '. <button class="btn" id="labRif" style="margin-left:6px">Ricarica</button>', 'g');
+    var b = $('labRif'); if (b) b.onclick = function () { avvia(); };
+  } catch (e) { console.error(e); stato('Qualcosa non ha funzionato: ' + esc(e.message) + '. Nessun dato di 1Sept è stato toccato. <button class="btn" id="labRif" style="margin-left:6px">Riprova</button>', 'r'); var b2 = $('labRif'); if (b2) b2.onclick = function () { avvia(); }; }
+  ST.occupato = false;
+}
+avvia();
+})();
+</script>
+</body>
+</html>
