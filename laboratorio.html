@@ -94,6 +94,7 @@ details.acc.grey{opacity:.75}
       <ul class="l">
         <li><b>27/12/2026</b> · Creata la pagina con Lab-Modulo-1 (Mosaico gol).</li>
         <li><b>27/12/2026</b> · Pagina riorganizzata per moduli: riepilogo e una scheda apribile per ciascun modulo. Nessun cambiamento ai pronostici.</li>
+        <li><b>27/12/2026</b> · In ogni modulo, riga «Dati usati» (partite usate su record dell'Archivio, escluse e motivo).</li>
       </ul>
       <div class="tiny" style="margin-top:8px">Un modulo entra solo dopo averlo provato su partite mai viste e solo se migliora l'accuratezza (% di partite azzeccate) rispetto al banale o al modello attuale; le modifiche che migliorano solo la calibrazione non entrano. I numeri dei moduli non si riusano mai.</div>
     </div>
@@ -349,7 +350,7 @@ var MODULI = [
     passatoIntro: '659 partite d\'Archivio, ognuna prevista usando solo le partite precedenti. Tra parentesi il margine d\'errore.',
     passato: [['dc', 'Doppia Chance', '78,3%', '76,2%', '+2,1', '±3,5'], ['x12', '1X2', '52,4%', '44,2%', '+8,2', '±3,7'], ['u15', 'U/O 1,5', '79,2%', '79,2%', '0,0', '±0,0'], ['o25', 'U/O 2,5', '55,2%', '55,5%', '−0,3', '±0,7'], ['gg', 'Goal/NoGoal', '55,1%', '55,1%', '0,0', '±0,7']],
     notaPassato: 'Il vantaggio sulla <b>Doppia Chance</b> è di +2,1 punti con un margine d\'errore di ±3,5: <b>non ancora dimostrato</b>. Sulle ultime 192 partite tenute da parte la Doppia Chance è 74,0% contro 69,8% del banale (+4,2, ±7,4) e l\'1X2 43,2% contro 42,2% (+1,0, ±6,5). Il +8,2 sull\'1X2 è sul "banale" (scegliere sempre l\'esito più frequente); non risulta un vantaggio sul bookmaker. Su U/O 1,5, U/O 2,5 e Goal/NoGoal il modulo è al livello del banale: quei pronostici sono mostrati ma <b>non vanno considerati più affidabili del caso</b>.',
-    aggiornamenti: [['27/12/2026', 'v1.0', 'Creato, in prova.'], ['27/12/2026', 'v1.0', 'Scheda riorganizzata in cinque blocchi. Nessun cambiamento ai pronostici.']] }
+    aggiornamenti: [['27/12/2026', 'v1.0', 'Creato, in prova.'], ['27/12/2026', 'v1.0', 'Scheda riorganizzata in cinque blocchi. Nessun cambiamento ai pronostici.'], ['27/12/2026', 'v1.0', 'Aggiunta la riga «Dati usati»: partite usate su record dell\'Archivio, escluse e motivo. Nessun cambiamento ai pronostici.']] }
 ];
 var MERC = [['x12', '1X2'], ['dc', 'Doppia Chance'], ['u15', 'U/O 1,5'], ['o25', 'U/O 2,5'], ['gg', 'Goal/NoGoal']];
 var SOGLIE = [100, 200, 400];
@@ -484,7 +485,7 @@ function costruisciModuli() {
   MODULI.forEach(function (m, idx) {
     var aperto = (MODULI.length === 1) ? ' open' : '';
     h += '<details class="acc' + (m.stato === 'SCARTATO' ? ' grey' : '') + '" id="det_' + m.id + '"' + aperto + '><summary><div class="ti">' + esc(m.id) + ' · ' + esc(m.nome) + '<small>aggiunto il ' + esc(m.data) + ' · versione ' + esc(m.versione) + '</small></div>' + badgeStato(m.stato) + '<span class="ch">▾</span></summary><div class="bd">' +
-      '<div class="sub"><h3>1 · Cosa fa</h3><div class="small muted">' + m.cosa + '</div></div>' +
+      '<div class="sub"><h3>1 · Cosa fa</h3><div class="small muted">' + m.cosa + '</div><div class="small" id="uso_' + m.id + '" style="margin-top:6px"></div></div>' +
       '<div class="sub"><h3>2 · Misurato sul passato</h3><div class="small muted">' + m.passatoIntro + '</div><table><tr><th class="l">Mercato</th><th>Modulo</th><th>Banale</th><th>Diff.</th></tr>' +
       m.passato.map(function (r) { return '<tr><td class="l">' + (r[0] === m.chiave ? '<b>' + r[1] + '</b>' : r[1]) + '</td><td>' + r[2] + '</td><td>' + r[3] + '</td><td>' + r[4] + '<br><span class="tiny">' + r[5] + '</span></td></tr>'; }).join('') +
       '</table><div class="avv y">' + m.notaPassato + '</div></div>' +
@@ -536,7 +537,15 @@ function vistaPartite(m) {
   });
   el.innerHTML = h;
 }
-function vistaTutto() { vistaRiepilogo(); MODULI.forEach(function (m) { vistaRisultati(m); vistaPartite(m); }); }
+function vistaUso(m) {
+  var el = $('uso_' + m.id); if (!el) return;
+  var M = ST.arch.length, N = ST.R.length, senzaPron = 0, senzaRis = 0;
+  ST.arch.forEach(function (r) { if (!r || !r.pronostici) senzaPron++; else if (typeof r.risultatoReale !== 'string' || !/^\d+-\d+$/.test(r.risultatoReale)) senzaRis++; });
+  var ultimo = null; ST.tab[m.id].forEach(function (t) { Object.keys(t.partite || {}).forEach(function (id) { var p = t.partite[id]; if (p.nTraining && (!ultimo || (p.congelatoIl || '') > (ultimo.congelatoIl || ''))) ultimo = p; }); });
+  el.innerHTML = '<div class="avv y" style="margin-top:4px"><b>Dati usati:</b> <b>' + N + '</b> partite su <b>' + M + '</b> record dell\'Archivio di 1Sept. Escluse <b>' + (M - N) + '</b>: ' + senzaPron + ' senza i pronostici di 1Sept salvati, ' + senzaRis + ' senza un risultato valido. Entra una partita solo se ha il risultato vero e i pronostici di 1Sept.' +
+    (ultimo ? '<br>Ultimi pronostici congelati (' + dtIt(ultimo.congelatoIl) + '): calcolati con <b>' + ultimo.nTraining + '</b> partite.' : '') + '</div>';
+}
+function vistaTutto() { vistaRiepilogo(); MODULI.forEach(function (m) { vistaUso(m); vistaRisultati(m); vistaPartite(m); }); }
 
 /* ---------- avvio ---------- */
 async function avvia() {
