@@ -61,6 +61,14 @@ td.rs { background: rgba(136,19,55,.3); color: #fda4af; }
 .fin { float: right; font-size: 11px; font-weight: 700; color: #fcd34d; }
 select { background: #020617; color: #e2e8f0; border: 1px solid #334155; border-radius: 12px; padding: 7px 9px; font-size: 12px; max-width: 100%; }
 ul.l { margin: 6px 0 0; padding-left: 18px; } ul.l li { margin: 3px 0; }
+th.l,td.l{text-align:left}
+.sumt th:first-child,.sumt td:first-child{width:23%}
+.sub{margin-top:10px;border-top:1px solid #1e293b;padding-top:8px}
+.sub:first-child{border:0;margin-top:0;padding-top:0}
+.sub h3{margin:0 0 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#fdba74}
+details.acc.grey{opacity:.75}
+.badge.scart{color:#fda4af;border-color:#9f1239;background:rgba(136,19,55,.35)}
+.bell{color:#fcd34d}
 </style>
 </head>
 <body>
@@ -68,38 +76,26 @@ ul.l { margin: 6px 0 0; padding-left: 18px; } ul.l li { margin: 3px 0; }
   <h1>🧪 Laboratorio</h1>
   <div class="nbar"><a href="index.html">1Sept</a><a href="studio.html">Studio</a><a href="schedine.html">Schedine</a><a href="top25.html">TOP2.5</a><a href="bankroll.html">Bankroll</a></div>
 
-  <div class="gold"><b>Come funziona.</b> Qui entrano, uno alla volta, solo i metodi di previsione che abbiamo verificato sui risultati veri. Per ogni metodo vedi i pronostici delle partite del Palinsesto corrente e, a mano a mano che le partite finiscono, la percentuale di azzeccate sul campo. La pagina legge Palinsesto e Archivio senza modificarli e non cambia nulla in 1Sept, Studio, Schedine, TOP2.5 e Bankroll.</div>
+  <div class="gold"><b>Come funziona.</b> Qui entrano, uno alla volta, solo i metodi di previsione che abbiamo verificato sui risultati veri: ogni metodo è un <b>modulo</b> numerato (Lab-Modulo-1, Lab-Modulo-2…). Per ogni modulo vedi i pronostici delle partite del Palinsesto corrente e, a mano a mano che le partite finiscono, la percentuale di azzeccate sul campo. La pagina legge Palinsesto e Archivio senza modificarli e non cambia nulla in 1Sept, Studio, Schedine, TOP2.5 e Bankroll.</div>
 
   <div id="labStato" class="avv y">Caricamento in corso…</div>
-  <div id="labBanner"></div>
 
-  <details class="acc" open>
-    <summary><div class="ti">Mosaico gol <small>modulo 1 · aggiunto il 27/12/2026</small></div><span class="badge prova">IN PROVA</span><span class="ch">▾</span></summary>
-    <div class="bd">
-      <div class="small muted">Stima quanti gol farà ogni squadra usando i Parametri di Origine dell'Archivio (ogni parametro "vota" in base a quanto ha funzionato nelle partite passate), poi ricava dalle due stime la probabilità di tutti i mercati. Usa le quote 1X2 quando ci sono, altrimenti no.</div>
-      <div class="small" style="margin-top:8px"><b style="color:#f1f5f9">Misurato sul passato</b> (659 partite d'Archivio, ognuna previsa usando solo le partite precedenti):</div>
-      <table>
-        <tr><th>Mercato</th><th>Mosaico gol</th><th>Banale</th><th>Differenza</th></tr>
-        <tr><td><b>Doppia Chance</b></td><td class="gv">78,3%</td><td>76,2%</td><td class="gv">+2,1</td></tr>
-        <tr><td>1X2</td><td>52,4%</td><td>44,2%</td><td>+8,2</td></tr>
-        <tr><td>U/O 1,5</td><td>79,2%</td><td>79,2%</td><td>0,0</td></tr>
-        <tr><td>U/O 2,5</td><td>55,2%</td><td>55,5%</td><td>−0,3</td></tr>
-        <tr><td>Goal/NoGoal</td><td>55,1%</td><td>55,1%</td><td>0,0</td></tr>
-      </table>
-      <div class="avv y">Il vantaggio sulla <b>Doppia Chance</b> è di +2,1 punti con un margine d'errore di ±3,5: <b>non ancora dimostrato</b>. Sulle ultime 192 partite tenute da parte la Doppia Chance è 74,0% contro 69,8% del banale (+4,2, ±7,4) e l'1X2 43,2% contro 42,2% (+1,0, ±6,5). Il +8,2 sull'1X2 è sul "banale" (scegliere sempre l'esito più frequente); non risulta un vantaggio sul bookmaker. Su U/O 1,5, U/O 2,5 e Goal/NoGoal il modulo è al livello del banale: quei pronostici sono mostrati ma <b>non vanno considerati più affidabili del caso</b>.</div>
-    </div>
-  </details>
+  <div class="card"><h2>Riepilogo dei moduli</h2>
+    <div class="small muted">Tocca il nome di un modulo qui sotto per aprire tutto ciò che lo riguarda.</div>
+    <div id="labRiepilogo"></div>
+    <div class="tiny" style="margin-top:6px">Stati: <b>IN PROVA</b> · <b>PROMOSSO</b> (superata la prova sul campo) · <b>SCARTATO</b> (resta consultabile). 🔔 = raggiunta una soglia di 100, 200 o 400 partite validate: è il momento di far rifare il controllo.</div>
+  </div>
 
-  <div id="labRisultati"></div>
-  <div id="labPartite"></div>
+  <div id="labModuli"></div>
 
   <details class="acc">
-    <summary><div class="ti">Registro degli aggiornamenti</div><span class="ch">▾</span></summary>
+    <summary><div class="ti">Registro generale della pagina</div><span class="ch">▾</span></summary>
     <div class="bd small">
       <ul class="l">
-        <li><b>27/12/2026</b> · Creata la pagina. Modulo 1: Mosaico gol (in prova).</li>
+        <li><b>27/12/2026</b> · Creata la pagina con Lab-Modulo-1 (Mosaico gol).</li>
+        <li><b>27/12/2026</b> · Pagina riorganizzata per moduli: riepilogo e una scheda apribile per ciascun modulo. Nessun cambiamento ai pronostici.</li>
       </ul>
-      <div class="tiny" style="margin-top:8px">Ogni nuovo modulo viene aggiunto solo dopo averlo provato su partite mai viste e solo se migliora l'accuratezza (% di partite azzeccate) rispetto al banale o al modello attuale; le modifiche che migliorano solo la calibrazione non entrano.</div>
+      <div class="tiny" style="margin-top:8px">Un modulo entra solo dopo averlo provato su partite mai viste e solo se migliora l'accuratezza (% di partite azzeccate) rispetto al banale o al modello attuale; le modifiche che migliorano solo la calibrazione non entrano. I numeri dei moduli non si riusano mai.</div>
     </div>
   </details>
 
@@ -342,11 +338,22 @@ var firebaseConfig = {
 };
 firebase.initializeApp(firebaseConfig);
 var db = firebase.firestore();
-/* Unica raccolta in cui questa pagina SCRIVE (nuova, solo del Laboratorio). Palinsesto e Archivio sono solo letti. */
-var COLL = 'studio_laboratorio_pronostici';
+
+/* ===== ELENCO DEI MODULI =====
+   Per aggiungere un modulo si aggiunge un blocco qui sotto (numero nuovo, mai riusato).
+   Ogni modulo SCRIVE solo nella propria raccolta 'coll' (prefisso studio_). */
+var MODULI = [
+  { id: 'Lab-Modulo-1', n: 1, nome: 'Mosaico gol', data: '27/12/2026', versione: '1.0', stato: 'IN PROVA', chiave: 'dc',
+    coll: 'studio_laboratorio_pronostici', fn: 'prevediGol',
+    cosa: 'Stima quanti gol farà ogni squadra usando i Parametri di Origine dell\'Archivio (ogni parametro "vota" in base a quanto ha funzionato nelle partite passate), poi ricava dalle due stime la probabilità di tutti i mercati. Usa le quote 1X2 quando ci sono, altrimenti no.',
+    passatoIntro: '659 partite d\'Archivio, ognuna prevista usando solo le partite precedenti. Tra parentesi il margine d\'errore.',
+    passato: [['dc', 'Doppia Chance', '78,3%', '76,2%', '+2,1', '±3,5'], ['x12', '1X2', '52,4%', '44,2%', '+8,2', '±3,7'], ['u15', 'U/O 1,5', '79,2%', '79,2%', '0,0', '±0,0'], ['o25', 'U/O 2,5', '55,2%', '55,5%', '−0,3', '±0,7'], ['gg', 'Goal/NoGoal', '55,1%', '55,1%', '0,0', '±0,7']],
+    notaPassato: 'Il vantaggio sulla <b>Doppia Chance</b> è di +2,1 punti con un margine d\'errore di ±3,5: <b>non ancora dimostrato</b>. Sulle ultime 192 partite tenute da parte la Doppia Chance è 74,0% contro 69,8% del banale (+4,2, ±7,4) e l\'1X2 43,2% contro 42,2% (+1,0, ±6,5). Il +8,2 sull\'1X2 è sul "banale" (scegliere sempre l\'esito più frequente); non risulta un vantaggio sul bookmaker. Su U/O 1,5, U/O 2,5 e Goal/NoGoal il modulo è al livello del banale: quei pronostici sono mostrati ma <b>non vanno considerati più affidabili del caso</b>.',
+    aggiornamenti: [['27/12/2026', 'v1.0', 'Creato, in prova.'], ['27/12/2026', 'v1.0', 'Scheda riorganizzata in cinque blocchi. Nessun cambiamento ai pronostici.']] }
+];
 var MERC = [['x12', '1X2'], ['dc', 'Doppia Chance'], ['u15', 'U/O 1,5'], ['o25', 'U/O 2,5'], ['gg', 'Goal/NoGoal']];
 var SOGLIE = [100, 200, 400];
-var ST = { arch: null, R: null, palDoc: null, palId: null, tab: [], scope: 'tutte', occupato: false };
+var ST = { arch: null, R: null, palDoc: null, palId: null, occupato: false, tab: {}, scope: {}, aperti: {} };
 
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -357,6 +364,8 @@ function idPal(doc) { var s = (doc && doc.ultimoAggiornamento) || ''; var id = S
 function iniziata(p) { var t = new Date(p.dataOraUTC || p.utcDate).getTime(); return isNaN(t) ? true : t <= Date.now(); }
 function tondo(v) { return (typeof v === 'number') ? (isFinite(v) ? Math.round(v * 1e6) / 1e6 : null) : v; }
 function tondoArr(a) { return a.map(tondo); }
+function badgeStato(s) { return '<span class="badge ' + (s === 'PROMOSSO' ? 'ok' : (s === 'SCARTATO' ? 'scart' : 'prova')) + '">' + esc(s) + '</span>'; }
+function nomeMerc(k) { return MERC.filter(function (x) { return x[0] === k; })[0][1]; }
 
 /* ---------- esiti e pronostici di 1Sept ---------- */
 function esito(fin) { var g = fin.split('-').map(Number), h = g[0], a = g[1], t = h + a;
@@ -371,8 +380,6 @@ function probScelta(m, pron, pr) {
   var p = m === 'u15' ? pr.o15 : (m === 'o25' ? pr.o25 : pr.gg);
   return (pron === 'Over' || pron === 'Goal') ? p : 1 - p;
 }
-
-/* ---------- livello banale: scelta fissa più frequente nell'Archivio ---------- */
 function banale(R) {
   var c = { x12: { '1': 0, 'X': 0, '2': 0 }, dc: { '1X': 0, 'X2': 0, '12': 0 }, u15: { Over: 0, Under: 0 }, o25: { Over: 0, Under: 0 }, gg: { Goal: 0, NoGoal: 0 } };
   R.forEach(function (r) { var e = esito(r.risultatoReale); c.x12[e.x12]++; c.u15[e.u15]++; c.o25[e.o25]++; c.gg[e.gg]++; Object.keys(e.dc).forEach(function (k) { if (e.dc[k]) c.dc[k]++; }); });
@@ -381,15 +388,15 @@ function banale(R) {
 }
 
 /* ---------- calcolo nel Worker (o nel thread principale se il Worker non parte) ---------- */
-function calcola(R, nuove) {
+function calcola(fn, R, nuove) {
   return new Promise(function (ok, ko) {
-    function inline() { try { ok(LAB_CORE.prevediGol(R, nuove)); } catch (e) { ko(e); } }
+    function inline() { try { ok(LAB_CORE[fn](R, nuove)); } catch (e) { ko(e); } }
     try {
-      var src = $('labCoreScript').textContent + '\nself.onmessage=function(e){try{self.postMessage({ok:self.LAB_CORE.prevediGol(e.data.a,e.data.n)});}catch(x){self.postMessage({err:String(x&&x.message||x)});}};';
+      var src = $('labCoreScript').textContent + '\nself.onmessage=function(e){try{self.postMessage({ok:self.LAB_CORE[e.data.f](e.data.a,e.data.n)});}catch(x){self.postMessage({err:String(x&&x.message||x)});}};';
       var w = new Worker(URL.createObjectURL(new Blob([src], { type: 'application/javascript' })));
       w.onmessage = function (e) { w.terminate(); if (e.data.err) ko(new Error(e.data.err)); else ok(e.data.ok); };
       w.onerror = function () { w.terminate(); setTimeout(inline, 30); };
-      w.postMessage({ a: R, n: nuove });
+      w.postMessage({ f: fn, a: R, n: nuove });
     } catch (e) { setTimeout(inline, 30); }
   });
 }
@@ -400,26 +407,28 @@ async function leggi() {
   ST.palDoc = d.exists ? d.data() : null; ST.palId = idPal(ST.palDoc);
   var s = await db.collection('archivio_storico').get(), a = []; s.forEach(function (x) { a.push(x.data()); });
   ST.arch = a; ST.R = LAB_CORE.filtraArchivio(a);
-  var t = await db.collection(COLL).get(); ST.tab = []; t.forEach(function (x) { var o = x.data(); o._id = x.id; ST.tab.push(o); });
-  ST.tab.sort(function (a, b) { return (a.creatoIl || '') < (b.creatoIl || '') ? -1 : 1; });
+  for (var i = 0; i < MODULI.length; i++) {
+    var m = MODULI[i], t = await db.collection(m.coll).get(), l = []; t.forEach(function (x) { var o = x.data(); o._id = x.id; l.push(o); });
+    l.sort(function (p, q) { return (p.creatoIl || '') < (q.creatoIl || '') ? -1 : 1; }); ST.tab[m.id] = l;
+  }
 }
-function tabCorr() { return ST.palId ? ST.tab.filter(function (t) { return t._id === ST.palId; })[0] || null : null; }
+function tabCorr(m) { return ST.palId ? ST.tab[m.id].filter(function (t) { return t._id === ST.palId; })[0] || null : null; }
 function haQuote(p) { var q = (p.quote || {}).mercato1x2; if (!q || !q.casa || !q.pareggio || !q.ospite) return false; return !(p.quote.aggiornateIl && p.quote.aggiornateIl > p.dataOraUTC); }
-function favQuote(p) { var q = (p.quote || {}).mercato1x2; if (!haQuote(p)) return null; var m = Math.min(q.casa, q.pareggio, q.ospite); return m === q.casa ? '1' : (m === q.pareggio ? 'X' : '2'); }
+function favQuote(p) { var q = (p.quote || {}).mercato1x2; if (!haQuote(p)) return null; var mn = Math.min(q.casa, q.pareggio, q.ospite); return mn === q.casa ? '1' : (mn === q.pareggio ? 'X' : '2'); }
 
-/* ---------- congelamento: solo partite non ancora iniziate, scrive solo in studio_laboratorio_pronostici ---------- */
-async function congela() {
+/* ---------- congelamento: solo partite non ancora iniziate; scrive solo nella raccolta del modulo ---------- */
+async function congela(m) {
   if (!ST.palDoc || !ST.palId) throw new Error('Palinsesto senza identificativo');
   var partite = (ST.palDoc.partite || []).filter(function (p) { return ['TIMED', 'SCHEDULED'].indexOf(p.stato) !== -1 && !iniziata(p); });
-  var t = tabCorr();
-  if (!t) { t = { _id: ST.palId, palId: ST.palId, creatoIl: new Date().toISOString(), intervallo: ST.palDoc.intervallo || '', stato: 'corrente', partite: {} }; ST.tab.push(t); }
+  var t = tabCorr(m);
+  if (!t) { t = { _id: ST.palId, palId: ST.palId, creatoIl: new Date().toISOString(), intervallo: ST.palDoc.intervallo || '', stato: 'corrente', partite: {} }; ST.tab[m.id].push(t); }
   var daFare = partite.filter(function (p) {
     var e = t.partite[String(p.matchId)]; if (!e) return true;
     return (e.variante === 'con') !== haQuote(p) || (e.quoteAggiornateIl || null) !== ((p.quote || {}).aggiornateIl || null);
   });
   if (daFare.length) {
-    stato('Calcolo di Mosaico gol per ' + daFare.length + ' partite… (può richiedere qualche secondo)', 'y');
-    var nuove = JSON.parse(JSON.stringify(daFare)), ris = await calcola(ST.R, nuove);
+    stato('Calcolo di ' + esc(m.id) + ' (' + esc(m.nome) + ') per ' + daFare.length + ' partite… (può richiedere qualche secondo)', 'y');
+    var nuove = JSON.parse(JSON.stringify(daFare)), ris = await calcola(m.fn, ST.R, nuove);
     daFare.forEach(function (p, i) {
       var r = ris[i], id = String(p.matchId), vecchia = t.partite[id];
       t.partite[id] = { matchId: id, casa: p.squadraCasa || null, ospite: p.squadraOspite || null, campionato: p.campionatoCode || p.campionato || null, dataOraUTC: p.dataOraUTC || p.utcDate || null,
@@ -427,77 +436,107 @@ async function congela() {
         lh: tondo(r.lh), la: tondo(r.la), pron: r.pron, prob: { p1x2: tondoArr(r.p.p1x2), o25: tondo(r.p.o25), o15: tondo(r.p.o15), gg: tondo(r.p.gg) },
         sept: pronSept(p), book: favQuote(p), finale: (vecchia && vecchia.finale) || null };
     });
+    await db.collection(m.coll).doc(t._id).set({ palId: t.palId, creatoIl: t.creatoIl, intervallo: t.intervallo, stato: 'corrente', partite: t.partite, aggiornatoIl: new Date().toISOString() }, { merge: true });
   }
-  // aggiorno anche i pronostici di 1Sept delle partite già congelate (restano quelli del momento del congelamento: non li tocco)
-  if (daFare.length) await db.collection(COLL).doc(t._id).set({ palId: t.palId, creatoIl: t.creatoIl, intervallo: t.intervallo, stato: 'corrente', partite: t.partite, aggiornatoIl: new Date().toISOString() }, { merge: true });
   return { daFare: daFare.length, totale: partite.length };
 }
 
-/* ---------- risultati: copia i risultati veri dall'Archivio (lettura) alle nostre tabelle ---------- */
-async function sincronizza() {
+/* ---------- risultati: copia i risultati veri dall'Archivio (lettura) nelle tabelle del modulo ---------- */
+async function sincronizza(m) {
   var mappa = {}; ST.arch.forEach(function (r) { if (r && r.matchId !== undefined) mappa[String(r.matchId)] = r; });
-  var n = 0;
-  for (var i = 0; i < ST.tab.length; i++) {
-    var t = ST.tab[i], mod = false, nuovoStato = (t._id === ST.palId) ? 'corrente' : 'archiviata';
-    Object.keys(t.partite || {}).forEach(function (id) { var m = t.partite[id]; if (m.finale) return; var r = mappa[id]; if (r && /^\d+-\d+$/.test(r.risultatoReale || '')) { m.finale = r.risultatoReale; mod = true; } });
+  var n = 0, l = ST.tab[m.id];
+  for (var i = 0; i < l.length; i++) {
+    var t = l[i], mod = false, nuovoStato = (t._id === ST.palId) ? 'corrente' : 'archiviata';
+    Object.keys(t.partite || {}).forEach(function (id) { var p = t.partite[id]; if (p.finale) return; var r = mappa[id]; if (r && /^\d+-\d+$/.test(r.risultatoReale || '')) { p.finale = r.risultatoReale; mod = true; } });
     if (t.stato !== nuovoStato) { t.stato = nuovoStato; mod = true; }
-    if (mod) { n++; await db.collection(COLL).doc(t._id).set({ stato: t.stato, partite: t.partite }, { merge: true }); }
+    if (mod) { n++; await db.collection(m.coll).doc(t._id).set({ stato: t.stato, partite: t.partite }, { merge: true }); }
   }
   return n;
 }
 
 /* ---------- vista ---------- */
-function tutteMisurate(scope) {
+function misurate(m, scope) {
   var out = [];
-  ST.tab.forEach(function (t) { if (scope === 'corrente' && t._id !== ST.palId) return; Object.keys(t.partite || {}).forEach(function (id) { var m = t.partite[id]; if (m.finale && m.pron) out.push(m); }); });
+  ST.tab[m.id].forEach(function (t) { if (scope === 'corrente' && t._id !== ST.palId) return; Object.keys(t.partite || {}).forEach(function (id) { var p = t.partite[id]; if (p.finale && p.pron) out.push(p); }); });
   return out;
 }
-function ci(p, n) { return n ? 196 * Math.sqrt(p * (1 - p) / n) : 0; }
-function vistaRisultati() {
-  var el = $('labRisultati'), ms = tutteMisurate(ST.scope), b = banale(ST.R), n = ms.length;
-  var h = '<div class="card"><h2>Risultati sul campo</h2><div class="small muted">Percentuale di pronostici azzeccati sulle partite già giocate e validate, congelati prima del calcio d\'inizio. «Banale» = scegliere sempre l\'esito più frequente nell\'Archivio.</div>';
-  h += '<div class="row"><select id="labScope"><option value="tutte"' + (ST.scope === 'tutte' ? ' selected' : '') + '>Tutti i palinsesti</option><option value="corrente"' + (ST.scope === 'corrente' ? ' selected' : '') + '>Solo il corrente</option></select><span class="small muted">Partite validate: <b style="color:#f1f5f9">' + n + '</b></span></div>';
-  if (!n) { h += '<div class="avv y">Ancora nessuna partita validata. Appena 1Sept valida i risultati del Palinsesto, qui compaiono le percentuali.</div></div>'; el.innerHTML = h; legaScope(); return; }
-  h += '<table><tr><th>Mercato</th><th>Mosaico gol</th><th>1Sept</th><th>Banale</th><th>n</th></tr>';
-  MERC.forEach(function (mm) {
-    var k = mm[0], a = 0, na = 0, s = 0, ns = 0, bb = 0;
-    ms.forEach(function (m) { var es = esito(m.finale), x = colpito(k, m.pron[k], es), y = colpito(k, (m.sept || {})[k], es);
-      if (x !== null) { na++; if (x) a++; } if (y !== null) { ns++; if (y) s++; } if (colpito(k, b[k], es)) bb++; });
-    var pa = na ? a / na : null, ps = ns ? s / ns : null, pb = na ? bb / na : null;
-    var cls = pa === null ? '' : (na < 50 ? 'y' : (pa > pb ? 'gv' : (pa < pb ? 'rs' : '')));
-    h += '<tr><td><b>' + mm[1] + '</b></td><td class="' + cls + '">' + (pa === null ? '–' : pc(pa)) + '</td><td>' + (ps === null ? '–' : pc(ps)) + '</td><td>' + (pb === null ? '–' : pc(pb)) + '</td><td>' + na + '</td></tr>';
+function conta(m, ms, b, k) {
+  var a = 0, na = 0, s = 0, ns = 0, bb = 0;
+  ms.forEach(function (p) { var es = esito(p.finale), x = colpito(k, p.pron[k], es), y = colpito(k, (p.sept || {})[k], es);
+    if (x !== null) { na++; if (x) a++; } if (y !== null) { ns++; if (y) s++; } if (colpito(k, b[k], es)) bb++; });
+  return { pa: na ? a / na : null, ps: ns ? s / ns : null, pb: na ? bb / na : null, n: na };
+}
+function soglia(n) { var s = null; SOGLIE.forEach(function (x) { if (n >= x) s = x; }); return s; }
+
+function vistaRiepilogo() {
+  var b = banale(ST.R), h = '<table class="sumt"><tr><th class="l">Modulo</th><th>Modello</th><th>Stato</th><th>Validate</th><th>Mercato chiave</th></tr>';
+  MODULI.forEach(function (m) {
+    var ms = misurate(m, 'tutte'), c = conta(m, ms, b, m.chiave), bell = soglia(ms.length) ? ' <span class="bell">🔔</span>' : '';
+    var pass = m.passato.filter(function (r) { return r[0] === m.chiave; })[0];
+    var val = c.n ? '<b style="color:#f1f5f9">' + pc(c.pa) + '</b><br><span class="tiny">banale ' + pc(c.pb) + '</span>' : '–<br><span class="tiny">passato ' + pass[2] + ' / banale ' + pass[3] + '</span>';
+    h += '<tr><td class="l"><a href="#" data-apri="' + m.id + '"><b>' + esc(m.id) + '</b></a>' + bell + '<br><span class="tiny">' + esc(m.data) + '</span></td><td>' + esc(m.nome) + '</td><td>' + badgeStato(m.stato) + '</td><td>' + ms.length + '</td><td>' + val + '<br><span class="tiny">' + esc(nomeMerc(m.chiave)) + '</span></td></tr>';
   });
-  h += '</table><div class="tiny" style="margin-top:6px">Giallo = meno di 50 partite: il numero oscilla troppo per dire qualcosa (con 50 partite il margine d\'errore è circa ±14 punti). Verde = sopra il banale con almeno 50 partite, rosso = sotto.</div>';
-  var nd = ms.length; h += '<div class="avv y">' + (nd < 100 ? 'Troppo pochi dati per giudicare: servono almeno 100 partite validate.' : 'Con ' + nd + ' partite validate un vantaggio sotto i 5 punti è ancora dentro il rumore. Guarda soprattutto la Doppia Chance.') + '</div></div>';
-  el.innerHTML = h; legaScope();
+  $('labRiepilogo').innerHTML = h + '</table>';
+  Array.prototype.forEach.call(document.querySelectorAll('[data-apri]'), function (a) { a.onclick = function (ev) { ev.preventDefault(); var d = $('det_' + a.getAttribute('data-apri')); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }; });
 }
-function legaScope() { var s = $('labScope'); if (s) s.onchange = function () { ST.scope = s.value; vistaRisultati(); }; }
-function vistaBanner() {
-  var n = tutteMisurate('tutte').length, el = $('labBanner'), sogl = null;
-  SOGLIE.forEach(function (x) { if (n >= x) sogl = x; });
-  el.innerHTML = sogl ? '<div class="avv g"><b>Promemoria:</b> sono arrivate ' + n + ' partite validate (soglia ' + sogl + '). È il momento di far rifare il controllo di Mosaico gol: apri la chat e scrivi «controlla Mosaico gol sulle partite del Laboratorio».</div>' : '';
+function costruisciModuli() {
+  var h = '';
+  MODULI.forEach(function (m, idx) {
+    var aperto = (MODULI.length === 1) ? ' open' : '';
+    h += '<details class="acc' + (m.stato === 'SCARTATO' ? ' grey' : '') + '" id="det_' + m.id + '"' + aperto + '><summary><div class="ti">' + esc(m.id) + ' · ' + esc(m.nome) + '<small>aggiunto il ' + esc(m.data) + ' · versione ' + esc(m.versione) + '</small></div>' + badgeStato(m.stato) + '<span class="ch">▾</span></summary><div class="bd">' +
+      '<div class="sub"><h3>1 · Cosa fa</h3><div class="small muted">' + m.cosa + '</div></div>' +
+      '<div class="sub"><h3>2 · Misurato sul passato</h3><div class="small muted">' + m.passatoIntro + '</div><table><tr><th class="l">Mercato</th><th>Modulo</th><th>Banale</th><th>Diff.</th></tr>' +
+      m.passato.map(function (r) { return '<tr><td class="l">' + (r[0] === m.chiave ? '<b>' + r[1] + '</b>' : r[1]) + '</td><td>' + r[2] + '</td><td>' + r[3] + '</td><td>' + r[4] + '<br><span class="tiny">' + r[5] + '</span></td></tr>'; }).join('') +
+      '</table><div class="avv y">' + m.notaPassato + '</div></div>' +
+      '<div class="sub"><h3>3 · Risultati sul campo</h3><div id="ris_' + m.id + '"></div></div>' +
+      '<div class="sub"><h3>4 · Partite del Palinsesto corrente</h3><div id="par_' + m.id + '"></div></div>' +
+      '<div class="sub"><h3>5 · Aggiornamenti del modulo</h3><ul class="l small">' + m.aggiornamenti.map(function (a) { return '<li><b>' + esc(a[0]) + '</b> · ' + esc(a[1]) + ' · ' + esc(a[2]) + '</li>'; }).join('') + '</ul></div>' +
+      '</div></details>';
+    ST.scope[m.id] = 'tutte';
+  });
+  $('labModuli').innerHTML = h;
 }
-function cella(k, m, es) {
-  var pron = m.pron[k], p = probScelta(k, pron, m.prob), cls = k === 'dc' ? 'main' : '';
+function vistaRisultati(m) {
+  var el = $('ris_' + m.id), sc = ST.scope[m.id], ms = misurate(m, sc), b = banale(ST.R), n = ms.length;
+  var h = '<div class="small muted">Percentuale di pronostici azzeccati sulle partite già giocate e validate, congelati prima del calcio d\'inizio. «Banale» = scegliere sempre l\'esito più frequente nell\'Archivio.</div>';
+  var s = soglia(misurate(m, 'tutte').length);
+  if (s) h += '<div class="avv g"><b>Promemoria:</b> sono arrivate ' + misurate(m, 'tutte').length + ' partite validate (soglia ' + s + '). È il momento di far rifare il controllo di ' + esc(m.id) + ': apri la chat e scrivi «controlla ' + esc(m.id) + ' sulle partite del Laboratorio».</div>';
+  h += '<div class="row"><select id="sel_' + m.id + '"><option value="tutte"' + (sc === 'tutte' ? ' selected' : '') + '>Tutti i palinsesti</option><option value="corrente"' + (sc === 'corrente' ? ' selected' : '') + '>Solo il corrente</option></select><span class="small muted">Partite validate: <b style="color:#f1f5f9">' + n + '</b></span></div>';
+  if (!n) { h += '<div class="avv y">Ancora nessuna partita validata. Appena 1Sept valida i risultati del Palinsesto, qui compaiono le percentuali.</div>'; }
+  else {
+    h += '<table><tr><th class="l">Mercato</th><th>' + esc(m.id.replace('Lab-', '')) + '</th><th>1Sept</th><th>Banale</th><th>n</th></tr>';
+    MERC.forEach(function (mm) {
+      var c = conta(m, ms, b, mm[0]), cls = c.pa === null ? '' : (c.n < 50 ? 'y' : (c.pa > c.pb ? 'gv' : (c.pa < c.pb ? 'rs' : '')));
+      h += '<tr><td class="l"><b>' + mm[1] + '</b></td><td class="' + cls + '">' + (c.pa === null ? '–' : pc(c.pa)) + '</td><td>' + (c.ps === null ? '–' : pc(c.ps)) + '</td><td>' + (c.pb === null ? '–' : pc(c.pb)) + '</td><td>' + c.n + '</td></tr>';
+    });
+    h += '</table><div class="tiny" style="margin-top:6px">Giallo = meno di 50 partite: il numero oscilla troppo per dire qualcosa (con 50 partite il margine d\'errore è circa ±14 punti). Verde = sopra il banale con almeno 50 partite, rosso = sotto.</div>';
+    h += '<div class="avv y">' + (n < 100 ? 'Troppo pochi dati per giudicare: servono almeno 100 partite validate.' : 'Con ' + n + ' partite validate un vantaggio sotto i 5 punti è ancora dentro il rumore. Guarda soprattutto ' + esc(nomeMerc(m.chiave)) + '.') + '</div>';
+  }
+  el.innerHTML = h;
+  var sel = $('sel_' + m.id); if (sel) sel.onchange = function () { ST.scope[m.id] = sel.value; vistaRisultati(m); };
+}
+function cella(m, k, p, es) {
+  var pron = p.pron[k], pr = probScelta(k, pron, p.prob), cls = k === m.chiave ? 'main' : '';
   if (es) { var c = colpito(k, pron, es); cls = c === true ? 'ok' : (c === false ? 'ko' : cls); }
-  var sp = (m.sept || {})[k], nome = MERC.filter(function (x) { return x[0] === k; })[0][1].replace('Doppia Chance', 'Doppia<br>Chance').replace('Goal/NoGoal', 'Goal/<br>NoGoal').replace('U/O ', 'U/O<br>');
-  return '<div class="' + cls + '"><div class="h">' + nome + '</div><div class="v">' + esc(pron) + '</div><div class="p">' + (p === null ? '' : pc(p)) + '</div><div class="m">1S: ' + esc(sp || '–') + '</div></div>';
+  var sp = (p.sept || {})[k], nome = nomeMerc(k).replace('Doppia Chance', 'Doppia<br>Chance').replace('Goal/NoGoal', 'Goal/<br>NoGoal').replace('U/O ', 'U/O<br>');
+  return '<div class="' + cls + '"><div class="h">' + nome + '</div><div class="v">' + esc(pron) + '</div><div class="p">' + (pr === null ? '' : pc(pr)) + '</div><div class="m">1S: ' + esc(sp || '–') + '</div></div>';
 }
-function vistaPartite() {
-  var el = $('labPartite'), t = tabCorr();
-  if (!t || !Object.keys(t.partite || {}).length) { el.innerHTML = '<div class="card"><h2>Partite del Palinsesto</h2><div class="small muted">Nessuna partita non ancora iniziata nel Palinsesto corrente.</div></div>'; return; }
+function vistaPartite(m) {
+  var el = $('par_' + m.id), t = tabCorr(m);
+  if (!t || !Object.keys(t.partite || {}).length) { el.innerHTML = '<div class="small muted">Nessuna partita non ancora iniziata nel Palinsesto corrente.</div>'; return; }
   var ids = Object.keys(t.partite).sort(function (a, b) { return (t.partite[a].dataOraUTC || '') < (t.partite[b].dataOraUTC || '') ? -1 : 1; });
-  var h = '<div class="card"><h2>Partite del Palinsesto corrente <span class="badge prova">' + ids.length + '</span></h2><div class="small muted">' + esc(t.intervallo || '') + '</div>' +
-    '<div class="tiny" style="margin-top:4px">Sotto ogni pronostico: probabilità stimata da Mosaico gol e, dopo «1S:», il pronostico di 1Sept. Riquadro arancione = Doppia Chance, il mercato dove il modulo ha mostrato un vantaggio (non ancora dimostrato). I pronostici sono congelati e non cambiano più dopo il calcio d\'inizio.</div>';
+  var h = '<div class="small muted">' + esc(t.intervallo || '') + ' · <b style="color:#f1f5f9">' + ids.length + '</b> partite</div>' +
+    '<div class="tiny" style="margin-top:4px">Sotto ogni pronostico: probabilità stimata dal modulo e, dopo «1S:», il pronostico di 1Sept. Riquadro arancione = ' + esc(nomeMerc(m.chiave)) + ', il mercato chiave del modulo (vantaggio non ancora dimostrato). I pronostici sono congelati e non cambiano più dopo il calcio d\'inizio.</div>';
   ids.forEach(function (id) {
-    var m = t.partite[id], es = m.finale ? esito(m.finale) : null;
-    h += '<div class="pm"><div class="t">' + esc(m.casa) + ' – ' + esc(m.ospite) + (m.finale ? '<span class="fin">' + esc(m.finale.replace('-', ':')) + '</span>' : '') + '</div>' +
-      '<div class="s">' + esc(m.campionato || '') + ' · ' + dtIt(m.dataOraUTC) + ' · ' + (m.variante === 'con' ? 'con quote 1X2' : 'senza quote') + ' · gol attesi ' + (m.lh === null || m.lh === undefined ? '–' : String(Math.round(m.lh * 100) / 100).replace('.', ',')) + ' – ' + (m.la === null || m.la === undefined ? '–' : String(Math.round(m.la * 100) / 100).replace('.', ',')) + '</div>' +
-      '<div class="mk">' + MERC.map(function (mm) { return cella(mm[0], m, es); }).join('') + '</div></div>';
+    var p = t.partite[id], es = p.finale ? esito(p.finale) : null;
+    function g(x) { return (x === null || x === undefined) ? '–' : String(Math.round(x * 100) / 100).replace('.', ','); }
+    h += '<div class="pm"><div class="t">' + esc(p.casa) + ' – ' + esc(p.ospite) + (p.finale ? '<span class="fin">' + esc(p.finale.replace('-', ':')) + '</span>' : '') + '</div>' +
+      '<div class="s">' + esc(p.campionato || '') + ' · ' + dtIt(p.dataOraUTC) + ' · ' + (p.variante === 'con' ? 'con quote 1X2' : 'senza quote') + ' · gol attesi ' + g(p.lh) + ' – ' + g(p.la) + '</div>' +
+      '<div class="mk">' + MERC.map(function (mm) { return cella(m, mm[0], p, es); }).join('') + '</div></div>';
   });
-  el.innerHTML = h + '</div>';
+  el.innerHTML = h;
 }
-function vistaTutto() { vistaBanner(); vistaRisultati(); vistaPartite(); }
+function vistaTutto() { vistaRiepilogo(); MODULI.forEach(function (m) { vistaRisultati(m); vistaPartite(m); }); }
 
 /* ---------- avvio ---------- */
 async function avvia() {
@@ -505,12 +544,16 @@ async function avvia() {
   try {
     stato('Lettura di Palinsesto e Archivio…', 'y');
     await leggi();
-    if (ST.R.length < 300) { stato('Archivio troppo piccolo per Mosaico gol: ' + ST.R.length + ' partite utilizzabili, ne servono almeno 300.', 'r'); vistaTutto(); ST.occupato = false; return; }
-    var r = { daFare: 0, totale: 0 };
-    if (ST.palId) r = await congela();
-    var ns = await sincronizza();
+    if (!$('det_' + MODULI[0].id)) costruisciModuli();
+    if (ST.R.length < 300) { stato('Archivio troppo piccolo per i moduli: ' + ST.R.length + ' partite utilizzabili, ne servono almeno 300.', 'r'); vistaTutto(); ST.occupato = false; return; }
+    var info = [], ns = 0;
+    for (var i = 0; i < MODULI.length; i++) {
+      var m = MODULI[i], r = { daFare: 0, totale: 0 };
+      if (ST.palId && m.stato !== 'SCARTATO') r = await congela(m);
+      ns += await sincronizza(m); info.push(esc(m.id) + ': calcolate ' + r.daFare + ' su ' + r.totale + ' non ancora iniziate');
+    }
     vistaTutto();
-    stato('Pronto. Archivio: ' + ST.R.length + ' partite utilizzabili · partite non ancora iniziate nel Palinsesto: ' + r.totale + ' · calcolate o ricalcolate ora: ' + r.daFare + (ns ? ' · risultati aggiornati in ' + ns + ' tabelle' : '') + '. <button class="btn" id="labRif" style="margin-left:6px">Ricarica</button>', 'g');
+    stato('Pronto. Archivio: ' + ST.R.length + ' partite utilizzabili · moduli attivi: ' + MODULI.length + ' · ' + info.join(' · ') + (ns ? ' · risultati aggiornati in ' + ns + ' tabelle' : '') + '. <button class="btn" id="labRif" style="margin-left:6px">Ricarica</button>', 'g');
     var b = $('labRif'); if (b) b.onclick = function () { avvia(); };
   } catch (e) { console.error(e); stato('Qualcosa non ha funzionato: ' + esc(e.message) + '. Nessun dato di 1Sept è stato toccato. <button class="btn" id="labRif" style="margin-left:6px">Riprova</button>', 'r'); var b2 = $('labRif'); if (b2) b2.onclick = function () { avvia(); }; }
   ST.occupato = false;
