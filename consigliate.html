@@ -90,7 +90,7 @@ ul.l { margin: 6px 0 0; padding-left: 18px; } ul.l li { margin: 3px 0; }
         </div>
         <div class="small muted" style="margin-top:6px">Mercati ammessi nelle schedine:</div>
         <div id="g_mercati"></div>
-        <div class="tiny">U/O 2,5 e Goal/NoGoal sono spenti di partenza: sulle partite passate non hanno battuto il «banale» (scegliere sempre l'esito più frequente).</div>
+        <div class="tiny">Di partenza sono accesi 1X2, Doppia Chance e U/O 1,5. U/O 2,5 e Goal/NoGoal sono spenti: sulle partite passate non hanno dimostrato di battere il «banale» (scegliere sempre l'esito più frequente).</div>
       </div>
       <div id="p_tipi"></div>
       <div class="row"><button class="btn" id="bRipristina">Ripristina i valori standard</button></div>
@@ -117,7 +117,7 @@ ul.l { margin: 6px 0 0; padding-left: 18px; } ul.l li { margin: 3px 0; }
         <li>Su 659 partite d'Archivio, ognuna prevista solo con le partite precedenti, la media di modelli + 1Sept + bookmaker è <b>ben calibrata</b>: dove dice 70–80% azzecca il 75,4% (atteso 76,9%).</li>
         <li>Scegliendo solo il 25% di esiti più sicuri: 1X2 <b>66,5%</b> contro 59,8% del banale sugli stessi esiti; Doppia Chance <b>83,5%</b> contro 81,1%; U/O 1,5 82,3% (banale 82,3%); U/O 2,5 65,2% (banale 65,2%); Goal/NoGoal 56,7% (banale 57,3%). Il vantaggio reale c'è solo su 1X2 e Doppia Chance, ed è piccolo.</li>
         <li>Schedine costruite così sul passato (48 per tipo, quote giuste): Raddoppio previste vinte 55,5%, vinte davvero <b>52,1%</b>; Rischio previste 33,3%, vinte <b>29,2%</b>. Le vincite sono quindi leggermente inferiori alla previsione.</li>
-        <li>Il bookmaker trattiene un margine: anche con la scelta migliore, in media <b>una schedina perde</b> più di quanto vince. Nessun metodo qui garantisce un profitto.</li>
+        <li>Pesi scelti sulle prove: modelli 1, 1Sept 1, bookmaker 2 (la media dei tre gruppi azzecca il 74,5% sui mercati 1X2, Doppia Chance e U/O 1,5, contro il 73,0% dei soli modelli: differenza piccola, entro il margine d'errore). Il Bookmaker pesa di più perché è la fonte che aiuta di più sull'1X2.</li><li>Il bookmaker trattiene un margine: anche con la scelta migliore, in media <b>una schedina perde</b> più di quanto vince. Nessun metodo qui garantisce un profitto.</li>
       </ul>
     </div>
   </details>
@@ -126,7 +126,7 @@ ul.l { margin: 6px 0 0; padding-left: 18px; } ul.l li { margin: 3px 0; }
 
   <details class="acc">
     <summary><div class="ti">Registro della pagina</div><span class="ch">▾</span></summary>
-    <div class="bd small"><ul class="l"><li><b>29/12/2026</b> · Creata la pagina (v1.0): sintesi di modelli, 1Sept e bookmaker; tre tipi di schedina; salvataggio in studio_consigliate_schedine. Il collegamento a Bankroll (metodo «I · Consigliate») è in sospeso.</li></ul></div>
+    <div class="bd small"><ul class="l"><li><b>29/12/2026</b> · Creata la pagina (v1.1, 30/12: uso massimo della stessa partita 1, pesi 1-1-2, salvataggio di singola schedina): sintesi di modelli, 1Sept e bookmaker; tre tipi di schedina; salvataggio in studio_consigliate_schedine. Il collegamento a Bankroll (metodo «I · Consigliate») è in sospeso.</li></ul></div>
   </details>
 </div>
 
@@ -864,8 +864,8 @@ var COLL = 'studio_consigliate_schedine';
 var MERC = [['mercato1X2', '1X2', ['1', 'X', '2']], ['doppiaChance', 'Doppia Chance', ['1X', 'X2', '12']], ['over15', 'Over/Under 1.5', ['Over', 'Under']], ['over25', 'Over/Under 2.5', ['Over', 'Under']], ['goalNoGoal', 'Goal/No Goal', ['Goal', 'No Goal']]];
 var TIPI = [['raddoppio', 'Raddoppio', 'Pochi eventi molto probabili, quota totale intorno a 2: per raddoppiare la puntata.'], ['rischio', 'Rischio', 'Fino a 3 eventi, quota totale più alta (3–5): più rischiosa.'], ['extra', 'Extra', 'Fino a 4 eventi, quota totale 15 o più: vince raramente.']];
 var DEF = {
-  gen: { wM: 1, wS: 1, wB: 1, margine: 7, mercati: { mercato1X2: true, doppiaChance: true, over15: true, over25: false, goalNoGoal: false } },
-  tipi: { raddoppio: { n: 3, k: 2, qMin: 1.8, qMax: 2.4, pMin: 65, conc: 70, maxUsi: 2 }, rischio: { n: 3, k: 3, qMin: 3, qMax: 5, pMin: 55, conc: 60, maxUsi: 2 }, extra: { n: 3, k: 4, qMin: 15, qMax: 60, pMin: 45, conc: 0, maxUsi: 2 } }
+  gen: { wM: 1, wS: 1, wB: 2, margine: 7, mercati: { mercato1X2: true, doppiaChance: true, over15: true, over25: false, goalNoGoal: false } },
+  tipi: { raddoppio: { n: 3, k: 2, qMin: 1.8, qMax: 2.4, pMin: 65, conc: 70, maxUsi: 1 }, rischio: { n: 3, k: 3, qMin: 3, qMax: 5, pMin: 55, conc: 60, maxUsi: 1 }, extra: { n: 3, k: 4, qMin: 15, qMax: 60, pMin: 45, conc: 0, maxUsi: 1 } }
 };
 var PAR = JSON.parse(JSON.stringify(DEF));
 var ST = { arch: null, R: null, palDoc: null, calc: null, eventi: [], prop: {}, salvate: [], occupato: false, perId: {} };
@@ -880,8 +880,8 @@ function iniziata(p) { var t = new Date(p.dataOraUTC || p.utcDate).getTime(); re
 function nomeMerc(k) { return MERC.filter(function (x) { return x[0] === k; })[0][1]; }
 
 /* ---------- impostazioni (comodità per chi usa la pagina: salvate solo nel browser) ---------- */
-function carica() { try { var s = localStorage.getItem('consigliate_par_v1'); if (s) { var o = JSON.parse(s); PAR = merge(JSON.parse(JSON.stringify(DEF)), o); } } catch (e) { } }
-function salvaPar() { try { localStorage.setItem('consigliate_par_v1', JSON.stringify(PAR)); } catch (e) { } }
+function carica() { try { var s = localStorage.getItem('consigliate_par_v2'); if (s) { var o = JSON.parse(s); PAR = merge(JSON.parse(JSON.stringify(DEF)), o); } } catch (e) { } }
+function salvaPar() { try { localStorage.setItem('consigliate_par_v2', JSON.stringify(PAR)); } catch (e) { } }
 function merge(a, b) { Object.keys(b || {}).forEach(function (k) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else if (b[k] !== undefined && b[k] !== null) a[k] = b[k]; }); return a; }
 function num(v, d) { var x = parseFloat(String(v).replace(',', '.')); return isNaN(x) ? d : x; }
 
@@ -907,7 +907,7 @@ function scriviPar() {
   Array.prototype.forEach.call(document.querySelectorAll('[data-t]'), function (i) { i.value = PAR.tipi[i.getAttribute('data-t')][i.getAttribute('data-f')]; });
 }
 function leggiPar() {
-  PAR.gen.wM = Math.max(0, num($('g_wM').value, 1)); PAR.gen.wS = Math.max(0, num($('g_wS').value, 1)); PAR.gen.wB = Math.max(0, num($('g_wB').value, 1));
+  PAR.gen.wM = Math.max(0, num($('g_wM').value, 1)); PAR.gen.wS = Math.max(0, num($('g_wS').value, 1)); PAR.gen.wB = Math.max(0, num($('g_wB').value, 2));
   PAR.gen.margine = Math.min(30, Math.max(0, num($('g_margine').value, 7)));
   Array.prototype.forEach.call(document.querySelectorAll('[data-merc]'), function (c) { PAR.gen.mercati[c.getAttribute('data-merc')] = c.checked; });
   Array.prototype.forEach.call(document.querySelectorAll('[data-t]'), function (i) {
@@ -1044,12 +1044,12 @@ function costruisciTipo(tipo) {
     out.push({ tipo: tipo, legs: legs, p: cc.p, quota: cc.quota, tutteVere: tutteVere, ev: tutteVere ? cc.p * cc.quota - 1 : null, chiave: chiave });
   }
   var msg = out.length ? '' : (cand.length ? 'Le combinazioni trovate superano il limite d\'uso della stessa partita.' : 'Nessuna combinazione ha la quota totale tra ' + qf(P.qMin) + ' e ' + qf(P.qMax) + ' con i filtri attuali: allarga i limiti di quota o abbassa la probabilità minima.');
-  return { sched: out, msg: msg, pool: rid.length };
+  return { sched: out, msg: msg, pool: rid.length, richieste: P.n };
 }
 function hash(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
 
 /* ---------- viste ---------- */
-function schedinaHtml(s, i) {
+function schedinaHtml(s, i, tipo) {
   var q = s.quota, fair = 1 / s.p;
   var h = '<div class="pm"><div class="t">' + esc(TIPI.filter(function (t) { return t[0] === s.tipo; })[0][1]) + ' · schedina ' + (i + 1) + ' <span class="badge prova" style="margin-left:4px">' + s.legs.length + (s.legs.length === 1 ? ' evento' : ' eventi') + '</span></div>' +
     '<div class="kp"><div><div class="h">Probabilità di vincere</div><div class="v">' + pc(s.p) + '</div></div><div><div class="h">Quota totale' + (s.tutteVere ? '' : ' (stimata)') + '</div><div class="v">' + qf(q) + '</div></div><div><div class="h">Quota «giusta»</div><div class="v">' + qf(fair) + '</div></div></div>';
@@ -1059,6 +1059,8 @@ function schedinaHtml(s, i) {
       '<div class="d">Probabilità <b style="color:#e2e8f0">' + pc(l.p) + '</b> · quota ' + qf(l.quota) + (l.stim ? ' <span class="badge st">stimata</span>' : '') + ' · fonti d\'accordo ' + l.conc + ' su ' + l.tot + '</div>' +
       '<div class="d">' + esc(fonti.join(' · ')) + ((l.mk === 'over25' || l.mk === 'goalNoGoal') ? ' · <span style="color:#fcd34d">mercato al livello del banale</span>' : '') + '</div></div>';
   });
+  var gia = ST.salvate.some(function (d) { return d.id === 'c_' + s.tipo + '_' + hash(s.chiave); });
+  h += '<div class="row"><button class="btn go" data-salva1="' + s.tipo + '" data-i="' + i + '"' + (gia ? ' disabled' : '') + '>' + (gia ? 'Già salvata' : 'Salva questa schedina') + '</button></div>';
   h += '<div class="small muted" style="margin-top:8px">' + (s.ev !== null ? 'Valore atteso con le quote vere: <b style="color:' + (s.ev >= 0 ? '#6ee7b7' : '#fda4af') + '">' + (s.ev >= 0 ? '+' : '−') + Math.abs(s.ev * 100).toFixed(1).replace('.', ',') + '%</b> per ogni euro giocato.' : 'Contiene quote stimate: il valore atteso non è calcolabile.') + '</div></div>';
   return h;
 }
@@ -1070,13 +1072,15 @@ function vistaTipi() {
     h += '<div class="card"><h2>' + esc(t[1]) + '</h2><div class="small muted">' + esc(t[2]) + ' Impostazione attuale: fino a ' + P.k + ' eventi, quota totale da ' + qf(P.qMin) + ' a ' + qf(P.qMax) + ', ogni evento almeno ' + P.pMin + '%.</div>';
     if (!r.sched.length) h += '<div class="avv y">' + esc(r.msg || 'Nessuna schedina.') + '</div>';
     else {
-      h += r.sched.map(schedinaHtml).join('');
-      h += '<div class="row"><button class="btn go" data-salva="' + t[0] + '">Salva queste ' + r.sched.length + ' schedine</button><span class="small muted" id="sv_' + t[0] + '"></span></div>';
+      if (r.sched.length < r.richieste) h += '<div class="avv y">Con questi limiti ho trovato ' + r.sched.length + ' ' + (r.sched.length === 1 ? 'schedina' : 'schedine') + ' su ' + r.richieste + ' richieste (ogni partita può comparire al massimo ' + P.maxUsi + (P.maxUsi === 1 ? ' volta' : ' volte') + '). Le mostro comunque.</div>';
+      h += r.sched.map(function (s, i) { return schedinaHtml(s, i, t[0]); }).join('');
+      h += '<div class="row"><button class="btn" data-salva="' + t[0] + '">Salva tutte (' + r.sched.length + ')</button><span class="small muted" id="sv_' + t[0] + '"></span></div>';
     }
     h += '</div>';
   });
   $('cTipi').innerHTML = h;
-  Array.prototype.forEach.call(document.querySelectorAll('[data-salva]'), function (b) { b.onclick = function () { salva(b.getAttribute('data-salva')); }; });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-salva]'), function (b) { b.onclick = function () { salva(b.getAttribute('data-salva'), null); }; });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-salva1]'), function (b) { b.onclick = function () { salva(b.getAttribute('data-salva1'), parseInt(b.getAttribute('data-i'), 10), b); }; });
 }
 function vistaCandidati() {
   var l = ST.eventi.filter(function (x) { return PAR.gen.mercati[x.mk]; }).sort(function (a, b) { return b.p - a.p; }).slice(0, 40);
@@ -1087,13 +1091,14 @@ function vistaCandidati() {
 function ricalcolaScelte() { if (!ST.calc) return; costruisciEventi(); vistaTipi(); vistaCandidati(); }
 
 /* ---------- salvataggio (solo nella raccolta studio_consigliate_schedine) ---------- */
-async function salva(tipo) {
+async function salva(tipo, solo, btn1) {
   var r = ST.prop[tipo], st = $('sv_' + tipo); if (!r || !r.sched.length) return;
-  var btn = document.querySelector('[data-salva="' + tipo + '"]'); btn.disabled = true;
+  var btn = btn1 || document.querySelector('[data-salva="' + tipo + '"]'); btn.disabled = true;
   try {
     var base = Date.now(), esistenti = {}; ST.salvate.forEach(function (d) { esistenti[d.id] = 1; });
     var batch = db.batch(), n = 0, saltate = 0, P = PAR.tipi[tipo];
-    r.sched.forEach(function (s) {
+    r.sched.forEach(function (s, ix) {
+      if (solo !== null && solo !== undefined && ix !== solo) return;
       var id = 'c_' + tipo + '_' + hash(s.chiave);
       if (esistenti[id]) { saltate++; return; }
       batch.set(db.collection(COLL).doc(id), {
@@ -1105,9 +1110,9 @@ async function salva(tipo) {
       }); n++;
     });
     if (n) await batch.commit();
-    await leggiSalvate(); vistaSalvate();
-    st.innerHTML = 'Salvate ' + n + (saltate ? ' · ' + saltate + ' già presenti' : '') + '. Le trovi in «Schedine salvate».';
-  } catch (e) { console.error(e); st.textContent = 'Errore nel salvataggio: ' + (e && e.message ? e.message : e); btn.disabled = false; }
+    await leggiSalvate(); vistaSalvate(); vistaTipi();
+    st = $('sv_' + tipo); if (st) st.innerHTML = 'Salvate ' + n + (saltate ? ' · ' + saltate + ' già presenti' : '') + '. Le trovi in «Schedine salvate».';
+  } catch (e) { console.error(e); if (st) st.textContent = 'Errore nel salvataggio: ' + (e && e.message ? e.message : e); btn.disabled = false; }
 }
 
 /* ---------- schedine salvate e valutazione ---------- */
