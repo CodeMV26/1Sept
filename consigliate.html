@@ -68,6 +68,12 @@ th.l, td.l { text-align: left; }
 ul.l { margin: 6px 0 0; padding-left: 18px; } ul.l li { margin: 3px 0; }
 .sub { margin-top: 10px; border-top: 1px solid #1e293b; padding-top: 8px; }
 .sub h3 { margin: 0 0 4px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #fdba74; }
+details.acc.salv { background: #0b1a3d; border-color: #1e3a8a; }
+.salv .pm { background: #091433; }
+.salv .pm:not(.vin):not(.per) { border-color: #1e3a8a; }
+.salv .leg { border-top-color: #1e3a8a; }
+.salv .btn { background: #0a1736; border-color: #1e3a8a; }
+.salv .kp > div { background: #061028; border-color: #1e3a8a; }
 </style>
 </head>
 <body>
@@ -111,11 +117,14 @@ ul.l { margin: 6px 0 0; padding-left: 18px; } ul.l li { margin: 3px 0; }
     <div class="bd" id="cCand"></div>
   </details>
 
-  <div class="card"><h2>Schedine salvate</h2>
-    <div class="small muted">Le schedine salvate da questa pagina. Gli esiti si leggono dall'Archivio quando le partite sono state validate in 1Sept.</div>
-    <div class="row"><button class="btn" id="bValuta">Valuta e registra gli esiti</button></div>
-    <div id="cSalvate"></div>
-  </div>
+  <details class="acc salv" id="detSalvate">
+    <summary><div class="ti">Schedine salvate<small id="cSalvateRiep">Tocca per aprire</small></div><span class="ch">▾</span></summary>
+    <div class="bd">
+      <div class="small muted">Le schedine salvate da questa pagina. Gli esiti si leggono dall'Archivio quando le partite sono state validate in 1Sept.</div>
+      <div class="row"><button class="btn" id="bValuta">Valuta e registra gli esiti</button></div>
+      <div id="cSalvate"></div>
+    </div>
+  </details>
 
   <details class="acc">
     <summary><div class="ti">Cosa dicono le prove<small>Quanto ci si può fidare, in numeri</small></div><span class="ch">▾</span></summary>
@@ -133,7 +142,7 @@ ul.l { margin: 6px 0 0; padding-left: 18px; } ul.l li { margin: 3px 0; }
 
   <details class="acc">
     <summary><div class="ti">Registro della pagina</div><span class="ch">▾</span></summary>
-    <div class="bd small"><ul class="l"><li><b>29/12/2026</b> · Creata la pagina: sintesi di modelli, 1Sept e bookmaker; salvataggio in studio_consigliate_schedine. Il collegamento a Bankroll (metodo «I · Consigliate») è in sospeso.</li><li><b>30/12/2026</b> · v1.1: uso massimo della stessa partita 1, pesi 1-1-2, salvataggio di singola schedina.</li><li><b>30/12/2026</b> · v1.3: solo la probabilità realistica (con coefficiente), quota di pareggio, guadagno medio atteso; interruttore «solo quote vere»; schedine virtuali congelate per aggiornare il coefficiente.</li><li><b>30/12/2026</b> · v1.2: solo il primo pronostico di ogni mercato; Extra diviso in A (più eventi) e B (quota più bassa).</li></ul></div>
+    <div class="bd small"><ul class="l"><li><b>29/12/2026</b> · Creata la pagina: sintesi di modelli, 1Sept e bookmaker; salvataggio in studio_consigliate_schedine. Il collegamento a Bankroll (metodo «I · Consigliate») è in sospeso.</li><li><b>30/12/2026</b> · v1.1: uso massimo della stessa partita 1, pesi 1-1-2, salvataggio di singola schedina.</li><li><b>30/12/2026</b> · v1.4: «Schedine salvate» su sfondo blu notte e a tendina (si apre e chiude al tocco).</li><li><b>30/12/2026</b> · v1.3: solo la probabilità realistica (con coefficiente), quota di pareggio, guadagno medio atteso; interruttore «solo quote vere»; schedine virtuali congelate per aggiornare il coefficiente.</li><li><b>30/12/2026</b> · v1.2: solo il primo pronostico di ogni mercato; Extra diviso in A (più eventi) e B (quota più bassa).</li></ul></div>
   </details>
 </div>
 
@@ -1183,9 +1192,10 @@ function statoSched(d) {
 }
 function vistaSalvate() {
   var l = ST.salvate;
-  if (!l.length) { $('cSalvate').innerHTML = '<div class="small muted" style="margin-top:8px">Nessuna schedina salvata.</div>'; return; }
+  if (!l.length) { var rp0 = $('cSalvateRiep'); if (rp0) rp0.textContent = 'Nessuna schedina salvata'; $('cSalvate').innerHTML = '<div class="small muted" style="margin-top:8px">Nessuna schedina salvata.</div>'; return; }
   var tot = { vinta: 0, persa: 0, att: 0 }, perTipo = {}, probSum = 0, nChiuse = 0;
   l.forEach(function (d) { var x = statoSched(d); if (x.s === 'vinta') tot.vinta++; else if (x.s === 'persa') tot.persa++; else tot.att++; if (x.s !== 'in attesa') { nChiuse++; probSum += (d.probabilita || 0) * coefTipo(d.tipo); var t = d.tipo || '?'; perTipo[t] = perTipo[t] || { v: 0, n: 0, pr: 0 }; perTipo[t].n++; perTipo[t].pr += (d.probabilita || 0) * coefTipo(d.tipo); if (x.s === 'vinta') perTipo[t].v++; } });
+  var rp = $('cSalvateRiep'); if (rp) rp.textContent = l.length + (l.length === 1 ? ' salvata' : ' salvate') + ' · vinte ' + tot.vinta + ' · perse ' + tot.persa + ' · in attesa ' + tot.att;
   var h = '<div class="small" style="margin-top:8px">Salvate <b>' + l.length + '</b> · vinte <b>' + tot.vinta + '</b> · perse <b>' + tot.persa + '</b> · in attesa <b>' + tot.att + '</b>.';
   if (nChiuse) { h += '<br>Vinte ' + tot.vinta + ' su ' + nChiuse + ' concluse (' + pc(tot.vinta / nChiuse, 0) + ') · probabilità realistica in media ' + pc(probSum / nChiuse, 0) + '.'; Object.keys(perTipo).forEach(function (t) { var x = perTipo[t]; h += '<br>' + esc(t) + ': vinte ' + x.v + ' su ' + x.n + ' (realistica ' + pc(x.pr / x.n, 0) + ')'; }); if (nChiuse < 30) h += '<br><span style="color:#fcd34d">Meno di 30 schedine concluse: i numeri non dicono ancora nulla di affidabile.</span>'; }
   h += '</div>';
