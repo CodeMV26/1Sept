@@ -8,7 +8,9 @@
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
 <style>
 * { box-sizing: border-box; }
-html, body { max-width: 100%; overflow-x: hidden; margin: 0; }
+html, body { max-width: 100%; overflow-x: clip; margin: 0; }
+#cComp { position: sticky; top: 0; z-index: 40; background: #0b1224; padding: 6px 0 4px; }
+#cComp .pm { margin: 0; box-shadow: 0 6px 14px rgba(0,0,0,.55); }
 body { background: #020617; color: #cbd5e1; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 13px; line-height: 1.45; }
 .wrap { max-width: 672px; margin: 0 auto; padding: 14px 12px 130px; word-break: break-word; }
 a { color: #34d399; }
@@ -84,8 +86,9 @@ details.acc.salv { background: #0b1a3d; border-color: #1e3a8a; }
 .rw .es { display: inline-block; font-weight: 700; color: #fde68a; background: rgba(120,53,15,.35); border: 1px solid #92400e; border-radius: 8px; padding: 1px 7px; margin-right: 4px; }
 .rw .pp { flex: none; text-align: right; font-weight: 700; color: #f1f5f9; font-size: 14px; }
 #barraSel { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; background: #0b1a3d; border-top: 1px solid #1e3a8a; padding: 10px max(34px, calc(env(safe-area-inset-left) + 24px)) max(30px, calc(env(safe-area-inset-bottom) + 18px)) max(34px, calc(env(safe-area-inset-right) + 24px)); display: none; }
-#barraSel .in { max-width: 672px; margin: 0 auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 11.5px; }
-#barraSel .tx { flex: 1; min-width: 150px; color: #e2e8f0; }
+#barraSel .in { max-width: 672px; margin: 0 auto; display: flex; gap: 8px; align-items: center; flex-wrap: nowrap; font-size: 11.5px; }
+#barraSel .btn { padding: 9px 10px; font-size: 12px; white-space: nowrap; }
+#barraSel .tx { flex: 1; min-width: 0; color: #e2e8f0; }
 </style>
 </head>
 <body>
